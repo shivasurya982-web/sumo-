@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sumo Push Controller</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Arial Black', Gadget, sans-serif;
+    background: #1e1e24; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  .screen { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .hidden { display: none !important; }
+
+  .title { font-size: 20px; margin-bottom: 8px; }
+  .sub { font-family: Arial, sans-serif; font-weight: normal; font-size: 13px; color: #aaa; margin-bottom: 22px; }
+  input#codeInput {
+    font-family: inherit; font-size: 26px; letter-spacing: 6px; text-align: center; text-transform: uppercase;
+    width: 180px; padding: 12px; border-radius: 10px; border: 3px solid #f59e0b; background: #111; color: #fff; margin-bottom: 16px;
+  }
+  button.action {
+    font-family: inherit; font-weight: bold; font-size: 15px; padding: 14px 26px; border-radius: 999px;
+    border: none; background: #f59e0b; color: #111; cursor: pointer;
+  }
+  .error-msg { color: #f87171; font-family: Arial, sans-serif; font-size: 13px; margin-top: 14px; min-height: 16px; }
+
+  .push-btn {
+    width: 82vw; height: 82vw; max-width: 340px; max-height: 340px;
+    border-radius: 50%; border: none; color: #fff; font-size: 28px; font-weight: bold;
+    box-shadow: 0 10px 0 rgba(0,0,0,0.35), 0 14px 24px rgba(0,0,0,0.4);
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+  }
+  .push-btn:active, .push-btn.pressed {
+    transform: translateY(8px);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.35), 0 6px 14px rgba(0,0,0,0.4);
+  }
+  .push-btn .icon { font-size: 46px; }
+  .player-label { font-size: 14px; font-family: Arial, sans-serif; color: #ccc; margin-bottom: 18px; }
+  .status-pill { position: fixed; top: 12px; right: 12px; font-size: 10px; font-family: Arial, sans-serif; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+  .status-pill.ok { color: #4ade80; } .status-pill.bad { color: #f87171; }
+</style>
+</head>
+<body>
+
+  <div class="status-pill bad" id="statusPill">connecting…</div>
+
+  <!-- JOIN SCREEN -->
+  <div class="screen" id="joinScreen">
+    <div class="title">🥋 Join the Bout</div>
+    <div class="sub">Enter the room code shown on the host screen.</div>
+    <input id="codeInput" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+    <br>
+    <button class="action" id="joinBtn">Join</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- WAITING SCREEN -->
+  <div class="screen hidden" id="waitingScreen">
+    <div class="title">You're in! 🎉</div>
+    <div class="sub" id="waitingSub">Waiting for the host to start the match…</div>
+  </div>
+
+  <!-- BUTTON SCREEN -->
+  <div class="screen hidden" id="buttonScreen">
+    <div class="player-label" id="playerLabel">Player 1</div>
+    <button class="push-btn" id="pushBtn">
+      <span class="icon">✊</span>
+      <span>PUSH</span>
+    </button>
+  </div>
+
+<script>
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  let ws = null;
+  let wsReady = false;
+  let myIndex = null;
+  let myColor = '#ef4444';
+  let currentCode = null;
+
+  const statusPill = document.getElementById('statusPill');
+  function setStatus(ok, text) {
+    statusPill.textContent = text;
+    statusPill.className = 'status-pill ' + (ok ? 'ok' : 'bad');
+  }
+
+  function connect() {
+    ws = new WebSocket(`${proto}://${location.host}`);
+    ws.addEventListener('open', () => { wsReady = true; setStatus(true, 'connected'); if (currentCode) attemptJoin(currentCode); });
+    ws.addEventListener('close', () => { wsReady = false; setStatus(false, 'disconnected'); setTimeout(connect, 1500); });
+    ws.addEventListener('message', (ev) => {
+      let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+
+      if (msg.type === 'joined') {
+        myIndex = msg.index;
+        myColor = msg.color;
+        showButtonScreen();
+        return;
+      }
+      if (msg.type === 'join_error') {
+        showError(msg.message);
+        return;
+      }
+      if (msg.type === 'host_left') {
+        showError('The host closed the room.');
+        document.getElementById('buttonScreen').classList.add('hidden');
+        document.getElementById('waitingScreen').classList.add('hidden');
+        document.getElementById('joinScreen').classList.remove('hidden');
+        return;
+      }
+    });
+  }
+  connect();
+
+  function attemptJoin(code) {
+    currentCode = code;
+    if (wsReady) ws.send(JSON.stringify({ type: 'join_room', code }));
+  }
+
+  function showError(text) {
+    document.getElementById('errorMsg').textContent = text;
+  }
+
+  function showButtonScreen() {
+    document.getElementById('joinScreen').classList.add('hidden');
+    document.getElementById('waitingScreen').classList.add('hidden');
+    document.getElementById('buttonScreen').classList.remove('hidden');
+    document.getElementById('playerLabel').textContent = `Player ${myIndex + 1}`;
+    const btn = document.getElementById('pushBtn');
+    btn.style.background = myColor;
+  }
+
+  // ---- Join screen wiring ----
+  const params = new URLSearchParams(location.search);
+  const codeFromUrl = (params.get('code') || '').toUpperCase();
+  const codeInput = document.getElementById('codeInput');
+  if (codeFromUrl) codeInput.value = codeFromUrl;
+
+  document.getElementById('joinBtn').addEventListener('click', doJoin);
+  codeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
+
+  function doJoin() {
+    const code = codeInput.value.trim().toUpperCase();
+    if (code.length !== 4) { showError('Enter the 4-character room code.'); return; }
+    showError('');
+    attemptJoin(code);
+  }
+
+  // auto-join if the QR link included a code
+  if (codeFromUrl && codeFromUrl.length === 4) {
+    // small delay lets the socket open first; attemptJoin also retried on open
+    setTimeout(() => attemptJoin(codeFromUrl), 300);
+  }
+
+  // ---- Push button ----
+  const pushBtn = document.getElementById('pushBtn');
+  pushBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    pushBtn.classList.add('pressed');
+    if (navigator.vibrate) navigator.vibrate(30);
+    if (wsReady) ws.send(JSON.stringify({ type: 'lunge' }));
+  });
+  pushBtn.addEventListener('pointerup', () => pushBtn.classList.remove('pressed'));
+  pushBtn.addEventListener('pointercancel', () => pushBtn.classList.remove('pressed'));
+</script>
+</body>
+</html>
