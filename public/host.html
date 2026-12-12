@@ -1,0 +1,3152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sumo Party</title>
+  <style>
+    :root {
+      --amber: #f59e0b;
+      --ring: #d97706;
+      --panel: #2d2d35;
+      --bg: #1e1e24;
+      --skin: #b36b3c;
+      --skin-shade: #87471e;
+      --hair: #17100b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body {
+      font-family: 'Arial Black', Gadget, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2a2a32, var(--bg) 60%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .game-wrapper {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--panel);
+      border-radius: 0;
+      overflow: hidden;
+      box-shadow: none;
+      border: none;
+      position: relative;
+      margin: 0;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Hidden state rules with absolute highest specificity ── */
+    #welcomeScreen.hidden,
+    #setupScreen.hidden,
+    #lobbyScreen.hidden,
+    #gameScreen.hidden,
+    .screen.hidden,
+    .hidden {
+      display: none !important;
+    }
+
+    /* ── Wide-screen unified 3-column architecture across ALL screens ── */
+    @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+      /* Fullscreen 3-column layouts for all screens */
+      #welcomeScreen:not(.hidden),
+      #setupScreen:not(.hidden),
+      #lobbyScreen:not(.hidden),
+      #gameScreen:not(.hidden) {
+        display: flex !important;
+        flex-direction: row !important;
+        padding: 0 !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100% !important;
+        overflow: hidden !important;
+        align-items: stretch !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+
+      /* Game specific: hide top and bottom bars */
+      #gameScreen:not(.hidden) .game-top-bar,
+      #gameScreen:not(.hidden) .game-bottom-bar {
+        display: none !important;
+      }
+
+      /* Arena ring container in 3-column game screen */
+      #gameScreen:not(.hidden) .relative-ring-container {
+        flex: 1 1 auto;
+        height: 100%;
+        min-width: 0;
+      }
+
+      /* Show all 3-column side panels on wide screens */
+      .page-side-panel,
+      .side-panel {
+        display: flex !important;
+      }
+
+      /* Center stage in wide screen */
+      .page-center-stage {
+        flex: 1 1 auto;
+        height: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: clamp(16px, 3vh, 32px) clamp(20px, 3vw, 40px);
+        overflow-y: auto;
+        box-sizing: border-box;
+      }
+    }
+
+    /* ── Side panels (Left & Right) ── */
+    .page-side-panel,
+    .side-panel {
+      display: none;
+      flex-direction: column;
+      width: clamp(330px, 26vw, 440px);
+      min-width: 310px;
+      background: linear-gradient(180deg, #181820 0%, #121218 100%);
+      flex-shrink: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: clamp(16px, 2vh, 24px) clamp(16px, 1.5vw, 22px);
+      box-sizing: border-box;
+      height: 100%;
+    }
+
+    .page-side-panel::-webkit-scrollbar,
+    .side-panel::-webkit-scrollbar { width: 4px; }
+    .page-side-panel::-webkit-scrollbar-thumb,
+    .side-panel::-webkit-scrollbar-thumb { background: #333; border-radius: 99px; }
+
+    .page-side-left,
+    .side-panel-left {
+      border-right: 3px solid var(--amber) !important;
+      border-left: none !important;
+    }
+
+    .page-side-right,
+    .side-panel-right {
+      border-left: 3px solid var(--amber) !important;
+      border-right: none !important;
+    }
+
+    .panel-header-title {
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--amber);
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .page-center-content {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    /* ── Small screens, tablets, phones & portrait mode fallback ── */
+    @media (max-width: 899px), (max-aspect-ratio: 5/4) {
+      #welcomeScreen:not(.hidden),
+      #setupScreen:not(.hidden),
+      #lobbyScreen:not(.hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        align-items: center !important;
+        padding: 16px 14px 40px 14px !important;
+        gap: 16px !important;
+        box-sizing: border-box !important;
+      }
+
+      .page-side-panel {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 560px !important;
+        height: auto !important;
+        background: rgba(24, 24, 32, 0.88) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 14px !important;
+        padding: 16px 18px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+      }
+
+      .page-side-left {
+        border-right: none !important;
+        border-left: 3px solid var(--amber) !important;
+      }
+
+      .page-side-right {
+        border-left: 3px solid var(--amber) !important;
+        border-right: none !important;
+      }
+
+      .page-center-stage {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 560px !important;
+        height: auto !important;
+        align-items: center !important;
+        padding: 6px 0 !important;
+        order: -1 !important; /* Prominent primary CTA and branding at top on phones/tablets */
+      }
+
+      .page-center-content {
+        margin: 0 !important;
+        width: 100% !important;
+      }
+    }
+
+    /* Game side panel sections */
+    .panel-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid #2a2a32;
+    }
+
+    .panel-section:last-child {
+      border-bottom: none;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      color: var(--amber);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      font-weight: 900;
+    }
+
+    .panel-match-badge {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 13px;
+      text-align: center;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      letter-spacing: 0.3px;
+    }
+
+    .panel-timer {
+      font-family: 'Courier New', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      color: #4ade80;
+      background: #000;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #333;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .panel-timer.urgent {
+      color: #f87171;
+      border-color: #ef4444;
+      animation: pulseTimer 0.8s infinite;
+    }
+
+    .panel-score-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0c0c10;
+      margin-bottom: 6px;
+      border: 1px solid #222;
+      transition: border-color 0.2s;
+    }
+
+    .panel-score-item:hover {
+      border-color: #444;
+    }
+
+    .panel-score-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 6px rgba(255,255,255,0.1);
+    }
+
+    .panel-score-name {
+      font-size: 12px;
+      font-weight: bold;
+      flex: 1;
+    }
+
+    .panel-score-val {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .panel-controls-hint {
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    .panel-controls-hint kbd {
+      background: #222;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #ddd;
+      border: 1px solid #444;
+    }
+
+    .panel-btn {
+      width: 100%;
+      padding: 10px 8px;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 2px solid var(--amber);
+      background: transparent;
+      color: var(--amber);
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .panel-btn:hover {
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    .panel-btn:active {
+      transform: scale(0.97);
+    }
+
+    .panel-gamepad-btn {
+      width: 100%;
+      padding: 12px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      transition: opacity 0.1s, transform 0.08s;
+    }
+
+    .panel-gamepad-btn:active {
+      opacity: 0.7;
+      transform: scale(0.96);
+    }
+
+    .panel-team-banner {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 11px;
+    }
+
+    .screen {
+      padding: clamp(8px, 1.8vh, 18px) clamp(12px, 2.5vw, 28px);
+      overflow-y: auto;
+      max-height: 100%;
+      box-sizing: border-box;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      min-height: 100%;
+    }
+
+    /* Framed Tournament Console Card for Setup Screen */
+    
+
+    /* Framed Card for Lobby Screen */
+    
+
+    .setup-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .setup-tag {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: var(--amber);
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .setup-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    @media (min-width: 800px) {
+      .setup-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+        width: 100%;
+      }
+    }
+
+    .setup-col {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .setup-actions-bar {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 14px;
+    }
+
+    .setup-actions-bar .start-instant-btn {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .setup-actions-bar .btn-row {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    #setupScreen .section,
+    #setupScreen .title,
+    #setupScreen .sub,
+    #lobbyScreen .join-box,
+    #lobbyScreen .title,
+    #lobbyScreen .sub,
+    #lobbyScreen .room-code,
+    #lobbyScreen .room-code-label,
+    #lobbyScreen .lobby-slots,
+    #lobbyScreen .big-btn {
+      width: 100%;
+    }
+    .screen::-webkit-scrollbar {
+      width: 6px;
+    }
+    .screen::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 999px;
+    }
+
+    #gameScreen {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0;
+      height: 100%;
+    }
+
+    .game-top-bar {
+      display: contents;
+    }
+
+    .game-bottom-bar {
+      display: contents;
+    }
+
+    .title {
+      text-align: center;
+      font-size: clamp(18px, 4.2vw, 23px);
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .sub {
+      text-align: center;
+      font-size: clamp(10.5px, 2.6vw, 12px);
+      color: #b9b3a6;
+      font-family: Arial, sans-serif;
+      font-weight: normal;
+      margin-bottom: 16px;
+    }
+
+    .section {
+      margin-bottom: 16px;
+    }
+
+    .label {
+      font-size: clamp(11px, 2.6vw, 12px);
+      color: var(--amber);
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Rules Nav Pill Button ── */
+    .rules-nav-pill-btn,
+    .text-link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1.5px solid var(--amber);
+      color: var(--amber);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      margin-bottom: 22px;
+      text-decoration: none;
+    }
+
+    .rules-nav-pill-btn:hover,
+    .text-link-btn:hover {
+      background: var(--amber);
+      color: #111;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+    }
+
+    .rules-nav-pill-btn:active,
+    .text-link-btn:active {
+      transform: translateY(1px);
+    }
+
+    .rules-nav-pill-btn .btn-icon,
+    .text-link-btn .btn-icon {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      transition: transform 0.2s ease;
+    }
+
+    .rules-nav-pill-btn:hover .btn-icon,
+    .text-link-btn:hover .btn-icon {
+      transform: translateX(-3px);
+    }
+
+    /* ── Segmented Control Toggles ── */
+    .segmented {
+      display: flex;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      background: #111;
+      width: 100%;
+      box-sizing: border-box;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .segmented button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 10px 4px;
+      background: transparent;
+      color: #bbb;
+      border: none;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: clamp(10.5px, 0.82vw, 12.5px);
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button .btn-icon {
+      width: 13px;
+      height: 13px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .segmented button.active {
+      background: var(--amber);
+      color: #111;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+    }
+
+    .segmented button+button {
+      border-left: 1.5px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .player-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: none;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .player-rows::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .player-rows::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 999px;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #111;
+      border-radius: 10px;
+      padding: 7px 9px;
+      border: 2px solid #3a3a42;
+    }
+
+    .player-row.team-L {
+      border-color: #7f1d1d;
+    }
+
+    .player-row.team-R {
+      border-color: #1e3a5f;
+    }
+
+    .player-tag {
+      min-width: 46px;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 5px;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: clamp(20px, 4.8vw, 25px);
+      height: clamp(20px, 4.8vw, 25px);
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.selected {
+      border-color: #fff;
+    }
+
+    .big-btn {
+      width: 100%;
+      margin-top: 0;
+      padding: clamp(12px, 2.8vw, 15px);
+      font-family: inherit;
+      font-weight: bold;
+      font-size: clamp(13.5px, 3vw, 15px);
+      letter-spacing: 0.4px;
+      color: #111;
+      background: var(--amber);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-sizing: border-box;
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .big-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    .big-btn.secondary {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      border: 2px solid var(--amber);
+    }
+
+    .big-btn.secondary:hover {
+      background: rgba(245, 158, 11, 0.25);
+    }
+
+    .actions-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 380px) {
+      .btn-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .start-instant-btn {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      font-size: clamp(14px, 3.4vw, 16px);
+      font-weight: 900;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    }
+
+    .start-instant-btn:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.55);
+    }
+
+    /* Lobby */
+    .room-code {
+      text-align: center;
+      font-size: clamp(34px, 8.5vw, 46px);
+      letter-spacing: clamp(6px, 1.8vw, 10px);
+      margin: 6px 0 4px;
+      color: var(--amber);
+    }
+
+    .room-code-label {
+      text-align: center;
+      font-size: 11px;
+      color: #b9b3a6;
+      font-family: Arial, sans-serif;
+      margin-bottom: 14px;
+    }
+
+    .join-box {
+      background: #111;
+      border: 2px solid #3a3a42;
+      border-radius: 10px;
+      padding: clamp(10px, 2.5vw, 14px);
+      margin-bottom: 16px;
+    }
+
+    .join-box-label {
+      font-size: 11px;
+      color: #b9b3a6;
+      font-family: Arial, sans-serif;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .join-url {
+      text-align: center;
+      font-size: clamp(11px, 2.5vw, 12.5px);
+      font-family: monospace;
+      word-break: break-all;
+      color: #ddd;
+      margin-bottom: 12px;
+    }
+
+    .copy-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .copy-btn {
+      flex: 1;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid var(--amber);
+      background: transparent;
+      color: var(--amber);
+      cursor: pointer;
+    }
+
+    .copy-btn.copied {
+      background: var(--amber);
+      color: #111;
+    }
+
+    .join-elsewhere {
+      text-align: center;
+      font-size: 11px;
+      font-family: Arial, sans-serif;
+      margin-top: -8px;
+      margin-bottom: 16px;
+    }
+
+    .join-elsewhere a {
+      color: var(--amber);
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .lobby-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .lobby-slot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #111;
+      border-radius: 10px;
+      padding: clamp(8px, 2vw, 10px) 12px;
+      font-size: clamp(11px, 2.8vw, 12.5px);
+    }
+
+    .lobby-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .lobby-status {
+      margin-left: auto;
+      font-size: 11px;
+      color: #888;
+      font-family: Arial, sans-serif;
+    }
+
+    .lobby-status.connected {
+      color: #4ade80;
+    }
+
+    /* Scoreboard / ring / gamepad */
+    .controls-hint {
+      text-align: center;
+      font-family: Arial, sans-serif;
+      font-size: clamp(9.5px, 2.3vw, 11px);
+      color: #aaa;
+      background: #0c0c0e;
+      padding: 6px 8px;
+      border-bottom: 1px solid #333;
+    }
+
+    .match-info-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #16161b;
+      padding: 7px 14px;
+      border-bottom: 2px solid #2d2d35;
+      font-size: clamp(11px, 2.7vw, 12.5px);
+    }
+
+    .match-badge {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--amber);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .match-timer {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(14px, 3.6vw, 17px);
+      font-weight: 900;
+      color: #4ade80;
+      background: #000;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid #333;
+    }
+
+    .match-timer.urgent {
+      color: #f87171;
+      border-color: #ef4444;
+      animation: pulseTimer 0.8s infinite;
+    }
+
+    @keyframes pulseTimer {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.7;
+        transform: scale(1.06);
+      }
+    }
+
+    /* Victory Modal Overlay */
+    .victory-modal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 15, 20, 0.93);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(5px);
+      animation: fadeInModal 0.25s ease-out;
+    }
+
+    @keyframes fadeInModal {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .victory-card {
+      background: #25252d;
+      border: 3px solid var(--amber);
+      border-radius: 16px;
+      padding: clamp(16px, 4vw, 24px);
+      text-align: center;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.85);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .victory-trophy {
+      font-size: clamp(38px, 9vw, 52px);
+      margin-bottom: 4px;
+      filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.5));
+    }
+
+    .victory-title {
+      font-size: clamp(19px, 5vw, 24px);
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .victory-subtitle {
+      font-family: Arial, sans-serif;
+      font-size: clamp(11.5px, 2.8vw, 13px);
+      color: #bbb;
+      margin-bottom: 16px;
+    }
+
+    .victory-scores {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      background: #15151a;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #333;
+    }
+
+    .victory-score-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #202028;
+      min-width: 50px;
+    }
+
+    .victory-score-pill.winner {
+      border: 2px solid var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    .victory-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .linear-scoreboard {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      background: #111;
+      padding: 8px 4px;
+      border-bottom: 4px solid var(--amber);
+      gap: 4px;
+    }
+
+    .player-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: clamp(9px, 2.3vw, 11px);
+      min-width: 42px;
+    }
+
+    .score-val {
+      font-size: clamp(16px, 4vw, 19px);
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    .team-banner {
+      display: flex;
+      justify-content: space-between;
+      background: #0a0a0a;
+      padding: 7px 14px;
+      font-size: clamp(11px, 2.8vw, 12px);
+    }
+
+    /* Scalable Arena Container */
+    .relative-ring-container {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      background: #17110e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .arena-scaler {
+      width: 500px;
+      height: 420px;
+      position: relative;
+      flex-shrink: 0;
+      transform-origin: center center;
+      background: #1e1610;
+    }
+
+
+
+    /* Clay Dohyo Platform (Dohyo-ba) */
+    .dohyo-platform {
+      position: absolute;
+      left: 55px;
+      top: 15px;
+      width: 390px;
+      height: 390px;
+      background: radial-gradient(circle at 50% 50%, #c88949 0%, #ad6d2f 70%, #874b17 100%);
+      border-radius: 12px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.85);
+      border: 3px solid #703c11;
+      pointer-events: none;
+    }
+
+    /* Sand sweep texture */
+    .sand-texture {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      opacity: 0.18;
+      background-image: radial-gradient(#000 1px, transparent 1px), radial-gradient(#fff 1px, transparent 1px);
+      background-size: 8px 8px;
+      background-position: 0 0, 4px 4px;
+    }
+
+    /* Corner Tassels (Fusa) representing 4 Deities */
+    .fusa {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      z-index: 5;
+    }
+
+    .fusa-nw {
+      top: 8px;
+      left: 8px;
+      background: #1f2937;
+      border: 2px solid #111;
+    }
+
+    /* Black - Winter / North */
+    .fusa-ne {
+      top: 8px;
+      right: 8px;
+      background: #10b981;
+      border: 2px solid #047857;
+    }
+
+    /* Green/Blue - Spring / East */
+    .fusa-se {
+      bottom: 8px;
+      right: 8px;
+      background: #ef4444;
+      border: 2px solid #b91c1c;
+    }
+
+    /* Red - Summer / South */
+    .fusa-sw {
+      bottom: 8px;
+      left: 8px;
+      background: #f3f4f6;
+      border: 2px solid #9ca3af;
+    }
+
+    /* White - Autumn / West */
+
+    /* Salt Boxes (Shio-bako) & Water Baskets */
+    .shio-box {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: #5c3a21;
+      border: 2px solid #382110;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+      z-index: 5;
+    }
+
+    .shio-salt {
+      width: 10px;
+      height: 10px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    }
+
+    .shio-west {
+      top: 186px;
+      left: 6px;
+    }
+
+    .shio-east {
+      top: 186px;
+      right: 6px;
+    }
+
+    /* Dohyo Ring (Straw Bales & Sand) */
+    .sumo-ring {
+      position: absolute;
+      left: 70px;
+      top: 30px;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, #d89b5c 0%, #be7e3e 70%, #9e5f24 100%);
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.45);
+      border: 10px dashed #61340b;
+      outline: 4px solid #ebd39f;
+      outline-offset: -2px;
+    }
+
+    /* Center Starting Lines (Shikiri-sen) */
+    .shikiri-sen {
+      position: absolute;
+      width: 8px;
+      height: 44px;
+      background: #ffffff;
+      border-radius: 3px;
+      top: 158px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .shikiri-left {
+      left: 145px;
+    }
+
+    .shikiri-right {
+      right: 145px;
+    }
+
+    /* Cartoon Sumo Wrestler */
+    .wrestler {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      transform-origin: center center;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .wrestler-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+
+    .wrestler .body-skin {
+      fill: var(--skin);
+      stroke: var(--skin-shade);
+      stroke-width: 1.6;
+    }
+
+    .wrestler .belt {
+      fill: var(--belt-color, #ef4444);
+    }
+
+    .wrestler .topknot {
+      fill: var(--hair);
+    }
+
+    .wrestler .arm {
+      transform-box: fill-box;
+      transform-origin: 20% 50%;
+      transition: transform 0.12s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .wrestler.pushing .arm-top {
+      transform: translate(10px, -3px) scale(1.18);
+    }
+
+    .wrestler.pushing .arm-bottom {
+      transform: translate(10px, 3px) scale(1.18);
+    }
+
+    /* Dust Particles on Shove Impact */
+    .sumo-dust {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 215, 160, 0.85) 0%, rgba(200, 137, 73, 0) 75%);
+      pointer-events: none;
+      z-index: 15;
+      animation: dustPuff 0.32s ease-out forwards;
+    }
+
+    @keyframes dustPuff {
+      0% {
+        transform: scale(0.3);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(2.2);
+        opacity: 0;
+      }
+    }
+
+    .constraint-gamepad {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      background: #111;
+      border-top: 4px solid var(--amber);
+    }
+
+    @media (max-width: 420px) {
+      .constraint-gamepad {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .sumo-btn {
+      padding: clamp(10px, 2.4vw, 14px) 6px;
+      font-size: clamp(11px, 2.5vw, 12.5px);
+      font-weight: bold;
+      color: #fff;
+      border: 1px solid #222;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .sumo-btn:active {
+      opacity: 0.7;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .rematch-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px;
+      background: #111;
+    }
+
+    .rematch-bar button {
+      font-family: inherit;
+      font-weight: bold;
+      font-size: clamp(10.5px, 2.4vw, 12px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--amber);
+      background: transparent;
+      color: var(--amber);
+      cursor: pointer;
+    }
+
+    .conn-pill { display: none !important; 
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      top: 10px;
+      right: 10px;
+      font-size: 10px;
+      font-family: Arial, sans-serif;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 20;
+    }
+
+    .conn-pill.ok {
+      color: #4ade80;
+    }
+
+    .conn-pill.bad {
+      color: #f87171;
+    }
+
+    .conn-pill.pending {
+      color: #fbbf24;
+    }
+
+    /* ============ WELCOME & BRAND STYLES ============ */
+    .welcome-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: min(94vw, 1360px);
+      max-width: 1360px;
+      margin: auto;
+      box-sizing: border-box;
+      padding: 4px 0 16px 0;
+    }
+
+    .welcome-header {
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .brand-logo-emblem {
+      width: clamp(110px, 12vw, 150px);
+      height: clamp(110px, 12vw, 150px);
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid var(--amber);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.5), 0 8px 30px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      overflow: hidden;
+      padding: 8px;
+      animation: floatBadge 3s ease-in-out infinite alternate;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    .setup-logo-emblem {
+      width: clamp(88px, 9.5vw, 116px);
+      height: clamp(88px, 9.5vw, 116px);
+      margin: 0 auto 12px auto;
+    }
+
+    .lobby-logo-emblem {
+      width: clamp(74px, 8vw, 96px);
+      height: clamp(74px, 8vw, 96px);
+      margin: 0 auto 12px auto;
+    }
+
+    @keyframes floatBadge {
+      0% { transform: translateY(0px); box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
+      100% { transform: translateY(-3px); box-shadow: 0 4px 18px rgba(245, 158, 11, 0.55); }
+    }
+
+    .brand-logo-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .header-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+      margin-right: 8px;
+      vertical-align: middle;
+      padding: 2px;
+    }
+
+    .header-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .welcome-title {
+      font-size: clamp(20px, 2.8vw, 30px);
+      letter-spacing: 2px;
+      margin-bottom: 1px;
+      color: #fff;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 30%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 16px rgba(245, 158, 11, 0.3);
+    }
+
+    .welcome-tagline {
+      font-size: clamp(10.5px, 1.3vw, 12.5px);
+      color: #b9b3a6;
+      font-family: Arial, sans-serif;
+      font-weight: normal;
+      margin-bottom: 6px;
+      max-width: 600px;
+    }
+
+    .welcome-meta-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .meta-pill {
+      font-size: 10px;
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .welcome-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 860px) {
+      .welcome-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+    }
+
+    .welcome-card {
+      background: rgba(20, 20, 26, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: clamp(10px, 1.5vh, 16px) clamp(12px, 1.6vw, 20px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 5px;
+      margin-bottom: 8px;
+    }
+
+    .card-tag {
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: var(--amber);
+      font-family: Arial, sans-serif;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 1px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+
+    .objective-box {
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 3px solid var(--amber);
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 8px;
+    }
+
+    .box-label {
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: var(--amber);
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .objective-box p {
+      font-size: 11px;
+      font-family: Arial, sans-serif;
+      color: #e5e7eb;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .guide-subsection {
+      margin-bottom: 8px;
+    }
+
+    .guide-label {
+      font-size: 10px;
+      color: #94a3b8;
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .guide-subtext {
+      font-size: 10.5px;
+      font-family: Arial, sans-serif;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .keyboard-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    @media (min-width: 1024px) {
+      .keyboard-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .key-card {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 5px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+      color: #eee;
+    }
+
+    .key-card kbd {
+      background: #2a2a30;
+      border: 1px solid #444;
+      border-bottom: 2px solid #555;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-weight: bold;
+      color: #fff;
+      font-family: monospace;
+      font-size: 10px;
+    }
+
+    .p1-card { border-left: 3px solid #ef4444; }
+    .p2-card { border-left: 3px solid #3b82f6; }
+    .p3-card { border-left: 3px solid #10b981; }
+    .p4-card { border-left: 3px solid #a855f7; }
+    .p5-card { border-left: 3px solid #f472b6; }
+    .p6-card { border-left: 3px solid #fbbf24; }
+
+    .guide-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .guide-list li {
+      font-size: 10.5px;
+      font-family: Arial, sans-serif;
+      color: #cbd5e1;
+      line-height: 1.35;
+      position: relative;
+      padding-left: 12px;
+    }
+
+    .guide-list li::before {
+      content: "•";
+      position: absolute;
+      left: 1px;
+      color: var(--amber);
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .rule-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 7px;
+      align-items: flex-start;
+    }
+
+    .rule-num {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 4px;
+      padding: 2px 5px;
+      flex-shrink: 0;
+      font-family: monospace;
+    }
+
+    .rule-content {
+      flex: 1;
+    }
+
+    .rule-name {
+      font-size: 11.5px;
+      color: #fff;
+      margin-bottom: 1px;
+    }
+
+    .rule-content p {
+      font-size: 10.5px;
+      font-family: Arial, sans-serif;
+      color: #94a3b8;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .rule-sublist {
+      list-style: none;
+      padding: 0;
+      margin: 2px 0 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rule-sublist li {
+      font-size: 10px;
+      font-family: Arial, sans-serif;
+      color: #cbd5e1;
+      padding-left: 8px;
+      position: relative;
+    }
+
+    .rule-sublist li::before {
+      content: "-";
+      position: absolute;
+      left: 0;
+      color: var(--amber);
+    }
+
+    .welcome-cta-bar {
+      width: 100%;
+      max-width: 320px;
+      margin: 8px auto 0 auto;
+    }
+
+    .start-welcome-btn {
+      width: 100%;
+      padding: 11px 24px;
+      font-size: 15px;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      border: 2px solid #34d399;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.45);
+      transition: all 0.15s ease;
+      cursor: pointer;
+      border-radius: 999px;
+    }
+
+    .start-welcome-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(16, 185, 129, 0.6);
+      filter: brightness(1.05);
+    }
+
+    .start-welcome-btn:active {
+      transform: translateY(1px);
+    }
+
+
+    /* ============ SVG BUTTON & BADGE ICONS ============ */
+    .btn-icon {
+      width: 15px;
+      height: 15px;
+      vertical-align: -2px;
+      margin-right: 6px;
+      display: inline-block;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+    }
+    .btn-icon-fill {
+      width: 15px;
+      height: 15px;
+      vertical-align: -2px;
+      margin-right: 6px;
+      display: inline-block;
+      flex-shrink: 0;
+      fill: currentColor;
+      stroke: none;
+    }
+    .badge-icon {
+      width: 13px;
+      height: 13px;
+      vertical-align: -2px;
+      margin-right: 4px;
+      display: inline-block;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="game-wrapper">
+    
+
+    <!-- ============ WELCOME / RULES SCREEN ============ -->
+    <div class="screen welcome-screen" id="welcomeScreen">
+      <!-- LEFT SIDE PANEL (wide screen): How to Play & Controls -->
+      <div class="page-side-panel page-side-left">
+        <div class="panel-header-title">
+          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          How to Play
+        </div>
+
+        <div class="objective-box" style="margin-bottom:12px;">
+          <div class="box-label">MATCH OBJECTIVE</div>
+          <p>Push rival rikishi out of the raised clay ring (Dohyo). Last wrestler inside the sacred straw Tawara wins the round!</p>
+        </div>
+
+        <div class="guide-subsection" style="margin-bottom:12px;">
+          <div class="guide-label">LOCAL KEYBOARD KEYS</div>
+          <div class="keyboard-grid" style="grid-template-columns: repeat(2, 1fr); gap:6px;">
+            <div class="key-card p1-card"><kbd>A</kbd> <span>P1 Red</span></div>
+            <div class="key-card p2-card"><kbd>C</kbd> <span>P2 Blue</span></div>
+            <div class="key-card p3-card"><kbd>H</kbd> <span>P3 Green</span></div>
+            <div class="key-card p4-card"><kbd>K</kbd> <span>P4 Purple</span></div>
+            <div class="key-card p5-card"><kbd>4</kbd> <span>P5 Pink</span></div>
+            <div class="key-card p6-card"><kbd>3</kbd> <span>P6 Gold</span></div>
+          </div>
+        </div>
+
+        <div class="guide-subsection">
+          <div class="guide-label">MOBILE CONTROLLERS</div>
+          <ul class="guide-list">
+            <li><strong>Join Room:</strong> Scan QR or open link on phone and enter code.</li>
+            <li><strong>Tap to Thrust:</strong> Tap the big screen button to thrust with momentum.</li>
+            <li><strong>Rapid Shoves:</strong> Rapidly tap in grapples to drive opponents back.</li>
+            <li><strong>Steer &amp; Pivot:</strong> Releasing or holding changes direction to recover.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- CENTER STAGE: Brand Showcase & Launch Button -->
+      <div class="page-center-stage">
+        <div class="page-center-content">
+          <div class="brand-logo-emblem" style="margin-bottom:16px;">
+            <img src="logo.png" alt="Sumo Party Logo">
+          </div>
+          <h1 class="welcome-title" style="font-size:clamp(26px, 4vw, 42px); margin-bottom:4px;">Sumo Party</h1>
+          <p class="welcome-tagline" style="font-size:clamp(12px, 1.6vw, 15px); margin-bottom:14px;">Authentic Dohyo Ring Battles &bull; Physics-Based Party Action</p>
+          
+          <div class="welcome-meta-ribbon" style="margin-bottom:24px;">
+            <span class="meta-pill">2 to 6 Players</span>
+            <span class="meta-pill">Local Keyboard &amp; Phones</span>
+            <span class="meta-pill">Casual &amp; Tournaments</span>
+          </div>
+
+          <button class="big-btn start-welcome-btn" id="startWelcomeBtn" style="width:100%; max-width:320px; font-size:18px; padding:16px 32px;">
+            <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Game &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE PANEL (wide screen): Rules & Regulations -->
+      <div class="page-side-panel page-side-right">
+        <div class="panel-header-title">
+          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Rules &amp; Regulations
+        </div>
+
+        <div class="rule-item">
+          <div class="rule-num">01</div>
+          <div class="rule-content">
+            <div class="rule-name">Ring-Out Rule (Yorikiri)</div>
+            <p>Stepping or being pushed beyond the circular straw Tawara boundary is an immediate elimination for that round.</p>
+          </div>
+        </div>
+
+        <div class="rule-item">
+          <div class="rule-num">02</div>
+          <div class="rule-content">
+            <div class="rule-name">Win Conditions</div>
+            <ul class="rule-sublist">
+              <li><strong>By Rounds:</strong> First to reach set points (3, 5, 7, or 10).</li>
+              <li><strong>Timed Bout:</strong> Highest score when clock runs out wins!</li>
+              <li><strong>Endless:</strong> Continuous party sparring.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="rule-item">
+          <div class="rule-num">03</div>
+          <div class="rule-content">
+            <div class="rule-name">Battle Formats</div>
+            <p><strong>Free-for-All:</strong> Solo clash (2, 4, 6 players).<br><strong>Team Sumo:</strong> 2v2 or 3v3 team battle.</p>
+          </div>
+        </div>
+
+        <div class="rule-item">
+          <div class="rule-num">04</div>
+          <div class="rule-content">
+            <div class="rule-name">Physics &amp; Sumo Spirit</div>
+            <p>Realistic collision mass and momentum. Master timing, defensive deflection, and edge recoveries!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SETUP ============ -->
+    <div class="screen hidden" id="setupScreen">
+      <!-- LEFT SIDE PANEL (wide screen): Match Configuration -->
+      <div class="page-side-panel page-side-left">
+        <div class="panel-header-title">
+          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Match Settings
+        </div>
+
+        <div class="section">
+          <div class="label">Players</div>
+          <div class="segmented" id="playerCountToggle">
+            <button data-count="2" class="active">2 Player</button>
+            <button data-count="4">4 Player</button>
+            <button data-count="6">6 Player</button>
+          </div>
+        </div>
+
+        <div class="section hidden" id="teamSection">
+          <div class="label">Mode</div>
+          <div class="segmented" id="teamModeToggle">
+            <button data-team="ffa" class="active">Free-for-all</button>
+            <button data-team="teams" id="teamsBtnLabel">Teams</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="label">Match Win Rule</div>
+          <div class="segmented" id="matchRuleToggle">
+            <button data-rule="rounds" class="active"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> By Rounds</button>
+            <button data-rule="time"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> Timed Bout</button>
+            <button data-rule="endless"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg> Endless</button>
+          </div>
+        </div>
+
+        <div class="section" id="roundsConfigSection">
+          <div class="label">First to Reach (Wins)</div>
+          <div class="segmented" id="targetRoundsToggle">
+            <button data-rounds="3">3 Wins</button>
+            <button data-rounds="5" class="active">5 Wins</button>
+            <button data-rounds="7">7 Wins</button>
+            <button data-rounds="10">10 Wins</button>
+          </div>
+        </div>
+
+        <div class="section hidden" id="timeConfigSection">
+          <div class="label">Match Timer</div>
+          <div class="segmented" id="targetTimeToggle">
+            <button data-seconds="30">30s Blitz</button>
+            <button data-seconds="60" class="active">60s (1m)</button>
+            <button data-seconds="90">90s</button>
+            <button data-seconds="120">120s (2m)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER STAGE: Brand, Primary Launch & Navigation -->
+      <div class="page-center-stage">
+        <div class="page-center-content">
+          <button class="rules-nav-pill-btn" id="rulesNavBtn">
+            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Rules &amp; How to Play
+          </button>
+          
+          <div class="brand-logo-emblem setup-logo-emblem">
+            <img src="logo.png" alt="Sumo Party Logo">
+          </div>
+          <div class="title" style="margin-bottom:6px; font-size:clamp(26px, 3.6vw, 36px);">
+            Sumo Party
+          </div>
+          <div class="sub" style="margin-bottom:24px; font-size:13px; text-align:center;">Set up on big screen or play instantly. Friends can join from phones!</div>
+
+          <div class="actions-container" style="width:100%; max-width:380px;">
+            <button class="big-btn start-instant-btn" id="instantStartBtn" style="width:100%; font-size:18px; padding:16px 28px;">
+              <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Game
+            </button>
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="big-btn" id="createRoomBtn" style="flex:1;"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> Create Room</button>
+              <button class="big-btn secondary" id="joinRoomBtn" style="flex:1;"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Join Room</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE PANEL (wide screen): Mawashi Belt Colours -->
+      <div class="page-side-panel page-side-right">
+        <div class="panel-header-title">
+          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg>
+          Mawashi (belt) colours
+        </div>
+        <div class="player-rows" id="playerRows"></div>
+      </div>
+    </div>
+
+    <!-- ============ LOBBY ============ -->
+    <div class="screen hidden" id="lobbyScreen">
+      <!-- LEFT SIDE PANEL (wide screen): Join link and instructions -->
+      <div class="page-side-panel page-side-left">
+        <div class="panel-header-title">
+          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Phone Connection
+        </div>
+        <div class="sub" style="text-align:left; color:#ccc; margin-bottom:14px; font-size:12px;">Tell players to open the link below and enter the room code.</div>
+
+        <div class="join-box" style="margin-bottom:12px; width:100%;">
+          <div class="join-box-label">Players open this on their phone:</div>
+          <div class="join-url" id="joinUrlText"></div>
+          <div class="copy-row">
+            <button class="copy-btn" id="copyLinkBtn">Copy Link</button>
+            <button class="copy-btn" id="copyCodeBtn">Copy Code</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER STAGE: Big Room Code & Match Launch -->
+      <div class="page-center-stage">
+        <div class="page-center-content">
+          <div class="brand-logo-emblem lobby-logo-emblem">
+            <img src="logo.png" alt="Sumo Party Logo">
+          </div>
+          <div class="title" style="margin-bottom:6px; font-size:clamp(20px, 3.2vw, 30px);">Grab a phone &amp; join</div>
+          <div class="sub" style="margin-bottom:16px; text-align:center;">Scan or enter the room code to jump in!</div>
+
+          <div class="room-code" id="roomCodeDisplay" style="font-size:clamp(44px, 8vw, 76px); letter-spacing:8px; margin-bottom:4px;">----</div>
+          <div class="room-code-label" style="letter-spacing:3px; margin-bottom:24px;">ROOM CODE</div>
+
+          <div style="width:100%; max-width:360px;">
+            <button class="big-btn start-instant-btn" id="startMatchBtn" style="width:100%; font-size:18px; padding:16px 28px;">
+              <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Game
+            </button>
+            <button class="big-btn secondary" id="backToSetupBtn" style="width:100%; margin-top:10px;">&larr; Back to setup</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE PANEL (wide screen): Players Slots List -->
+      <div class="page-side-panel page-side-right">
+        <div class="panel-header-title">
+          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Connected Players
+        </div>
+        <div class="lobby-slots" id="lobbySlots"></div>
+      </div>
+    </div>
+
+    <!-- ============ GAME ============ -->
+    <div id="gameScreen" class="hidden">
+
+      <!-- LEFT SIDE PANEL (wide screens only) -->
+      <div class="side-panel side-panel-left" id="sidePanelLeft">
+        <div class="panel-section">
+          <div class="panel-title">Match</div>
+          <div class="panel-match-badge" id="panelMatchBadge">First to 5 Wins</div>
+          <div class="panel-timer hidden" id="panelMatchTimer">01:00</div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Scores</div>
+          <div id="panelScoreboard"></div>
+        </div>
+        <div class="panel-section hidden" id="panelTeamSection">
+          <div class="panel-title">Teams</div>
+          <div class="panel-team-banner">
+            <span id="panelTeamLLabel" style="color:#ef4444;">Team L: 0</span>
+            <span id="panelTeamRLabel" style="color:#3b82f6;">Team R: 0</span>
+          </div>
+        </div>
+        <div class="panel-section" style="margin-top:auto;">
+          <div class="panel-title">Controls</div>
+          <div class="panel-controls-hint" id="panelControlsHint">
+            <kbd>A</kbd> P1 &nbsp; <kbd>C</kbd> P2<br>
+            <kbd>H</kbd> P3 &nbsp; <kbd>K</kbd> P4<br>
+            <kbd>4</kbd> P5 &nbsp; <kbd>3</kbd> P6<br>
+            <span style="margin-top:6px;display:block;color:#666;">or tap player buttons →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP BAR (small screens only) -->
+      <div class="game-top-bar">
+        <div class="match-info-bar">
+          <span class="match-badge" id="matchGoalBadge">First to 5</span>
+          <span class="match-timer hidden" id="matchTimer">01:00</span>
+        </div>
+        <div class="team-banner hidden" id="teamBanner">
+          <span id="teamLLabel">Team Left: 0</span>
+          <span id="teamRLabel">Team Right: 0</span>
+        </div>
+        <div class="linear-scoreboard" id="scoreboard"></div>
+        <div class="controls-hint">Keys: P1=[A] · P2=[c] · P3=[h] · P4=[k] · P5=[4] · P6=[3] (or tap player buttons
+          below)</div>
+      </div>
+
+      <div class="relative-ring-container" id="arena">
+        <div class="arena-scaler" id="arenaScaler">
+
+          <!-- Raised Clay Platform (Dohyo-ba) -->
+          <div class="dohyo-platform">
+            <div class="sand-texture"></div>
+            <!-- 4 Corner Tassels (Fusa) representing North, East, South, West -->
+            <div class="fusa fusa-nw" title="Black Tassel (North / Genbu)"></div>
+            <div class="fusa fusa-ne" title="Green Tassel (East / Seiryu)"></div>
+            <div class="fusa fusa-se" title="Red Tassel (South / Suzaku)"></div>
+            <div class="fusa fusa-sw" title="White Tassel (West / Byakko)"></div>
+            <!-- Salt Boxes (Shio-bako) -->
+            <div class="shio-box shio-west" title="Salt Basket">
+              <div class="shio-salt"></div>
+            </div>
+            <div class="shio-box shio-east" title="Salt Basket">
+              <div class="shio-salt"></div>
+            </div>
+          </div>
+
+          <!-- Circular Dohyo Ring (Straw Tawara + Center Shikiri-sen) -->
+          <div class="sumo-ring">
+            <div class="shikiri-sen shikiri-left"></div>
+            <div class="shikiri-sen shikiri-right"></div>
+          </div>
+
+          <!-- Sumo Wrestlers -->
+          <div id="p1" class="wrestler"></div>
+          <div id="p2" class="wrestler"></div>
+          <div id="p3" class="wrestler"></div>
+          <div id="p4" class="wrestler"></div>
+          <div id="p5" class="wrestler"></div>
+          <div id="p6" class="wrestler"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM BAR (small screens only) -->
+      <div class="game-bottom-bar">
+        <div class="constraint-gamepad" id="gamepad"></div>
+        <div class="rematch-bar">
+          <button id="resetScoresBtn"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15.5-6.5L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15.5 6.5L3 16"/></svg> Reset Round</button>
+          <button id="setupBtn"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Setup / New Room</button>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE PANEL (wide screens only) -->
+      <div class="side-panel side-panel-right" id="sidePanelRight">
+        <div class="panel-section">
+          <div class="panel-title">Player Controls</div>
+          <div id="panelGamepad"></div>
+        </div>
+        <div class="panel-section" style="margin-top:auto;">
+          <div class="panel-title">Actions</div>
+          <button class="panel-btn" id="panelResetBtn"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15.5-6.5L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15.5 6.5L3 16"/></svg> Reset Round</button>
+          <button class="panel-btn" id="panelSetupBtn"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Setup / New Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VICTORY MODAL ============ -->
+    <div class="victory-modal hidden" id="victoryModal">
+      <div class="victory-card">
+        <div class="victory-trophy">
+          <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"></path>
+            <path d="M6 4h12v7a6 6 0 0 1-12 0V4z" fill="rgba(245,158,11,0.25)"></path>
+          </svg>
+        </div>
+        <div class="victory-title" id="victoryTitle">Player 1 Wins!</div>
+        <div class="victory-subtitle" id="victorySubtitle">Champion of the Dohyo!</div>
+        <div class="victory-scores" id="victoryScoresList"></div>
+        <div class="victory-actions">
+          <button class="big-btn start-instant-btn" id="rematchBtn"><svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Rematch (Play Again)</button>
+          <button class="big-btn secondary" id="victorySetupBtn"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Back to Setup</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const ringRadius = 180, RING_OUT_RADIUS = 180, centerX = 250, centerY = 210;
+
+    const KEYS = ['a', 'c', 'h', 'k', '4', '3'];
+    const KEY_LABELS = ['A', 'C', 'H', 'K', '4', '3'];
+    const COLOR_CHOICES = ['#ef4444', '#3b82f6', '#10b981', '#a855f7', '#f472b6', '#fbbf24', '#22d3ee', '#f97316'];
+    const DEFAULT_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#a855f7', '#f472b6', '#fbbf24'];
+    const COLOR_NAMES = ['Red', 'Blue', 'Green', 'Purple', 'Pink', 'Gold', 'Cyan', 'Orange'];
+
+    const WRESTLER_SVG = `
+    <svg class="wrestler-svg" viewBox="0 0 64 64">
+      <!-- Dynamic Arms & 5-Fingered Thrusting Hands -->
+      <g class="arms-group">
+        <!-- Left Arm & Hand (Top in view) -->
+        <g class="arm arm-top">
+          <path class="body-skin" d="M 27 18 C 34 13, 42 12, 45 15 C 47 18, 38 23, 27 23 Z" />
+          <g class="hand">
+            <ellipse cx="46" cy="14" rx="4.5" ry="3.5" class="body-skin" />
+            <!-- 5 Realistic Cartoon Fingers -->
+            <path class="body-skin" d="M 44 17 C 46 20.5, 43 21.5, 41 18 Z" />
+            <path class="body-skin" d="M 48 16 C 54 17.5, 55 15.5, 49 14.5 Z" />
+            <path class="body-skin" d="M 49 14.5 C 57 14.5, 57 12.5, 49 12 Z" />
+            <path class="body-skin" d="M 48 12 C 55 10.5, 54 8.5, 47 10 Z" />
+            <path class="body-skin" d="M 46 10 C 52 7.5, 50 6, 44 8 Z" />
+          </g>
+        </g>
+
+        <!-- Right Arm & Hand (Bottom in view) -->
+        <g class="arm arm-bottom">
+          <path class="body-skin" d="M 27 46 C 34 51, 42 52, 45 49 C 47 46, 38 41, 27 41 Z" />
+          <g class="hand">
+            <ellipse cx="46" cy="50" rx="4.5" ry="3.5" class="body-skin" />
+            <!-- 5 Realistic Cartoon Fingers -->
+            <path class="body-skin" d="M 44 47 C 46 43.5, 43 42.5, 41 46 Z" />
+            <path class="body-skin" d="M 48 48 C 54 46.5, 55 48.5, 49 49.5 Z" />
+            <path class="body-skin" d="M 49 49.5 C 57 49.5, 57 51.5, 49 52 Z" />
+            <path class="body-skin" d="M 48 52 C 55 53.5, 54 55.5, 47 54 Z" />
+            <path class="body-skin" d="M 46 54 C 52 56.5, 50 58, 44 56 Z" />
+          </g>
+        </g>
+      </g>
+
+      <!-- Broad Muscular Torso & Fleshy Back -->
+      <path class="body-skin body-torso" d="M 16 16 C 24 10, 36 10, 42 16 C 48 22, 48 42, 42 48 C 36 54, 24 54, 16 48 C 9 41, 9 23, 16 16 Z" />
+      <path d="M 39 23 C 44 27, 44 37, 39 41" fill="none" stroke="var(--skin-shade)" stroke-width="1.8" stroke-linecap="round" />
+
+      <!-- Authentic Heavy Silk Mawashi Belt -->
+      <path class="belt" d="M 14 18 C 20 16, 26 16, 30 18 L 30 46 C 26 48, 20 48, 14 46 Z" stroke="#111" stroke-width="1.2" />
+      <rect class="belt" x="9" y="27" width="6" height="10" rx="3" stroke="#111" stroke-width="1" />
+      <!-- Sagari Cords / Hanging Tassels -->
+      <line x1="30" y1="26" x2="36" y2="26" stroke="#fef08a" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="30" y1="32" x2="37" y2="32" stroke="#fef08a" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="30" y1="38" x2="36" y2="38" stroke="#fef08a" stroke-width="1.5" stroke-linecap="round"/>
+
+      <!-- Head & Ears -->
+      <ellipse cx="32" cy="32" rx="12" ry="11" class="body-skin" />
+      <ellipse cx="32" cy="20" rx="2.8" ry="1.8" class="body-skin" />
+      <ellipse cx="32" cy="44" rx="2.8" ry="1.8" class="body-skin" />
+
+      <!-- Determined Eyes & Brows -->
+      <circle cx="39" cy="28" r="2.2" fill="#1e1b18" />
+      <circle cx="39" cy="36" r="2.2" fill="#1e1b18" />
+      <circle cx="40" cy="27.5" r="0.7" fill="#ffffff" />
+      <circle cx="40" cy="35.5" r="0.7" fill="#ffffff" />
+      <path d="M 36 26 L 41 27.5" stroke="#1e1b18" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M 36 38 L 41 36.5" stroke="#1e1b18" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M 43 32 L 41 32" stroke="var(--skin-shade)" stroke-width="1.5" stroke-linecap="round" />
+
+      <!-- Traditional Chonmage Topknot (Oicho-mage) -->
+      <path class="topknot" d="M 20 23 C 27 23, 30 27, 30 32 C 30 37, 27 41, 20 41 C 17 37, 17 27, 20 23 Z" />
+      <ellipse cx="17.5" cy="32" rx="2" ry="3.5" fill="#fef08a" stroke="#ca8a04" stroke-width="0.7" />
+      <path class="topknot" d="M 17 32 C 12 28, 5 24, 4 32 C 5 40, 12 36, 17 32 Z" stroke="#111" stroke-width="0.8" />
+    </svg>`;
+
+    const BASE_POS_2 = [{ x: 170, y: 210, angle: 0 }, { x: 330, y: 210, angle: 180 }];
+    const BASE_POS_4 = [
+      { x: 180, y: 140, angle: 0 }, { x: 320, y: 140, angle: 90 },
+      { x: 180, y: 280, angle: 180 }, { x: 320, y: 280, angle: 270 }
+    ];
+    function makeHexPositions(radius) {
+      const pos = [];
+      for (let i = 0; i < 6; i++) {
+        const deg = -90 + i * 60, rad = (deg * Math.PI) / 180;
+        pos.push({ x: centerX + radius * Math.cos(rad), y: centerY + radius * Math.sin(rad), angle: (deg + 180 + 360) % 360 });
+      }
+      return pos;
+    }
+    const BASE_POS_6 = makeHexPositions(115);
+    function basePosFor(n) { return n === 2 ? BASE_POS_2 : n === 4 ? BASE_POS_4 : BASE_POS_6; }
+
+    let numPlayers = 2, teamMode = false;
+    let chosenColors = DEFAULT_COLORS.slice();
+    let players = [], loopRunning = false, roundLock = false;
+    let connectedSlots = new Set();
+    let roomCode = null;
+    let isOffline = false;
+
+    // ---------- WEBSOCKET RESILIENCE ----------
+    function getWsUrl() {
+      if (location.protocol === 'file:') {
+        return 'ws://localhost:3000';
+      }
+      if (location.port && location.port !== '3000' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        return `ws://${location.hostname}:3000`;
+      }
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      return `${proto}://${location.host}`;
+    }
+
+    let ws = null;
+    let wsReady = false;
+    let wsPendingCreate = false;
+
+    function setConnPill(status, label) {
+      const pill = document.getElementById('connPill');
+      if (!pill) return;
+      if (status === true) {
+        pill.innerHTML = '<span class="conn-dot ok"></span> ' + (label || '');
+        pill.className = 'conn-pill ok';
+      } else if (status === 'pending') {
+        pill.innerHTML = '<span class="conn-dot pending"></span> ' + (label || 'Connecting…');
+        pill.className = 'conn-pill pending';
+      } else {
+        pill.innerHTML = '<span class="conn-dot bad"></span> ' + (label || 'Local / Offline');
+        pill.className = 'conn-pill bad';
+      }
+    }
+
+    function connectWs() {
+      try {
+        setConnPill('pending', 'Connecting…');
+        ws = new WebSocket(getWsUrl());
+        ws.addEventListener('open', () => {
+          wsReady = true;
+          isOffline = false;
+          setConnPill(true, '');
+          if (wsPendingCreate) {
+            wsPendingCreate = false;
+            sendCreateRoom();
+          }
+        });
+        ws.addEventListener('close', () => {
+          wsReady = false;
+          setConnPill(false, 'Local / Offline');
+          setTimeout(connectWs, 2500);
+        });
+        ws.addEventListener('error', () => {
+          wsReady = false;
+          setConnPill(false, 'Local / Offline');
+        });
+        ws.addEventListener('message', (ev) => {
+          let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+
+          if (msg.type === 'room_created') {
+            roomCode = msg.code;
+            showLobby();
+            return;
+          }
+          if (msg.type === 'player_joined') {
+            connectedSlots.add(msg.index);
+            renderLobbySlots();
+            return;
+          }
+          if (msg.type === 'player_left') {
+            connectedSlots.delete(msg.index);
+            renderLobbySlots();
+            return;
+          }
+          if (msg.type === 'lunge') {
+            lungePlayer(msg.index, true);
+            return;
+          }
+        });
+      } catch (e) {
+        console.warn('WS Init Error:', e);
+        wsReady = false;
+        setConnPill(false, 'Local / Offline');
+        setTimeout(connectWs, 3000);
+      }
+    }
+    connectWs();
+
+    function wsSend(obj) {
+      if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
+        try { ws.send(JSON.stringify(obj)); } catch (e) { console.error(e); }
+      }
+    }
+
+    function sendCreateRoom() {
+      wsSend({
+        type: 'create_room',
+        maxPlayers: numPlayers,
+        teamMode,
+        colors: chosenColors,
+        matchRule,
+        targetWins,
+        matchDuration
+      });
+    }
+
+    const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    function makeLocalCode() {
+      return Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+    }
+
+    // ---------- SETUP SCREEN ----------
+    const playerRowsEl = document.getElementById('playerRows');
+    function renderPlayerRows() {
+      playerRowsEl.innerHTML = '';
+      for (let i = 0; i < numPlayers; i++) {
+        const row = document.createElement('div');
+        row.className = 'player-row';
+        if (teamMode && numPlayers !== 2) row.classList.add(i % 2 === 0 ? 'team-L' : 'team-R');
+        const tag = document.createElement('div');
+        tag.className = 'player-tag';
+        tag.innerHTML = `P${i + 1}<br><span style="color:#888;font-family:Arial;font-weight:normal;">phone ${i + 1}</span>`;
+        row.appendChild(tag);
+        const swatches = document.createElement('div');
+        swatches.className = 'swatches';
+        COLOR_CHOICES.forEach(color => {
+          const sw = document.createElement('div');
+          sw.className = 'swatch';
+          sw.style.background = color;
+          if (chosenColors[i] === color) sw.classList.add('selected');
+          sw.addEventListener('click', () => { chosenColors[i] = color; renderPlayerRows(); });
+          swatches.appendChild(sw);
+        });
+        row.appendChild(swatches);
+        playerRowsEl.appendChild(row);
+      }
+    }
+
+    let matchRule = 'rounds'; // 'rounds' | 'time' | 'endless'
+    let targetWins = 5;       // 3, 5, 7, 10
+    let matchDuration = 60;   // 30, 60, 90, 120 (seconds)
+    let timeRemaining = 60;
+    let timerInterval = null;
+    let matchOver = false;
+
+    document.getElementById('playerCountToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      numPlayers = parseInt(btn.dataset.count, 10);
+      document.querySelectorAll('#playerCountToggle button').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('teamSection').classList.toggle('hidden', numPlayers === 2);
+      if (numPlayers === 2) teamMode = false;
+      document.getElementById('teamsBtnLabel').textContent = numPlayers === 6 ? '3v3 Teams' : '2v2 Teams';
+      document.querySelectorAll('#teamModeToggle button').forEach(b => b.classList.toggle('active', b.dataset.team === (teamMode ? 'teams' : 'ffa')));
+      renderPlayerRows();
+    });
+    document.getElementById('teamModeToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      teamMode = btn.dataset.team === 'teams';
+      document.querySelectorAll('#teamModeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+      renderPlayerRows();
+    });
+
+    // Match Rule Toggles (Rounds / Time / Endless)
+    document.getElementById('matchRuleToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      matchRule = btn.dataset.rule;
+      document.querySelectorAll('#matchRuleToggle button').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('roundsConfigSection').classList.toggle('hidden', matchRule !== 'rounds');
+      document.getElementById('timeConfigSection').classList.toggle('hidden', matchRule !== 'time');
+    });
+
+    document.getElementById('targetRoundsToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      targetWins = parseInt(btn.dataset.rounds, 10);
+      document.querySelectorAll('#targetRoundsToggle button').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
+    document.getElementById('targetTimeToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      matchDuration = parseInt(btn.dataset.seconds, 10);
+      document.querySelectorAll('#targetTimeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
+    renderPlayerRows();
+
+    // Create Room button click handler with instant responsiveness & fallback
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      const btn = document.getElementById('createRoomBtn');
+      btn.textContent = 'Creating…';
+      btn.disabled = true;
+
+      if (wsReady) {
+        sendCreateRoom();
+        // Safeguard: if server doesn't respond within 1.2s, open lobby with local code
+        setTimeout(() => {
+          btn.textContent = 'Create Room →';
+          btn.disabled = false;
+          if (!roomCode) {
+            roomCode = makeLocalCode();
+            showLobby();
+          }
+        }, 1200);
+      } else {
+        // WS not ready yet — try to connect or fallback to local room immediately
+        wsPendingCreate = true;
+        setTimeout(() => {
+          btn.textContent = 'Create Room →';
+          btn.disabled = false;
+          if (!roomCode) {
+            roomCode = makeLocalCode();
+            showLobby();
+          }
+        }, 350);
+      }
+    });
+
+    // Join Room button
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      window.location.href = 'controller.html';
+    });
+
+    // Instant Start button (launches game instantly with selected players & colours)
+    
+    // Welcome screen navigation
+    document.getElementById('startWelcomeBtn').addEventListener('click', () => {
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    });
+
+    document.getElementById('rulesNavBtn').addEventListener('click', () => {
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('welcomeScreen').classList.remove('hidden');
+    });
+
+    document.getElementById('instantStartBtn').addEventListener('click', () => {
+      startGame();
+    });
+
+    // ---------- LOBBY ----------
+    let currentJoinUrl = '';
+
+    function showLobby() {
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+      document.getElementById('roomCodeDisplay').textContent = roomCode;
+      const origin = (location.origin && location.origin !== 'null' && !location.origin.startsWith('file'))
+        ? location.origin
+        : 'http://localhost:3000';
+      currentJoinUrl = `${origin}/controller?code=${roomCode}`;
+      document.getElementById('joinUrlText').textContent = currentJoinUrl;
+      connectedSlots = new Set();
+      renderLobbySlots();
+    }
+
+    function copyToClipboard(text, btn) {
+      const done = () => {
+        const original = btn.textContent;
+        btn.textContent = 'Copied';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, done) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('copyLinkBtn').addEventListener('click', (e) => copyToClipboard(currentJoinUrl, e.target));
+    document.getElementById('copyCodeBtn').addEventListener('click', (e) => copyToClipboard(roomCode, e.target));
+
+    function renderLobbySlots() {
+      const wrap = document.getElementById('lobbySlots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < numPlayers; i++) {
+        const row = document.createElement('div');
+        row.className = 'lobby-slot';
+        const dot = document.createElement('div');
+        dot.className = 'lobby-dot';
+        dot.style.background = chosenColors[i];
+        row.appendChild(dot);
+        const label = document.createElement('span');
+        label.textContent = `P${i + 1}`;
+        row.appendChild(label);
+        const status = document.createElement('span');
+        const connected = connectedSlots.has(i);
+        status.className = 'lobby-status' + (connected ? ' connected' : '');
+        status.textContent = connected ? 'connected' : 'waiting…';
+        row.appendChild(status);
+        wrap.appendChild(row);
+      }
+    }
+
+    document.getElementById('startMatchBtn').addEventListener('click', startGame);
+    document.getElementById('backToSetupBtn').addEventListener('click', () => location.reload());
+    document.getElementById('setupBtn').addEventListener('click', () => {
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    });
+    // Panel action buttons (wide screen)
+    document.getElementById('panelResetBtn').addEventListener('click', () => {
+      players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
+      updateTeamBanner();
+      resetPositions();
+      if (matchRule === 'time') startMatchTimer();
+      matchOver = false;
+      flashCallout('Scores reset!');
+    });
+    document.getElementById('panelSetupBtn').addEventListener('click', () => {
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    });
+    document.getElementById('resetScoresBtn').addEventListener('click', () => {
+      players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
+      updateTeamBanner();
+      resetPositions();
+      if (matchRule === 'time') startMatchTimer();
+      matchOver = false;
+      flashCallout('Scores reset!');
+    });
+
+    // Victory modal buttons
+    document.getElementById('rematchBtn').addEventListener('click', () => {
+      startGame();
+    });
+    document.getElementById('victorySetupBtn').addEventListener('click', () => {
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    });
+
+    // ---------- GAME ----------
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function startMatchTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timeRemaining = matchDuration;
+      const timerEl = document.getElementById('matchTimer');
+      const panelTimerEl = document.getElementById('panelMatchTimer');
+      timerEl.classList.remove('urgent');
+      if (panelTimerEl) panelTimerEl.classList.remove('urgent');
+      timerEl.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> ' + formatTime(timeRemaining);
+      if (panelTimerEl) panelTimerEl.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> ' + formatTime(timeRemaining);
+      timerInterval = setInterval(() => {
+        if (matchOver) { clearInterval(timerInterval); return; }
+        timeRemaining--;
+        if (timeRemaining <= 0) {
+          timeRemaining = 0;
+          timerEl.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> 00:00';
+          if (panelTimerEl) panelTimerEl.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> 00:00';
+          clearInterval(timerInterval);
+          endMatchByTime();
+        } else {
+          timerEl.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> ' + formatTime(timeRemaining);
+          if (panelTimerEl) panelTimerEl.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> ' + formatTime(timeRemaining);
+          if (timeRemaining <= 10) {
+            timerEl.classList.add('urgent');
+            if (panelTimerEl) panelTimerEl.classList.add('urgent');
+          }
+        }
+      }, 1000);
+    }
+
+    function buildPlayers() {
+      const basePos = basePosFor(numPlayers);
+      players = [];
+      for (let i = 0; i < numPlayers; i++) {
+        players.push({
+          id: 'p' + (i + 1), index: i, x: basePos[i].x, y: basePos[i].y, angle: basePos[i].angle,
+          vx: 0, vy: 0, lastLunge: 0, isLunging: false, hasHit: false, score: 0, color: chosenColors[i], colorName: COLOR_NAMES[i],
+          team: numPlayers !== 2 && teamMode ? (i % 2 === 0 ? 'L' : 'R') : null
+        });
+      }
+    }
+
+    function renderScoreboardAndPad() {
+      const scoreboard = document.getElementById('scoreboard');
+      const gamepad = document.getElementById('gamepad');
+      const panelScoreboard = document.getElementById('panelScoreboard');
+      const panelGamepad = document.getElementById('panelGamepad');
+      scoreboard.innerHTML = ''; gamepad.innerHTML = '';
+      if (panelScoreboard) panelScoreboard.innerHTML = '';
+      if (panelGamepad) panelGamepad.innerHTML = '';
+
+      players.forEach(p => {
+        // Small-screen scoreboard
+        const scoreDiv = document.createElement('div');
+        scoreDiv.className = 'player-score';
+        scoreDiv.style.color = p.color;
+        scoreDiv.innerHTML = `<span>P${p.index + 1}</span><span class="score-val" id="s${p.index + 1}">0</span>`;
+        scoreboard.appendChild(scoreDiv);
+
+        // Small-screen gamepad button
+        const btn = document.createElement('button');
+        btn.className = 'sumo-btn';
+        btn.style.background = p.color;
+        btn.textContent = `P${p.index + 1} (${KEY_LABELS[p.index]})`;
+        btn.title = 'Control wrestler via keyboard key or tap';
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          lungePlayer(p.index);
+        });
+        btn.addEventListener('click', (e) => e.preventDefault());
+        gamepad.appendChild(btn);
+
+        // Wide-screen panel scoreboard
+        if (panelScoreboard) {
+          const item = document.createElement('div');
+          item.className = 'panel-score-item';
+          const dot = document.createElement('div');
+          dot.className = 'panel-score-dot';
+          dot.style.background = p.color;
+          item.appendChild(dot);
+          const name = document.createElement('span');
+          name.className = 'panel-score-name';
+          name.style.color = p.color;
+          name.textContent = `P${p.index + 1}`;
+          item.appendChild(name);
+          const val = document.createElement('span');
+          val.className = 'panel-score-val';
+          val.style.color = p.color;
+          val.id = `ps${p.index + 1}`;
+          val.textContent = '0';
+          item.appendChild(val);
+          panelScoreboard.appendChild(item);
+        }
+
+        // Wide-screen panel gamepad button
+        if (panelGamepad) {
+          const pbtn = document.createElement('button');
+          pbtn.className = 'panel-gamepad-btn';
+          pbtn.style.background = p.color;
+          pbtn.textContent = `P${p.index + 1} (${KEY_LABELS[p.index]})`;
+          pbtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            lungePlayer(p.index);
+          });
+          pbtn.addEventListener('click', (e) => e.preventDefault());
+          panelGamepad.appendChild(pbtn);
+        }
+      });
+      for (let i = 0; i < 6; i++) {
+        const el = document.getElementById('p' + (i + 1));
+        const active = i < numPlayers;
+        el.classList.toggle('hidden', !active);
+        if (active) { el.innerHTML = WRESTLER_SVG; el.style.setProperty('--belt-color', chosenColors[i]); }
+      }
+      document.getElementById('teamBanner').classList.toggle('hidden', !(numPlayers !== 2 && teamMode));
+
+      // Panel team section
+      const panelTeamSection = document.getElementById('panelTeamSection');
+      if (panelTeamSection) {
+        panelTeamSection.classList.toggle('hidden', !(numPlayers !== 2 && teamMode));
+      }
+    }
+
+
+    function spawnDust(x, y) {
+      const scaler = document.getElementById('arenaScaler');
+      if (!scaler) return;
+      const dust = document.createElement('div');
+      dust.className = 'sumo-dust';
+      dust.style.left = `${x - 12}px`;
+      dust.style.top = `${y - 12}px`;
+      scaler.appendChild(dust);
+      setTimeout(() => dust.remove(), 320);
+    }
+
+    function startGame() {
+      matchOver = false;
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('victoryModal').classList.add('hidden');
+      buildPlayers();
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      updateArenaScale();
+      requestAnimationFrame(updateArenaScale);
+      renderScoreboardAndPad();
+      resetPositions();
+
+      // Configure Match Info Bar (small screen)
+      const badge = document.getElementById('matchGoalBadge');
+      const timerEl = document.getElementById('matchTimer');
+      // Configure Panel Match Info (wide screen)
+      const panelBadge = document.getElementById('panelMatchBadge');
+      const panelTimerEl = document.getElementById('panelMatchTimer');
+
+      if (matchRule === 'rounds') {
+        badge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> First to ' + targetWins + ' Wins';
+        timerEl.classList.add('hidden');
+        if (panelBadge) panelBadge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> First to ' + targetWins + ' Wins';
+        if (panelTimerEl) panelTimerEl.classList.add('hidden');
+      } else if (matchRule === 'time') {
+        badge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> Timed Bout';
+        timerEl.classList.remove('hidden');
+        if (panelBadge) panelBadge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> Timed Bout';
+        if (panelTimerEl) panelTimerEl.classList.remove('hidden');
+        startMatchTimer();
+      } else {
+        badge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg> Endless Match';
+        timerEl.classList.add('hidden');
+        if (panelBadge) panelBadge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg> Endless Match';
+        if (panelTimerEl) panelTimerEl.classList.add('hidden');
+      }
+
+      if (!loopRunning) { loopRunning = true; requestAnimationFrame(physicsLoop); }
+    }
+
+    // Realistic Sumo Touch-to-Push & Heavy Rikishi Parameters
+    const WALK_STEP = 5.5;        // Faster forward step when closing distance
+    const CONTACT_SHOVE = 3.6;    // Strong, powerful sumo palm thrust
+    const CONTACT_ADVANCE = 2.4;  // Strong forward drive through the push
+    const FRICTION = 0.86;        // Slightly less drag for snappier movement
+    const MAX_SPEED = 7.5;        // Higher max speed
+    const SPIN_THRESHOLD = 0.8;
+    const CONTACT_DIST = 52;
+    const LUNGE_COOLDOWN_MS = 130; // Fast, rhythmic tapping during grapples
+    let roundStartTime = 0;
+
+    function getTouchingOpponents(playerIndex) {
+      const p1 = players[playerIndex];
+      if (!p1) return [];
+      const touching = [];
+      for (let j = 0; j < players.length; j++) {
+        if (j === playerIndex) continue;
+        const p2 = players[j];
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < CONTACT_DIST + 4) {
+          const nx = dx / (dist || 0.001), ny = dy / (dist || 0.001);
+          touching.push({ player: p2, index: j, dist, nx, ny });
+        }
+      }
+      return touching;
+    }
+
+    function lungePlayer(index) {
+      if (matchOver) return;
+      if (index >= players.length || index < 0) return;
+      const p = players[index];
+      const now = performance.now();
+      if (now - p.lastLunge < LUNGE_COOLDOWN_MS) return;
+      p.lastLunge = now;
+      roundStartTime = 0; // Break opening lock immediately on first lunge
+
+      // Exact direction vector where the wrestler is facing and thrusting hands
+      const rad = (p.angle * Math.PI) / 180;
+      const fx = Math.cos(rad);
+      const fy = Math.sin(rad);
+
+      // Check if player is currently touching an opponent
+      const touching = getTouchingOpponents(index);
+
+      if (touching.length > 0) {
+        // ONLY WHEN TOUCHING: Deliver a strong, directional sumo palm thrust in the exact direction the sumoman is FACING!
+        touching.forEach(t => {
+          const opp = t.player;
+          // Push opponent directly along the attack facing vector (fx, fy)
+          opp.vx += fx * CONTACT_SHOVE;
+          opp.vy += fy * CONTACT_SHOVE;
+          // Attacker drives forward in the exact same facing direction (fx, fy)
+          p.vx += fx * CONTACT_ADVANCE;
+          p.vy += fy * CONTACT_ADVANCE;
+          spawnDust((p.x + opp.x) / 2 + fx * 8, (p.y + opp.y) / 2 + fy * 8);
+        });
+      } else {
+        // NOT TOUCHING: Step forward in the exact direction the sumoman is FACING
+        p.vx += fx * WALK_STEP;
+        p.vy += fy * WALK_STEP;
+      }
+
+      // Clamp speed
+      const speed = Math.hypot(p.vx, p.vy);
+      if (speed > MAX_SPEED) {
+        p.vx = (p.vx / speed) * MAX_SPEED;
+        p.vy = (p.vy / speed) * MAX_SPEED;
+      }
+
+      const el = document.getElementById(p.id);
+      if (el) {
+        el.classList.add('pushing');
+        clearTimeout(el._pushTimeout);
+        el._pushTimeout = setTimeout(() => el.classList.remove('pushing'), 160);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const idx = KEYS.indexOf(e.key.toLowerCase());
+      if (idx !== -1) {
+        e.preventDefault();
+        lungePlayer(idx);
+      }
+    });
+
+    function resetPositions() {
+      const basePos = basePosFor(numPlayers);
+      roundStartTime = performance.now();
+      players.forEach((p, i) => {
+        p.x = basePos[i].x; p.y = basePos[i].y; p.angle = basePos[i].angle;
+        p.vx = 0; p.vy = 0; p.isLunging = false; p.hasHit = false;
+        const el = document.getElementById(p.id);
+        if (el) {
+          el.style.left = (p.x - 32) + 'px';
+          el.style.top = (p.y - 32) + 'px';
+          el.style.transform = `rotate(${p.angle}deg)`;
+        }
+      });
+    }
+
+    function physicsLoop() {
+      if (players.length === 0) { requestAnimationFrame(physicsLoop); return; }
+      const now = performance.now();
+      const inOpeningStance = (now - roundStartTime < 800);
+
+      players.forEach(p => {
+        // Clamp velocity
+        const speed = Math.hypot(p.vx, p.vy);
+        if (speed > MAX_SPEED) {
+          p.vx = (p.vx / speed) * MAX_SPEED;
+          p.vy = (p.vy / speed) * MAX_SPEED;
+        }
+        // Rotate to aim when standing/inching (after opening stance)
+        if (speed < SPIN_THRESHOLD && !inOpeningStance) {
+          p.angle = (p.angle + 3.4) % 360;
+        }
+        p.x += p.vx; p.y += p.vy;
+        p.vx *= FRICTION; p.vy *= FRICTION;
+        const el = document.getElementById(p.id);
+        if (el) {
+          el.style.left = (p.x - 32) + 'px';
+          el.style.top = (p.y - 32) + 'px';
+          el.style.transform = `rotate(${p.angle}deg)`;
+        }
+      });
+
+      // Solid body collision & physical separation
+      for (let i = 0; i < players.length; i++) {
+        for (let j = i + 1; j < players.length; j++) {
+          const p1 = players[i], p2 = players[j];
+          const dx = p2.x - p1.x, dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+
+          if (dist < CONTACT_DIST) {
+            const nx = dx / dist, ny = dy / dist;
+            // Prevent passing through each other (chest-to-chest lock)
+            const overlap = CONTACT_DIST - dist;
+            p1.x -= nx * overlap * 0.5; p1.y -= ny * overlap * 0.5;
+            p2.x += nx * overlap * 0.5; p2.y += ny * overlap * 0.5;
+          }
+        }
+      }
+
+      if (!roundLock && !matchOver) {
+        for (const p of players) {
+          const dx = p.x - centerX, dy = p.y - centerY;
+          if (Math.hypot(dx, dy) > RING_OUT_RADIUS) {
+            roundLock = true;
+            handleRingOut(p);
+            break;
+          }
+        }
+      }
+      requestAnimationFrame(physicsLoop);
+    }
+
+    function handleRingOut(outPlayer) {
+      setTimeout(() => {
+        if (matchOver) { roundLock = false; return; }
+        if (numPlayers !== 2 && teamMode) {
+          const opposingTeam = outPlayer.team === 'L' ? 'R' : 'L';
+          players.filter(p => p.team === opposingTeam).forEach(p => {
+            p.score++;
+            const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.innerText = p.score;
+            const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.innerText = p.score;
+          });
+          updateTeamBanner();
+        } else {
+          players.filter(p => p.id !== outPlayer.id).forEach(p => {
+            p.score++;
+            const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.innerText = p.score;
+            const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.innerText = p.score;
+          });
+        }
+        wsSend({ type: 'score_update', scores: players.map(p => p.score) });
+        resetPositions();
+        roundLock = false;
+
+        // Check win condition for Rounds mode
+        checkRoundsWinCondition();
+      }, 30);
+      flashCallout(`${outPlayer.colorName} pushed out of the ring!`);
+    }
+
+    function checkRoundsWinCondition() {
+      if (matchRule !== 'rounds' || matchOver) return false;
+
+      if (numPlayers !== 2 && teamMode) {
+        const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
+        const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+        if (teamL >= targetWins) {
+          declareVictory('Team Left (Red)', `First team to reach ${targetWins} round points!`);
+          return true;
+        }
+        if (teamR >= targetWins) {
+          declareVictory('Team Right (Blue)', `First team to reach ${targetWins} round points!`);
+          return true;
+        }
+      } else {
+        for (const p of players) {
+          if (p.score >= targetWins) {
+            declareVictory(`Player ${p.index + 1} (${p.colorName})`, `First to reach ${targetWins} round wins!`);
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function endMatchByTime() {
+      if (matchOver) return;
+      if (numPlayers !== 2 && teamMode) {
+        const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
+        const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+        if (teamL > teamR) {
+          declareVictory('Team Left (Red)', `Time expired! Won ${teamL} to ${teamR}`);
+        } else if (teamR > teamL) {
+          declareVictory('Team Right (Blue)', `Time expired! Won ${teamR} to ${teamL}`);
+        } else {
+          declareVictory("It's a Tie!", `Time expired! Both teams scored ${teamL} points`);
+        }
+      } else {
+        let maxScore = -1;
+        let topPlayers = [];
+        players.forEach(p => {
+          if (p.score > maxScore) {
+            maxScore = p.score;
+            topPlayers = [p];
+          } else if (p.score === maxScore) {
+            topPlayers.push(p);
+          }
+        });
+        if (topPlayers.length === 1 && maxScore > 0) {
+          const winner = topPlayers[0];
+          declareVictory(`Player ${winner.index + 1} (${winner.colorName})`, `Time expired! Won with ${maxScore} points`);
+        } else if (maxScore <= 0) {
+          declareVictory('No Winners!', 'Time ran out without any ring outs!');
+        } else {
+          const names = topPlayers.map(p => `P${p.index + 1}`).join(' & ');
+          declareVictory(`Tie: ${names}!`, `Time expired! Tied with ${maxScore} points each`);
+        }
+      }
+    }
+
+    function declareVictory(title, subtitle) {
+      matchOver = true;
+      if (timerInterval) clearInterval(timerInterval);
+      const modal = document.getElementById('victoryModal');
+      document.getElementById('victoryTitle').textContent = title.includes('!') || title.includes('Tie') ? title : title + ' Wins!';
+      document.getElementById('victorySubtitle').textContent = subtitle;
+
+      const scoresList = document.getElementById('victoryScoresList');
+      scoresList.innerHTML = '';
+      if (numPlayers !== 2 && teamMode) {
+        const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
+        const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+        const divL = document.createElement('div');
+        divL.className = 'victory-score-pill' + (teamL >= teamR ? ' winner' : '');
+        divL.innerHTML = `<span style="color:#ef4444;font-size:12px;">Team L</span><strong style="font-size:20px;">${teamL}</strong>`;
+        const divR = document.createElement('div');
+        divR.className = 'victory-score-pill' + (teamR >= teamL ? ' winner' : '');
+        divR.innerHTML = `<span style="color:#3b82f6;font-size:12px;">Team R</span><strong style="font-size:20px;">${teamR}</strong>`;
+        scoresList.appendChild(divL);
+        scoresList.appendChild(divR);
+      } else {
+        const maxScore = Math.max(...players.map(p => p.score));
+        players.forEach(p => {
+          const div = document.createElement('div');
+          div.className = 'victory-score-pill' + (p.score === maxScore && maxScore > 0 ? ' winner' : '');
+          div.innerHTML = `<span style="color:${p.color};font-size:12px;">P${p.index + 1}</span><strong style="font-size:20px;">${p.score}</strong>`;
+          scoresList.appendChild(div);
+        });
+      }
+
+      modal.classList.remove('hidden');
+      flashCallout('Match Finished!');
+    }
+
+    function updateTeamBanner() {
+      const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
+      const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+      document.getElementById('teamLLabel').innerText = `Team Left: ${teamL}`;
+      document.getElementById('teamRLabel').innerText = `Team Right: ${teamR}`;
+      const pTL = document.getElementById('panelTeamLLabel');
+      const pTR = document.getElementById('panelTeamRLabel');
+      if (pTL) pTL.innerText = `Team L: ${teamL}`;
+      if (pTR) pTR.innerText = `Team R: ${teamR}`;
+    }
+
+    function updateArenaScale() {
+      const arena = document.getElementById('arena');
+      const scaler = document.getElementById('arenaScaler');
+      if (!arena || !scaler) return;
+
+      const availableWidth = arena.clientWidth || window.innerWidth;
+      const availableHeight = arena.clientHeight || (window.innerHeight - 100);
+      const scaleByW = availableWidth / 500;
+      const scaleByH = availableHeight / 420;
+      // Fill the container — pick the smaller axis so nothing is clipped
+      const scale = Math.max(0.3, Math.min(scaleByW, scaleByH));
+      scaler.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', updateArenaScale);
+    window.addEventListener('orientationchange', () => setTimeout(updateArenaScale, 150));
+
+    function flashCallout(text) {
+      let el = document.getElementById('callout');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'callout';
+        Object.assign(el.style, {
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          background: 'rgba(0,0,0,0.88)',
+          padding: '12px 18px',
+          borderRadius: '10px',
+          fontSize: '14px',
+          fontWeight: 'bold',
+          textAlign: 'center',
+          zIndex: 35,
+          pointerEvents: 'none',
+          whiteSpace: 'nowrap',
+          boxShadow: '0 4px 15px rgba(0,0,0,0.6)',
+          border: '1px solid rgba(255,255,255,0.15)'
+        });
+        const scaler = document.getElementById('arenaScaler');
+        if (scaler) scaler.appendChild(el);
+        else document.getElementById('arena').appendChild(el);
+      }
+      el.textContent = text;
+      el.style.opacity = '1';
+      clearTimeout(el._timeout);
+      el._timeout = setTimeout(() => { el.style.opacity = '0'; }, 1100);
+    }
+  </script>
+</body>
+
+</html>
