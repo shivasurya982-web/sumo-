@@ -11,6 +11,7 @@
 
   const WRESTLER_SVG = `
     <svg class="wrestler-svg" viewBox="0 0 64 64">
+      <ellipse cx="29" cy="35" rx="22" ry="20" fill="rgba(0,0,0,0.34)" />
       <g class="arms-group">
         <g class="arm arm-top">
           <path class="body-skin" d="M 27 18 C 34 13, 42 12, 45 15 C 47 18, 38 23, 27 23 Z" />

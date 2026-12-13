@@ -807,49 +807,83 @@
     const interpTargets = [];
     let interpLoopRunning = false;
     let lastInterpTime = 0;
-    let lastStateSeq = 0;
     let lastLocalPushAt = 0;
     let rttInterval = null;
     let currentRttMs = null;
+    let pendingStatePacket = null;
+    let queuedDust = [];
+    let queuedCallout = null;
+    let stateFlushScheduled = false;
 
     function lerpAngle(cur, target, t) {
       const diff = ((((target - cur) % 360) + 540) % 360) - 180;
       return (cur + diff * t + 360) % 360;
     }
 
-    function interpRenderLoop(now) {
+    function resetControllerRenderState() {
+      interpTargets.length = 0;
+      pendingStatePacket = null;
+      queuedDust.length = 0;
+      queuedCallout = null;
+      stateFlushScheduled = false;
+      lastColorsKey = '';
+      lastNamesKey = '';
+      lastStatusUiKey = '';
+      lastRuleUiKey = '';
+    }
+
+    function interpRenderLoop() {
       if (!arenaBuilt || document.getElementById('playScreen').classList.contains('hidden')) {
         interpLoopRunning = false;
         return;
       }
-      const dt = lastInterpTime ? Math.min(50, now - lastInterpTime) : 16.67;
+
+      // Always flush latest coalesced WebSocket snapshot at frame start
+      if (pendingStatePacket) {
+        const pkt = pendingStatePacket;
+        pendingStatePacket = null;
+        stateFlushScheduled = false;
+        applyGameState(pkt);
+      }
+
+      // Use unified performance.now() clock matching applyGameState & triggerPush
+      const now = performance.now();
+      const dt = lastInterpTime ? Math.min(50, Math.max(4, now - lastInterpTime)) : 16.67;
       lastInterpTime = now;
-      const alpha = Math.min(1, 1 - Math.exp(-dt * 0.036));
+      const frames = dt / 16.67;
+      const posBlend = Math.min(1, 1 - Math.exp(-dt * 0.03));
+      const angBlend = Math.min(1, 1 - Math.exp(-dt * 0.04));
 
       for (let i = 0; i < roomConfig.maxPlayers; i++) {
         const st = interpTargets[i];
         if (!st) continue;
 
-        // Subtle velocity dead-reckoning between network packets so low-rate links stay smooth
-        let goalX = st.tx;
-        let goalY = st.ty;
-        if (!st.elim && (st.vx || st.vy) && st.lastUpdateAt) {
-          const leadFrames = (Math.min(85, Math.max(0, now - st.lastUpdateAt)) / 16.67) * 0.65;
-          goalX = Math.max(20, Math.min(480, st.tx + st.vx * leadFrames));
-          goalY = Math.max(20, Math.min(400, st.ty + st.vy * leadFrames));
+        if (!st.elim) {
+          const speed = Math.hypot(st.vx || 0, st.vy || 0);
+          // Match Host physics: smooth rotation when standing/inching + friction-decayed glide when shoved/lunging
+          if (matchStatus === 'playing' && speed < 0.8) {
+            st.ta = (st.ta + 3.4 * frames) % 360;
+          } else if (speed > 0.05) {
+            const damp = Math.pow(0.86, frames);
+            st.tx = Math.max(10, Math.min(490, st.tx + st.vx * frames * 0.85));
+            st.ty = Math.max(10, Math.min(410, st.ty + st.vy * frames * 0.85));
+            st.vx *= damp;
+            st.vy *= damp;
+          }
         }
 
-        // Blend local optimistic tap offset back smoothly toward authoritative position
+        // Smoothly decay local optimistic tap nudge back to authoritative state
         if (st.optX || st.optY) {
-          st.optX *= Math.exp(-dt * 0.018);
-          st.optY *= Math.exp(-dt * 0.018);
+          const optDecay = Math.exp(-dt * 0.016);
+          st.optX *= optDecay;
+          st.optY *= optDecay;
           if (Math.abs(st.optX) < 0.25) st.optX = 0;
           if (Math.abs(st.optY) < 0.25) st.optY = 0;
         }
 
-        st.x += (goalX - st.x) * alpha;
-        st.y += (goalY - st.y) * alpha;
-        st.a = lerpAngle(st.a, st.ta, alpha);
+        st.x += (st.tx - st.x) * posBlend;
+        st.y += (st.ty - st.y) * posBlend;
+        st.a = lerpAngle(st.a, st.ta, angBlend);
 
         const drawX = st.x + (st.optX || 0);
         const drawY = st.y + (st.optY || 0);
@@ -857,7 +891,7 @@
 
         const moved = Math.abs(drawX - (st.rx ?? -999)) > 0.15 ||
           Math.abs(drawY - (st.ry ?? -999)) > 0.15 ||
-          Math.abs(st.a - (st.ra ?? -999)) > 0.3 ||
+          Math.abs(st.a - (st.ra ?? -999)) > 0.25 ||
           isPushing !== st.rpush ||
           !!st.elim !== st.relim;
 
@@ -884,14 +918,29 @@
     let lastColorsKey = '';
     let lastNamesKey = '';
 
+    function queueGameState(state) {
+      if (!state) return;
+      if (Array.isArray(state.dust) && state.dust.length) {
+        for (let k = 0; k < state.dust.length && queuedDust.length < 8; k++) {
+          queuedDust.push(state.dust[k]);
+        }
+      }
+      if (state.callout) queuedCallout = state.callout;
+      pendingStatePacket = state;
+
+      // Apply immediately if rAF loop isn't active yet or critical event arrived; otherwise coalesce to next animation frame
+      if (!interpLoopRunning || state.status === 'finished' || state.winner || !arenaBuilt) {
+        const pkt = pendingStatePacket;
+        pendingStatePacket = null;
+        stateFlushScheduled = false;
+        applyGameState(pkt);
+      } else if (!stateFlushScheduled) {
+        stateFlushScheduled = true;
+      }
+    }
+
     function applyGameState(state) {
       if (!state) return;
-      if (typeof state.seq === 'number') {
-        if (state.seq < lastStateSeq && (lastStateSeq - state.seq) < 500) {
-          return; // drop stale out-of-order snapshot
-        }
-        lastStateSeq = state.seq;
-      }
 
       if (state.matchConfig) {
         roomConfig = { ...roomConfig, ...state.matchConfig };
@@ -931,7 +980,7 @@
           const vx = typeof p.vx === 'number' ? p.vx : 0;
           const vy = typeof p.vy === 'number' ? p.vy : 0;
           const prev = interpTargets[p.i];
-          const jumped = !prev || Math.hypot(p.x - prev.tx, p.y - prev.ty) > 75 || (prev.elim && !isOut);
+          const jumped = !prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 85 || (prev.elim && !isOut);
           if (jumped) {
             interpTargets[p.i] = {
               x: p.x, y: p.y, a: p.a,
@@ -945,7 +994,13 @@
           } else {
             prev.tx = p.x;
             prev.ty = p.y;
-            prev.ta = p.a;
+            // Gentle phase correction on angle so predicted idle spin doesn't jitter backward
+            const angErr = ((((p.a - prev.ta) % 360) + 540) % 360) - 180;
+            if (Math.abs(angErr) > 35 || Math.hypot(vx, vy) >= 0.8 || matchStatus !== 'playing') {
+              prev.ta = p.a;
+            } else {
+              prev.ta = (prev.ta + angErr * 0.45 + 360) % 360;
+            }
             prev.vx = vx;
             prev.vy = vy;
             prev.push = !!p.push;
@@ -969,12 +1024,15 @@
         timerEl.classList.toggle('urgent', state.timeRemaining <= 10);
       }
 
-      if (Array.isArray(state.dust)) {
+      const dustBatch = queuedDust.length ? queuedDust.splice(0, 6) : state.dust;
+      if (Array.isArray(dustBatch) && dustBatch.length) {
         const scaler = document.getElementById('arenaScaler');
-        state.dust.forEach((d) => SumoArena.spawnDustIn(scaler, d.x, d.y));
+        dustBatch.forEach((d) => SumoArena.spawnDustIn(scaler, d.x, d.y));
       }
-      if (state.callout) {
-        showArenaCallout(state.callout);
+      const calloutTxt = queuedCallout || state.callout;
+      queuedCallout = null;
+      if (calloutTxt) {
+        showArenaCallout(calloutTxt);
       }
 
       updateMatchStatusUI(state.status || matchStatus, state.winner || null);
@@ -1020,11 +1078,14 @@
           }
 
           if (msg.type === 'joined') {
+            resetControllerRenderState();
             myRole = msg.role || (msg.index === -1 ? 'spectator' : 'controller');
             myIndex = msg.index;
             myColor = msg.color || (myRole === 'spectator' ? '#38bdf8' : '#ef4444');
             spectatorCount = msg.spectatorCount || 0;
             currentCode = msg.code || currentCode;
+            roomScores = [0, 0, 0, 0, 0, 0];
+            myEliminated = false;
             if (msg.matchConfig) roomConfig = { ...roomConfig, ...msg.matchConfig };
             else roomConfig = { ...roomConfig, maxPlayers: msg.maxPlayers || 2, teamMode: !!msg.teamMode };
             if (Array.isArray(msg.colors) && msg.colors.length) roomColors = msg.colors;
@@ -1072,7 +1133,9 @@
             return;
           }
           if (msg.type === 'match_started') {
+            resetControllerRenderState();
             roomScores = [0, 0, 0, 0, 0, 0];
+            myEliminated = false;
             if (msg.matchConfig) roomConfig = { ...roomConfig, ...msg.matchConfig };
             if (Array.isArray(msg.colors)) roomColors = msg.colors;
             if (Array.isArray(msg.playerNames)) roomPlayerNames = msg.playerNames;
@@ -1080,10 +1143,11 @@
             updateMatchRuleUI();
             renderScoreboard();
             updateMatchStatusUI('playing', null);
+            ensureInterpLoop();
             return;
           }
           if (msg.type === 'game_state') {
-            applyGameState(msg);
+            queueGameState(msg);
             return;
           }
           if (msg.type === 'score_update' && Array.isArray(msg.scores)) {
@@ -1093,6 +1157,7 @@
           }
           if (msg.type === 'host_left' || msg.type === 'kicked') {
             showError(msg.type === 'kicked' ? (msg.message || 'You were removed by the host.') : 'The host closed the room.');
+            resetControllerRenderState();
             document.getElementById('playScreen').classList.add('hidden');
             document.getElementById('joinScreen').classList.remove('hidden');
             statusPill.classList.add('hidden');

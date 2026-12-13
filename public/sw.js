@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
@@ -87,7 +87,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Public static assets: stale-while-revalidate
+  // Shared code & manifest: network-first so mobile/PWA clients always receive latest fixes
+  if (url.pathname.startsWith('/shared/') || url.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Static binary icons/images: stale-while-revalidate
   if (isSafeStaticPath(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {

@@ -3781,7 +3781,7 @@
             if (players.length > 0) {
               updateNameplatesDOM();
               renderScoreboardAndPad();
-              broadcastGameState(true);
+              broadcastGameState(true, true);
             }
             return;
           }
@@ -3792,7 +3792,7 @@
             if (players.length > 0) {
               updateNameplatesDOM();
               renderScoreboardAndPad();
-              broadcastGameState(true);
+              broadcastGameState(true, true);
             }
             return;
           }
@@ -4499,12 +4499,12 @@
       }
     }
 
-    function broadcastGameState(force) {
+    function broadcastGameState(force, includeMeta = false) {
       if (!roomCode || !wsReady || players.length === 0) return;
       const now = performance.now();
       const wsBuffered = ws ? (ws.bufferedAmount || 0) : 0;
-      const minIntervalMs = wsBuffered > 4096 ? 90 : 42;
-      if (!force && now - lastStateBroadcast < minIntervalMs) return;
+      const minIntervalMs = wsBuffered > 4096 ? 90 : (force && !includeMeta ? 22 : 42);
+      if ((!force || !includeMeta) && now - lastStateBroadcast < minIntervalMs) return;
 
       const compactPlayers = players.map((p) => {
         const pushing = !!(p.pushUntil && now < p.pushUntil);
@@ -4526,7 +4526,7 @@
 
       const sig = `${matchOver ? 1 : 0}|${matchRule === 'time' ? timeRemaining : ''}|` +
         compactPlayers.map((cp) => `${cp.i}:${cp.x},${cp.y},${cp.a},${cp.s},${cp.push ? 1 : 0},${cp.elim ? 1 : 0}`).join(';');
-      const hasEvents = pendingDust.length > 0 || !!lastCalloutBroadcast;
+      const hasEvents = pendingDust.length > 0 || !!lastCalloutBroadcast || !!matchOver;
       if (!force && !hasEvents && sig === lastBroadcastSig && (now - lastHeartbeatSent) < 400) {
         return;
       }
@@ -4544,15 +4544,16 @@
         type: 'game_state',
         seq: ++stateSeq,
         status: matchOver ? 'finished' : 'playing',
-        players: compactPlayers,
-        timeRemaining: matchRule === 'time' ? timeRemaining : null,
-        teamL,
-        teamR,
-        winner: matchOver ? lastWinnerInfo : null,
-        callout: lastCalloutBroadcast,
-        dust: pendingDust.length ? pendingDust.splice(0, 6) : null
+        players: compactPlayers
       };
-      if (force) {
+      if (matchRule === 'time' && typeof timeRemaining === 'number') payload.timeRemaining = timeRemaining;
+      if (teamL !== null) payload.teamL = teamL;
+      if (teamR !== null) payload.teamR = teamR;
+      if (matchOver && lastWinnerInfo) payload.winner = lastWinnerInfo;
+      if (lastCalloutBroadcast) payload.callout = lastCalloutBroadcast;
+      if (pendingDust.length) payload.dust = pendingDust.splice(0, 6);
+
+      if (includeMeta) {
         payload.playerNames = playerNames.slice(0, numPlayers);
         payload.colors = chosenColors.slice(0, numPlayers);
         payload.matchConfig = { maxPlayers: numPlayers, teamMode, matchRule, targetWins, matchDuration };
@@ -4672,7 +4673,7 @@
 
       if (!loopRunning) { loopRunning = true; requestAnimationFrame(physicsLoop); }
       syncChatVisibility();
-      broadcastGameState(true);
+      broadcastGameState(true, true);
 
       if (useCountdown) {
         startCountdown(() => {
@@ -4801,7 +4802,7 @@
           lbl.style.transform = `translate3d(${p.x}px, ${p.y - 44}px, 0) translateX(-50%)`;
         }
       });
-      broadcastGameState(true);
+      broadcastGameState(true, true);
     }
 
     function updateAI(now) {
@@ -4911,7 +4912,7 @@
         physicsAccum = 0;
         return;
       }
-      const now = frameNow || performance.now();
+      const now = performance.now();
       if (countdownActive) {
         lastPhysicsTime = now;
         physicsAccum = 0;
@@ -4966,7 +4967,7 @@
           lastCalloutBroadcast = `${outName} out! (${aliveL.length}v${aliveR.length} left)`;
           flashCallout(lastCalloutBroadcast);
           roundLock = false;
-          broadcastGameState(true);
+          broadcastGameState(true, true);
           return;
         }
         const winningTeam = aliveL.length > 0 ? 'L' : (aliveR.length > 0 ? 'R' : (outPlayer.team === 'L' ? 'R' : 'L'));
@@ -4982,11 +4983,11 @@
           resetPositions();
           roundLock = false;
           const won = checkRoundsWinCondition();
-          if (!won) broadcastGameState(true);
+          if (!won) broadcastGameState(true, true);
         }, 30);
         lastCalloutBroadcast = `${winningTeam === 'L' ? 'Team Left' : 'Team Right'} wins the round!`;
         flashCallout(lastCalloutBroadcast);
-        broadcastGameState(true);
+        broadcastGameState(true, true);
         return;
       }
 
@@ -4996,7 +4997,7 @@
         lastCalloutBroadcast = `${outName} out! (${alivePlayers.length} left)`;
         flashCallout(lastCalloutBroadcast);
         roundLock = false;
-        broadcastGameState(true);
+        broadcastGameState(true, true);
         return;
       }
 
@@ -5016,13 +5017,13 @@
 
         // Check win condition for Rounds mode
         const won = checkRoundsWinCondition();
-        if (!won) broadcastGameState(true);
+        if (!won) broadcastGameState(true, true);
       }, 30);
       lastCalloutBroadcast = alivePlayers.length === 1
         ? `${playerNames[alivePlayers[0].index] || alivePlayers[0].colorName} wins the round!`
         : `${outName} pushed out of the ring!`;
       flashCallout(lastCalloutBroadcast);
-      broadcastGameState(true);
+      broadcastGameState(true, true);
     }
 
     function checkRoundsWinCondition() {
