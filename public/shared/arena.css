@@ -51,10 +51,33 @@
   z-index: 5;
 }
 
-.fusa-nw { top: 8px; left: 8px; background: #1f2937; border: 2px solid #111; }
-.fusa-ne { top: 8px; right: 8px; background: #10b981; border: 2px solid #047857; }
-.fusa-se { bottom: 8px; right: 8px; background: #ef4444; border: 2px solid #b91c1c; }
-.fusa-sw { bottom: 8px; left: 8px; background: #f3f4f6; border: 2px solid #9ca3af; }
+.fusa-nw {
+  top: 8px;
+  left: 8px;
+  background: #1f2937;
+  border: 2px solid #111;
+}
+
+.fusa-ne {
+  top: 8px;
+  right: 8px;
+  background: #10b981;
+  border: 2px solid #047857;
+}
+
+.fusa-se {
+  bottom: 8px;
+  right: 8px;
+  background: #ef4444;
+  border: 2px solid #b91c1c;
+}
+
+.fusa-sw {
+  bottom: 8px;
+  left: 8px;
+  background: #f3f4f6;
+  border: 2px solid #9ca3af;
+}
 
 .shio-box {
   position: absolute;
@@ -78,8 +101,15 @@
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
 }
 
-.shio-west { top: 186px; left: 6px; }
-.shio-east { top: 186px; right: 6px; }
+.shio-west {
+  top: 186px;
+  left: 6px;
+}
+
+.shio-east {
+  top: 186px;
+  right: 6px;
+}
 
 .sumo-ring {
   position: absolute;
@@ -107,8 +137,13 @@
   z-index: 4;
 }
 
-.shikiri-left { left: 145px; }
-.shikiri-right { right: 145px; }
+.shikiri-left {
+  left: 145px;
+}
+
+.shikiri-right {
+  right: 145px;
+}
 
 .wrestler {
   position: absolute;
@@ -139,8 +174,13 @@
   stroke-width: 1.6;
 }
 
-.wrestler .belt { fill: var(--belt-color, #ef4444); }
-.wrestler .topknot { fill: var(--hair); }
+.wrestler .belt {
+  fill: var(--belt-color, #ef4444);
+}
+
+.wrestler .topknot {
+  fill: var(--hair);
+}
 
 .wrestler .arm {
   transform-box: fill-box;
@@ -148,8 +188,13 @@
   transition: transform 0.12s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
-.wrestler.pushing .arm-top { transform: translate(10px, -3px) scale(1.18); }
-.wrestler.pushing .arm-bottom { transform: translate(10px, 3px) scale(1.18); }
+.wrestler.pushing .arm-top {
+  transform: translate(10px, -3px) scale(1.18);
+}
+
+.wrestler.pushing .arm-bottom {
+  transform: translate(10px, 3px) scale(1.18);
+}
 
 .wrestler-nameplate {
   position: absolute;
@@ -199,6 +244,13 @@
 }
 
 @keyframes dustPuff {
-  0% { transform: scale(0.3); opacity: 1; }
-  100% { transform: scale(2.2); opacity: 0; }
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
 }
