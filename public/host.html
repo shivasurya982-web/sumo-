@@ -3615,6 +3615,9 @@
     let isOffline = false;
     let pendingDust = [];
     let lastStateBroadcast = 0;
+    let lastBroadcastSig = '';
+    let lastHeartbeatSent = 0;
+    let stateSeq = 0;
     let lastCalloutBroadcast = null;
     let lastWinnerInfo = null;
 
@@ -4499,8 +4502,38 @@
     function broadcastGameState(force) {
       if (!roomCode || !wsReady || players.length === 0) return;
       const now = performance.now();
-      if (!force && now - lastStateBroadcast < 33) return;
+      const wsBuffered = ws ? (ws.bufferedAmount || 0) : 0;
+      const minIntervalMs = wsBuffered > 4096 ? 90 : 42;
+      if (!force && now - lastStateBroadcast < minIntervalMs) return;
+
+      const compactPlayers = players.map((p) => {
+        const pushing = !!(p.pushUntil && now < p.pushUntil);
+        const obj = {
+          i: p.index,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          a: Math.round(p.angle),
+          s: p.score,
+          push: pushing,
+          elim: !!p.eliminated
+        };
+        if (Math.abs(p.vx) > 0.1 || Math.abs(p.vy) > 0.1) {
+          obj.vx = Math.round(p.vx * 10) / 10;
+          obj.vy = Math.round(p.vy * 10) / 10;
+        }
+        return obj;
+      });
+
+      const sig = `${matchOver ? 1 : 0}|${matchRule === 'time' ? timeRemaining : ''}|` +
+        compactPlayers.map((cp) => `${cp.i}:${cp.x},${cp.y},${cp.a},${cp.s},${cp.push ? 1 : 0},${cp.elim ? 1 : 0}`).join(';');
+      const hasEvents = pendingDust.length > 0 || !!lastCalloutBroadcast;
+      if (!force && !hasEvents && sig === lastBroadcastSig && (now - lastHeartbeatSent) < 400) {
+        return;
+      }
+
       lastStateBroadcast = now;
+      lastBroadcastSig = sig;
+      lastHeartbeatSent = now;
 
       const teamL = numPlayers !== 2 && teamMode
         ? players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0) : null;
@@ -4509,16 +4542,9 @@
 
       const payload = {
         type: 'game_state',
+        seq: ++stateSeq,
         status: matchOver ? 'finished' : 'playing',
-        players: players.map(p => ({
-          i: p.index,
-          x: Math.round(p.x * 10) / 10,
-          y: Math.round(p.y * 10) / 10,
-          a: Math.round(p.angle * 10) / 10,
-          s: p.score,
-          push: !!(p.pushUntil && now < p.pushUntil),
-          elim: !!p.eliminated
-        })),
+        players: compactPlayers,
         timeRemaining: matchRule === 'time' ? timeRemaining : null,
         teamL,
         teamR,

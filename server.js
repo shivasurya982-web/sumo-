@@ -198,14 +198,18 @@ function send(ws, obj) {
   }
 }
 
-function broadcastToControllers(room, obj) {
+function broadcastToControllers(room, obj, skipCongested = false) {
   const raw = JSON.stringify(obj);
   for (const [, pws] of room.players) {
-    if (pws && pws.readyState === pws.OPEN) pws.send(raw);
+    if (!pws || pws.readyState !== pws.OPEN) continue;
+    if (skipCongested && pws.bufferedAmount > 2048) continue;
+    pws.send(raw);
   }
   if (room.spectators) {
     for (const sws of room.spectators) {
-      if (sws && sws.readyState === sws.OPEN) sws.send(raw);
+      if (!sws || sws.readyState !== sws.OPEN) continue;
+      if (skipCongested && sws.bufferedAmount > 2048) continue;
+      sws.send(raw);
     }
   }
 }
@@ -323,6 +327,9 @@ async function recordMatchStats(room, statePayload) {
 
 wss.on('connection', (ws) => {
   ws.isAlive = true;
+  if (ws._socket && typeof ws._socket.setNoDelay === 'function') {
+    try { ws._socket.setNoDelay(true); } catch {}
+  }
   ws.on('pong', () => { ws.isAlive = true; });
   ws.role = null;
   ws.roomCode = null;
@@ -332,16 +339,101 @@ wss.on('connection', (ws) => {
   ws.playerId = null;
   ws.avatar = null;
 
+  function processGameStateSync(msg) {
+    if (ws.role !== 'host' || !ws.roomCode) return;
+    const room = rooms.get(ws.roomCode);
+    if (!room) return;
+    const prevStatus = room.matchStatus;
+    const playersList = Array.isArray(msg.players) ? msg.players : [];
+    const statePayload = {
+      type: 'game_state',
+      status: msg.status || room.matchStatus,
+      players: playersList,
+      timeRemaining: typeof msg.timeRemaining === 'number' ? msg.timeRemaining : null,
+      teamL: typeof msg.teamL === 'number' ? msg.teamL : null,
+      teamR: typeof msg.teamR === 'number' ? msg.teamR : null,
+      winner: msg.winner || null,
+      callout: msg.callout || null,
+      dust: Array.isArray(msg.dust) ? msg.dust : null
+    };
+    if (typeof msg.seq === 'number') statePayload.seq = msg.seq;
+    if (Array.isArray(msg.playerNames)) statePayload.playerNames = msg.playerNames;
+    if (Array.isArray(msg.colors)) statePayload.colors = msg.colors;
+    if (msg.matchConfig) statePayload.matchConfig = msg.matchConfig;
+
+    if (statePayload.status) room.matchStatus = statePayload.status;
+    if (statePayload.winner) room.winnerInfo = statePayload.winner;
+    else if (statePayload.status === 'playing') {
+      room.winnerInfo = null;
+      room.statsRecordedForMatch = false;
+    }
+    if (statePayload.status === 'finished') {
+      recordMatchStats(room, statePayload);
+    }
+    if (statePayload.status !== prevStatus) {
+      notifyRoomsDirectory();
+    }
+
+    const scoreSig = playersList.map((p) => `${p.i}:${p.s || 0}:${p.elim ? 1 : 0}`).join(',');
+    const scoreOrElimChanged = scoreSig !== room.lastScoreSig;
+    room.lastScoreSig = scoreSig;
+
+    room.lastGameState = {
+      ...statePayload,
+      playerNames: statePayload.playerNames || room.playerNames,
+      colors: statePayload.colors || room.colors,
+      matchConfig: statePayload.matchConfig || room.matchConfig,
+      dust: null,
+      callout: null
+    };
+
+    const isCritical = !!(
+      statePayload.winner ||
+      statePayload.callout ||
+      (statePayload.dust && statePayload.dust.length) ||
+      statePayload.matchConfig ||
+      statePayload.status === 'finished' ||
+      prevStatus !== statePayload.status ||
+      scoreOrElimChanged
+    );
+    broadcastToControllers(room, statePayload, !isCritical);
+  }
+
   ws._msgChain = Promise.resolve();
   ws.on('message', (raw) => {
+    let parsed;
+    try { parsed = JSON.parse(raw.toString()); } catch { return; }
+
+    // Synchronous zero-Promise-delay fast-path for latency-sensitive gameplay packets
+    if (parsed.type === 'lunge') {
+      if (ws.role !== 'controller' || !ws.roomCode || ws.playerIndex === null) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room || room.players.get(ws.playerIndex) !== ws) return;
+      send(room.hostWs, { type: 'lunge', index: ws.playerIndex });
+      return;
+    }
+    if (parsed.type === 'game_state') {
+      processGameStateSync(parsed);
+      return;
+    }
+    if (parsed.type === 'score_update') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (room) broadcastToControllers(room, { type: 'score_update', scores: parsed.scores });
+      return;
+    }
+    if (parsed.type === 'ping_rtt') {
+      send(ws, { type: 'pong_rtt', t: parsed.t || Date.now() });
+      return;
+    }
+
     ws._msgChain = ws._msgChain
-      .then(() => handleWsMessage(ws, raw))
+      .then(() => handleWsMessage(ws, parsed))
       .catch((err) => console.error('[WS] Message error:', err));
   });
 
-  async function handleWsMessage(ws, raw) {
-    let msg;
-    try { msg = JSON.parse(raw.toString()); } catch { return; }
+  async function handleWsMessage(ws, msg) {
+    if (!msg) return;
 
     // ---- AUTHENTICATE WebSocket session (JWT) ----
     if (msg.type === 'authenticate') {
@@ -719,68 +811,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // ---- HOST broadcasts authoritative game state ----
-    if (msg.type === 'game_state') {
-      if (ws.role !== 'host' || !ws.roomCode) return;
-      const room = rooms.get(ws.roomCode);
-      if (!room) return;
-      const prevStatus = room.matchStatus;
-      const statePayload = {
-        type: 'game_state',
-        status: msg.status || room.matchStatus,
-        players: Array.isArray(msg.players) ? msg.players : [],
-        timeRemaining: typeof msg.timeRemaining === 'number' ? msg.timeRemaining : null,
-        teamL: typeof msg.teamL === 'number' ? msg.teamL : null,
-        teamR: typeof msg.teamR === 'number' ? msg.teamR : null,
-        winner: msg.winner || null,
-        callout: msg.callout || null,
-        dust: Array.isArray(msg.dust) ? msg.dust : null
-      };
-      if (Array.isArray(msg.playerNames)) statePayload.playerNames = msg.playerNames;
-      if (Array.isArray(msg.colors)) statePayload.colors = msg.colors;
-      if (msg.matchConfig) statePayload.matchConfig = msg.matchConfig;
-
-      if (statePayload.status) room.matchStatus = statePayload.status;
-      if (statePayload.winner) room.winnerInfo = statePayload.winner;
-      else if (statePayload.status === 'playing') {
-        room.winnerInfo = null;
-        room.statsRecordedForMatch = false;
-      }
-      if (statePayload.status === 'finished') {
-        recordMatchStats(room, statePayload);
-      }
-      if (statePayload.status !== prevStatus) {
-        notifyRoomsDirectory();
-      }
-      room.lastGameState = {
-        ...statePayload,
-        playerNames: statePayload.playerNames || room.playerNames,
-        colors: statePayload.colors || room.colors,
-        matchConfig: statePayload.matchConfig || room.matchConfig,
-        dust: null,
-        callout: null
-      };
-      broadcastToControllers(room, statePayload);
-      return;
-    }
-
-    // ---- CONTROLLER presses the button ----
-    if (msg.type === 'lunge') {
-      if (ws.role !== 'controller' || !ws.roomCode || ws.playerIndex === null) return;
-      const room = rooms.get(ws.roomCode);
-      if (!room || room.players.get(ws.playerIndex) !== ws) return;
-      send(room.hostWs, { type: 'lunge', index: ws.playerIndex });
-      return;
-    }
-
-    // ---- HOST reports a score update, relayed to controllers ----
-    if (msg.type === 'score_update') {
-      if (ws.role !== 'host' || !ws.roomCode) return;
-      const room = rooms.get(ws.roomCode);
-      if (!room) return;
-      broadcastToControllers(room, { type: 'score_update', scores: msg.scores });
-      return;
-    }
+    // (game_state, lunge, score_update, and ping_rtt are handled synchronously above for zero relay jitter)
 
     // ---- REAL-TIME ROOM CHAT & EMOJIS ----
     if (msg.type === 'chat_message') {

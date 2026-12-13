@@ -807,6 +807,10 @@
     const interpTargets = [];
     let interpLoopRunning = false;
     let lastInterpTime = 0;
+    let lastStateSeq = 0;
+    let lastLocalPushAt = 0;
+    let rttInterval = null;
+    let currentRttMs = null;
 
     function lerpAngle(cur, target, t) {
       const diff = ((((target - cur) % 360) + 540) % 360) - 180;
@@ -820,15 +824,51 @@
       }
       const dt = lastInterpTime ? Math.min(50, now - lastInterpTime) : 16.67;
       lastInterpTime = now;
-      const alpha = Math.min(1, 1 - Math.exp(-dt * 0.028));
+      const alpha = Math.min(1, 1 - Math.exp(-dt * 0.036));
 
       for (let i = 0; i < roomConfig.maxPlayers; i++) {
         const st = interpTargets[i];
         if (!st) continue;
-        st.x += (st.tx - st.x) * alpha;
-        st.y += (st.ty - st.y) * alpha;
+
+        // Subtle velocity dead-reckoning between network packets so low-rate links stay smooth
+        let goalX = st.tx;
+        let goalY = st.ty;
+        if (!st.elim && (st.vx || st.vy) && st.lastUpdateAt) {
+          const leadFrames = (Math.min(85, Math.max(0, now - st.lastUpdateAt)) / 16.67) * 0.65;
+          goalX = Math.max(20, Math.min(480, st.tx + st.vx * leadFrames));
+          goalY = Math.max(20, Math.min(400, st.ty + st.vy * leadFrames));
+        }
+
+        // Blend local optimistic tap offset back smoothly toward authoritative position
+        if (st.optX || st.optY) {
+          st.optX *= Math.exp(-dt * 0.018);
+          st.optY *= Math.exp(-dt * 0.018);
+          if (Math.abs(st.optX) < 0.25) st.optX = 0;
+          if (Math.abs(st.optY) < 0.25) st.optY = 0;
+        }
+
+        st.x += (goalX - st.x) * alpha;
+        st.y += (goalY - st.y) * alpha;
         st.a = lerpAngle(st.a, st.ta, alpha);
-        SumoArena.updateWrestlerTransform(i, st.x, st.y, st.a, st.push, st.elim);
+
+        const drawX = st.x + (st.optX || 0);
+        const drawY = st.y + (st.optY || 0);
+        const isPushing = !!st.push || !!(st.localPushUntil && now < st.localPushUntil);
+
+        const moved = Math.abs(drawX - (st.rx ?? -999)) > 0.15 ||
+          Math.abs(drawY - (st.ry ?? -999)) > 0.15 ||
+          Math.abs(st.a - (st.ra ?? -999)) > 0.3 ||
+          isPushing !== st.rpush ||
+          !!st.elim !== st.relim;
+
+        if (moved) {
+          st.rx = drawX;
+          st.ry = drawY;
+          st.ra = st.a;
+          st.rpush = isPushing;
+          st.relim = !!st.elim;
+          SumoArena.updateWrestlerTransform(i, drawX, drawY, st.a, isPushing, st.elim);
+        }
       }
       requestAnimationFrame(interpRenderLoop);
     }
@@ -841,23 +881,41 @@
       }
     }
 
+    let lastColorsKey = '';
+    let lastNamesKey = '';
+
     function applyGameState(state) {
       if (!state) return;
+      if (typeof state.seq === 'number') {
+        if (state.seq < lastStateSeq && (lastStateSeq - state.seq) < 500) {
+          return; // drop stale out-of-order snapshot
+        }
+        lastStateSeq = state.seq;
+      }
+
       if (state.matchConfig) {
         roomConfig = { ...roomConfig, ...state.matchConfig };
       }
       if (Array.isArray(state.colors) && state.colors.length) {
-        roomColors = state.colors;
-        if (myRole !== 'spectator' && myIndex !== null && myIndex >= 0 && roomColors[myIndex]) {
-          myColor = roomColors[myIndex];
-          document.getElementById('pushBtn').style.background = myColor;
-          document.getElementById('selfColorDot').style.background = myColor;
+        const cKey = state.colors.join('|');
+        if (cKey !== lastColorsKey) {
+          lastColorsKey = cKey;
+          roomColors = state.colors;
+          if (myRole !== 'spectator' && myIndex !== null && myIndex >= 0 && roomColors[myIndex]) {
+            myColor = roomColors[myIndex];
+            document.getElementById('pushBtn').style.background = myColor;
+            document.getElementById('selfColorDot').style.background = myColor;
+          }
         }
       }
       if (Array.isArray(state.playerNames) && state.playerNames.length) {
-        roomPlayerNames = state.playerNames;
-        if (myRole !== 'spectator' && myIndex !== null && myIndex >= 0) {
-          document.getElementById('playerLabel').textContent = roomPlayerNames[myIndex] || `Player ${myIndex + 1}`;
+        const nKey = state.playerNames.join('|');
+        if (nKey !== lastNamesKey) {
+          lastNamesKey = nKey;
+          roomPlayerNames = state.playerNames;
+          if (myRole !== 'spectator' && myIndex !== null && myIndex >= 0) {
+            document.getElementById('playerLabel').textContent = roomPlayerNames[myIndex] || `Player ${myIndex + 1}`;
+          }
         }
       }
 
@@ -865,21 +923,34 @@
       updateMatchRuleUI();
       ensureInterpLoop();
 
+      const now = performance.now();
       let scoreChanged = false;
       if (Array.isArray(state.players)) {
         state.players.forEach((p) => {
           const isOut = !!p.elim;
+          const vx = typeof p.vx === 'number' ? p.vx : 0;
+          const vy = typeof p.vy === 'number' ? p.vy : 0;
           const prev = interpTargets[p.i];
           const jumped = !prev || Math.hypot(p.x - prev.tx, p.y - prev.ty) > 75 || (prev.elim && !isOut);
           if (jumped) {
-            interpTargets[p.i] = { x: p.x, y: p.y, a: p.a, tx: p.x, ty: p.y, ta: p.a, push: !!p.push, elim: isOut };
+            interpTargets[p.i] = {
+              x: p.x, y: p.y, a: p.a,
+              tx: p.x, ty: p.y, ta: p.a,
+              vx, vy, optX: 0, optY: 0,
+              push: !!p.push, elim: isOut,
+              lastUpdateAt: now,
+              rx: p.x, ry: p.y, ra: p.a, rpush: !!p.push, relim: isOut
+            };
             SumoArena.updateWrestlerTransform(p.i, p.x, p.y, p.a, !!p.push, isOut);
           } else {
             prev.tx = p.x;
             prev.ty = p.y;
             prev.ta = p.a;
+            prev.vx = vx;
+            prev.vy = vy;
             prev.push = !!p.push;
             prev.elim = isOut;
+            prev.lastUpdateAt = now;
           }
           if (p.i === myIndex) myEliminated = isOut;
           if (typeof p.s === 'number' && roomScores[p.i] !== p.s) {
@@ -920,12 +991,20 @@
             ws.send(JSON.stringify({ type: 'authenticate', token }));
           }
           if (currentCode) attemptJoin(currentCode, myIndex);
+          ws.send(JSON.stringify({ type: 'ping_rtt', t: Date.now() }));
+          clearInterval(rttInterval);
+          rttInterval = setInterval(() => {
+            if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'ping_rtt', t: Date.now() }));
+            }
+          }, 4000);
         });
         ws.addEventListener('close', () => {
           wsReady = false;
+          clearInterval(rttInterval);
           setStatus(false, 'disconnected');
           if (myIndex !== null) updateMatchStatusUI(matchStatus, null);
-          setTimeout(connect, 1500);
+          setTimeout(connect, 1000);
         });
         ws.addEventListener('error', () => {
           wsReady = false;
@@ -933,6 +1012,12 @@
         });
         ws.addEventListener('message', (ev) => {
           let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+
+          if (msg.type === 'pong_rtt' && typeof msg.t === 'number') {
+            currentRttMs = Math.max(1, Date.now() - msg.t);
+            setStatus(currentRttMs <= 260, `connected • ${currentRttMs}ms`);
+            return;
+          }
 
           if (msg.type === 'joined') {
             myRole = msg.role || (msg.index === -1 ? 'spectator' : 'controller');
@@ -1104,14 +1189,46 @@
     function triggerPush(e) {
       if (e) e.preventDefault();
       if (myRole === 'spectator' || pushBtn.disabled || myIndex === null || myIndex < 0) return;
+
+      const now = performance.now();
       pushBtn.classList.add('pressed');
-      if (navigator.vibrate) navigator.vibrate(30);
+      if (navigator.vibrate) {
+        try { navigator.vibrate(22); } catch {}
+      }
+
+      if (now - lastLocalPushAt < 120) return;
+      lastLocalPushAt = now;
+
+      // Immediate optimistic local feedback so controls feel instant even over slower links
+      const st = interpTargets[myIndex];
+      if (st && !st.elim) {
+        st.localPushUntil = now + 165;
+        const rad = ((st.ta ?? st.a ?? 0) * Math.PI) / 180;
+        st.optX = Math.max(-10, Math.min(10, (st.optX || 0) + Math.cos(rad) * 5.5));
+        st.optY = Math.max(-10, Math.min(10, (st.optY || 0) + Math.sin(rad) * 5.5));
+        ensureInterpLoop();
+      }
+
       if (wsReady) ws.send(JSON.stringify({ type: 'lunge' }));
     }
     pushBtn.addEventListener('pointerdown', triggerPush);
     pushBtn.addEventListener('pointerup', () => pushBtn.classList.remove('pressed'));
     pushBtn.addEventListener('pointercancel', () => pushBtn.classList.remove('pressed'));
     pushBtn.addEventListener('pointerleave', () => pushBtn.classList.remove('pressed'));
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('playScreen').classList.contains('hidden')) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+      if (e.code === 'Space' || e.code === 'Enter') {
+        triggerPush(e);
+      }
+    });
+    document.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        pushBtn.classList.remove('pressed');
+      }
+    });
   </script>
   <script src="/shared/pwa-install.js"></script>
 </body>

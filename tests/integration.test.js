@@ -142,10 +142,18 @@ function startTestServer() {
     hostWs.send(JSON.stringify({ type: 'match_started', matchConfig: { maxPlayers: 6, teamMode: true, matchRule: 'rounds', targetWins: 5 } }));
     await Promise.all([waitMsg(g1, 'match_started'), waitMsg(g2, 'match_started')]);
 
-    hostWs.send(JSON.stringify({ type: 'game_state', status: 'playing', players: [{ i: 0, x: 200, y: 210, a: 45, s: 2, push: true }, { i: 1, x: 300, y: 210, a: 180, s: 1, push: false }] }));
+    hostWs.send(JSON.stringify({ type: 'game_state', seq: 10, status: 'playing', players: [{ i: 0, x: 200, y: 210, a: 45, s: 2, vx: 3.5, push: true }, { i: 1, x: 300, y: 210, a: 180, s: 1, push: false }] }));
     const [gs1, gs2] = await Promise.all([waitMsg(g1, 'game_state'), waitMsg(g2, 'game_state')]);
     assert.strictEqual(gs1.players[0].x, 200);
+    assert.strictEqual(gs1.players[0].vx, 3.5);
+    assert.strictEqual(gs1.seq, 10);
     assert.strictEqual(gs2.players[0].s, 2);
+
+    // Fast RTT ping check
+    const pingSent = Date.now();
+    g1.send(JSON.stringify({ type: 'ping_rtt', t: pingSent }));
+    const pongMsg = await waitMsg(g1, 'pong_rtt');
+    assert.strictEqual(pongMsg.t, pingSent);
 
     // Individual PUSH control enforcement
     g2.send(JSON.stringify({ type: 'lunge', index: 0 }));
