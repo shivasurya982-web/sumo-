@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
-const { connectMongo, isDbReady, usersCol, toObjectId, publicUserProfile } = require('./db/mongo');
+const { connectMongo, isDbReady, getDbStatus, usersCol, toObjectId, publicUserProfile } = require('./db/mongo');
 const { verifyAuthToken, requireAuth } = require('./middleware/auth');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
@@ -35,7 +35,8 @@ const inviteService = new InviteService();
 const rooms = new Map();
 
 app.get('/healthz', (req, res) => {
-  res.json({ ok: true, db: isDbReady(), rooms: rooms.size });
+  const status = getDbStatus();
+  res.json({ ok: true, db: status.ready, dbConfigured: status.configured, dbError: status.error, rooms: rooms.size });
 });
 
 app.get('/controller', (req, res) => {

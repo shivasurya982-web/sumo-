@@ -4,6 +4,9 @@ const { MongoClient, ObjectId } = require('mongodb');
 let client = null;
 let db = null;
 let dbReady = false;
+let connectPromise = null;
+let reconnectTimer = null;
+let lastDbError = '';
 
 async function ensureIndexes(database) {
   const users = database.collection('users');
@@ -24,7 +27,7 @@ async function ensureIndexes(database) {
 
 async function tryConnectClient(uri) {
   const c = new MongoClient(uri, {
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 6000,
     maxPoolSize: 20
   });
   await c.connect();
@@ -45,40 +48,75 @@ async function ensureSrvDns(uri) {
   }
 }
 
+function scheduleReconnect() {
+  if (reconnectTimer || !process.env.MONGODB_URI) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (!isDbReady()) {
+      connectMongo().catch(() => {});
+    }
+  }, 15000);
+  if (reconnectTimer.unref) reconnectTimer.unref();
+}
+
 async function connectMongo() {
   const uri = process.env.MONGODB_URI;
   const dbName = process.env.MONGODB_DB || 'sumo_party';
 
   if (!uri) {
+    lastDbError = 'MONGODB_URI environment variable is not set.';
     console.warn('[MongoDB] MONGODB_URI is not set. Social/account features are disabled; guest game rooms remain active.');
     return null;
   }
 
-  try {
-    await ensureSrvDns(uri);
+  if (connectPromise) return connectPromise;
+
+  connectPromise = (async () => {
     try {
-      client = await tryConnectClient(uri);
-    } catch (firstErr) {
-      if (firstErr && /querySrv|EREFUSED|ECONNREFUSED|ETIMEOUT/i.test(firstErr.message)) {
-        dns.setServers(['8.8.8.8', '1.1.1.1']);
+      await ensureSrvDns(uri);
+      try {
         client = await tryConnectClient(uri);
-      } else {
-        throw firstErr;
+      } catch (firstErr) {
+        if (firstErr && /querySrv|EREFUSED|ECONNREFUSED|ETIMEOUT/i.test(firstErr.message)) {
+          dns.setServers(['8.8.8.8', '1.1.1.1']);
+          client = await tryConnectClient(uri);
+        } else {
+          throw firstErr;
+        }
       }
+      db = client.db(dbName);
+      await ensureIndexes(db);
+      dbReady = true;
+      lastDbError = '';
+      console.log(`[MongoDB] Connected to database "${dbName}"`);
+      return db;
+    } catch (err) {
+      dbReady = false;
+      if (err && /alert number 80|tlsv1 alert internal error/i.test(err.message)) {
+        lastDbError = 'MongoDB Atlas rejected TLS handshake (check Atlas Network Access IP Allowlist includes 0.0.0.0/0).';
+        console.error('[MongoDB] Hint: MongoDB Atlas rejected the TLS handshake (alert 80). Check Atlas -> Network Access -> IP Access List and add 0.0.0.0/0, and ensure Cluster0 is not paused.');
+      } else if (err && /auth|bad auth|authentication failed/i.test(err.message)) {
+        lastDbError = 'MongoDB authentication failed (check username/password in MONGODB_URI).';
+      } else {
+        lastDbError = 'MongoDB connection timed out or cluster unreachable.';
+      }
+      console.error('[MongoDB] Connection error:', err.message);
+      scheduleReconnect();
+      return null;
+    } finally {
+      connectPromise = null;
     }
-    db = client.db(dbName);
-    await ensureIndexes(db);
-    dbReady = true;
-    console.log(`[MongoDB] Connected to database "${dbName}"`);
-    return db;
-  } catch (err) {
-    dbReady = false;
-    console.error('[MongoDB] Connection error:', err.message);
-    if (err && /alert number 80|tlsv1 alert internal error/i.test(err.message)) {
-      console.error('[MongoDB] Hint: MongoDB Atlas rejected the TLS handshake (alert 80). Check Atlas -> Network Access -> IP Access List and add your current IP or 0.0.0.0/0, and ensure Cluster0 is not paused.');
-    }
-    return null;
-  }
+  })();
+
+  return connectPromise;
+}
+
+function getDbStatus() {
+  return {
+    configured: !!process.env.MONGODB_URI,
+    ready: isDbReady(),
+    error: isDbReady() ? null : (lastDbError || 'Not connected yet.')
+  };
 }
 
 function getDb() {
@@ -135,6 +173,7 @@ module.exports = {
   connectMongo,
   getDb,
   isDbReady,
+  getDbStatus,
   usersCol,
   friendshipsCol,
   revokedTokensCol,
