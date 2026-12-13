@@ -15,6 +15,17 @@ const createFriendsRouter = require('./routes/friends');
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+// Ensure service worker updates and manifest MIME type are served properly
+app.get('/sw.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+app.get('/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json');
+  res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const presenceService = new PresenceService();
@@ -219,9 +230,9 @@ function broadcastRoomPlayers(room) {
     spectatorCount: room.spectators ? room.spectators.size : 0,
     spectators: room.spectators
       ? Array.from(room.spectators).map((s) => ({
-          userId: s.userId || null,
-          username: s.username || s.spectatorName || 'Spectator'
-        }))
+        userId: s.userId || null,
+        username: s.username || s.spectatorName || 'Spectator'
+      }))
       : []
   };
   broadcastToRoom(room, payload);
@@ -888,7 +899,7 @@ const wsHeartbeat = setInterval(() => {
   wss.clients.forEach((client) => {
     if (client.isAlive === false) return client.terminate();
     client.isAlive = false;
-    try { client.ping(); } catch {}
+    try { client.ping(); } catch { }
   });
 }, 25000);
 wss.on('close', () => clearInterval(wsHeartbeat));

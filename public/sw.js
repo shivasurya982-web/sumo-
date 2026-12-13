@@ -1,0 +1,107 @@
+const CACHE_VERSION = 'v1';
+const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
+
+const STATIC_ASSETS = [
+  '/',
+  '/logo.png',
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-512-maskable.png',
+  '/icons/apple-touch-icon.png',
+  '/shared/arena.css',
+  '/shared/arena-renderer.js',
+  '/shared/auth-client.js',
+  '/shared/chat-widget.js',
+  '/shared/pwa-install.js'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(STATIC_ASSETS.map((asset) => cache.add(asset)))
+    ).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith('sumo-party-') && key !== CACHE_NAME)
+          .map((oldKey) => caches.delete(oldKey))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+function isSafeStaticPath(pathname) {
+  return (
+    pathname.startsWith('/shared/') ||
+    pathname.startsWith('/icons/') ||
+    pathname === '/logo.png' ||
+    pathname === '/manifest.webmanifest'
+  );
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Never intercept or cache API calls, health checks, service worker script, or authenticated requests
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/healthz' ||
+    url.pathname === '/sw.js' ||
+    req.headers.has('Authorization')
+  ) {
+    return;
+  }
+
+  // HTML page navigations: network-first so updates arrive cleanly, with offline shell fallback
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+            const copy = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+          }
+          return networkRes;
+        })
+        .catch(async () => {
+          const cachedExact = await caches.match(url.pathname);
+          if (cachedExact) return cachedExact;
+          const cachedHome = await caches.match('/');
+          if (cachedHome) return cachedHome;
+          return new Response(
+            '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sumo Party — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1e1e24;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:24px;}h1{color:#f59e0b;margin-bottom:10px;}p{color:#cbd5e1;max-width:360px;line-height:1.5;}</style></head><body><div><h1>Sumo Party is Offline</h1><p>Online multiplayer rooms, chat, and friends require an active internet connection. Reconnect and refresh to continue.</p></div></body></html>',
+            { status: 503, headers: { 'Content-Type': 'text/html; charset=UTF-8' } }
+          );
+        })
+    );
+    return;
+  }
+
+  // Public static assets: stale-while-revalidate
+  if (isSafeStaticPath(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req);
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              cache.put(req, res.clone());
+            }
+            return res;
+          })
+          .catch(() => null);
+        return cached || (await networkFetch) || Response.error();
+      })
+    );
+  }
+});

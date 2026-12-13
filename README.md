@@ -45,3 +45,13 @@ npm test
 
 - **Single-Instance (Render Free / Starter)**: In-memory `rooms`, `presenceService`, and `inviteService` run inside the Node.js process; client WebSockets auto-reconnect on transient drops or server restarts, and MongoDB Atlas persists all accounts, profiles, statistics, friendships, and revoked JWTs.
 - **Horizontal Scaling (Multiple Server Instances)**: If scaling to >1 Node.js instance, add a shared **Redis** pub/sub + state store (`ioredis` + Redis keyspace) for `rooms`, `presenceService` socket routing, and `invites` (and enable sticky sessions or Redis pub/sub fan-out), because WebSocket connections are stateful per process.
+
+## Progressive Web App (PWA) Support
+
+Sumo Party includes a web app manifest (`public/manifest.webmanifest`), PNG app icons (`public/icons/`), a service worker (`public/sw.js`), and an **Install App** button (`public/shared/pwa-install.js`) wired into `/` and `/social`:
+
+- **Secure Context Required**: Service workers and app installation require HTTPS in production (provided automatically by Render) or `http://localhost` during local testing. Plain HTTP LAN IPs (e.g. `http://192.168.x.x`) will not enable PWA installation.
+- **Caching & Privacy**: Only static public shell assets and offline fallback navigation are cached (`sw.js`). All `/api/*` requests, `/healthz`, `Authorization`-bearing calls, non-`GET` requests, and WebSocket traffic always bypass the cache.
+- **Windows (Chrome / Edge)**: Visit your HTTPS URL or `http://localhost:3000`, click **Install App** in the top bar (or the address bar `+` Install icon), and confirm **Install**.
+- **Android (Chrome)**: Open the HTTPS URL on Android Chrome, tap **Install App** (or Chrome menu `⋮` → **Install app**), and confirm **Install**.
+- **iOS (Safari)**: `beforeinstallprompt` is unsupported on iOS WebKit; tapping **Install App** displays step-by-step **Share → Add to Home Screen** instructions.

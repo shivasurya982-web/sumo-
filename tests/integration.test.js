@@ -24,8 +24,8 @@ function httpRequest(method, path, body = null, token = null) {
       res.on('data', (chunk) => { raw += chunk; });
       res.on('end', () => {
         let json = null;
-        try { json = JSON.parse(raw); } catch {}
-        resolve({ status: res.statusCode, raw, json });
+        try { json = JSON.parse(raw); } catch { }
+        resolve({ status: res.statusCode, headers: res.headers, raw, json });
       });
     });
     req.on('error', reject);
@@ -92,10 +92,24 @@ function startTestServer() {
     console.log('1. Server started on port', PORT);
 
     // ---- HTTP Routes & Assets ----
-    for (const p of ['/', '/controller', '/social', '/logo.png', '/healthz', '/shared/arena-renderer.js', '/shared/arena.css', '/shared/auth-client.js', '/shared/chat-widget.js']) {
+    for (const p of [
+      '/', '/controller', '/social', '/logo.png', '/healthz',
+      '/shared/arena-renderer.js', '/shared/arena.css', '/shared/auth-client.js', '/shared/chat-widget.js',
+      '/shared/pwa-install.js', '/manifest.webmanifest', '/sw.js',
+      '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png'
+    ]) {
       const r = await httpRequest('GET', p);
       assert.strictEqual(r.status, 200, `Expected 200 for ${p}, got ${r.status}`);
     }
+    const manifestRes = await httpRequest('GET', '/manifest.webmanifest');
+    assert.strictEqual(manifestRes.status, 200);
+    assert.strictEqual(manifestRes.json.name, 'Sumo Party');
+    assert.strictEqual(manifestRes.json.display, 'standalone');
+    assert.ok(Array.isArray(manifestRes.json.icons) && manifestRes.json.icons.some((i) => i.sizes === '192x192'));
+    assert.ok(manifestRes.json.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+    const swRes = await httpRequest('GET', '/sw.js');
+    assert.strictEqual(swRes.status, 200);
+    assert.ok(String(swRes.headers['cache-control'] || '').includes('no-cache'));
     const health = await httpRequest('GET', '/healthz');
     assert.strictEqual(health.json.ok, true);
     assert.strictEqual(health.json.db, true, 'MongoDB Atlas must be connected');
