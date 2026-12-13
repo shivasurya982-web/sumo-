@@ -375,21 +375,35 @@
 
     .panel-gamepad-btn {
       width: 100%;
-      padding: 12px 8px;
-      font-size: 12px;
+      padding: 13px 10px;
+      font-size: 13px;
       font-weight: bold;
       color: #fff;
-      border: none;
-      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
       cursor: pointer;
       text-transform: uppercase;
-      margin-bottom: 6px;
-      transition: opacity 0.1s, transform 0.08s;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45), 0 6px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
     }
 
-    .panel-gamepad-btn:active {
-      opacity: 0.7;
-      transform: scale(0.96);
+    .panel-gamepad-btn:active,
+    .panel-gamepad-btn.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-gamepad-btn:disabled,
+    .panel-gamepad-btn.is-out {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.75);
+      transform: none;
     }
 
     .panel-team-banner {
@@ -1241,9 +1255,12 @@
     /* Cartoon Sumo Wrestler */
     .wrestler {
       position: absolute;
+      left: 0;
+      top: 0;
       width: 64px;
       height: 64px;
       transform-origin: center center;
+      will-change: transform;
       filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
       pointer-events: none;
       z-index: 10;
@@ -1284,6 +1301,41 @@
       transform: translate(10px, 3px) scale(1.18);
     }
 
+    .wrestler-nameplate {
+      position: absolute;
+      left: 0;
+      top: 0;
+      will-change: transform;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(12, 12, 18, 0.86);
+      border: 1.5px solid #f59e0b;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 20;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .wrestler-nameplate.is-self {
+      background: rgba(245, 158, 11, 0.95);
+      color: #111;
+    }
+
+    .wrestler.eliminated,
+    .wrestler-nameplate.eliminated {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
     /* Dust Particles on Shove Impact */
     .sumo-dust {
       position: absolute;
@@ -1310,9 +1362,11 @@
 
     .constraint-gamepad {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-      background: #111;
-      border-top: 4px solid var(--amber);
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 10px;
+      padding: 10px 14px;
+      background: #121218;
+      border-top: 2px solid #2b2b36;
     }
 
     @media (max-width: 420px) {
@@ -1321,18 +1375,107 @@
       }
     }
 
-    .sumo-btn {
-      padding: clamp(10px, 2.4vw, 14px) 6px;
-      font-size: clamp(11px, 2.5vw, 12.5px);
-      font-weight: bold;
-      color: #fff;
-      border: 1px solid #222;
-      cursor: pointer;
-      text-transform: uppercase;
+    .constraint-gamepad.single-push {
+      grid-template-columns: 1fr;
+      justify-items: center;
     }
 
-    .sumo-btn:active {
-      opacity: 0.7;
+    .constraint-gamepad.single-push .sumo-btn {
+      width: 100%;
+      max-width: 360px;
+      min-height: clamp(66px, 12vh, 96px);
+      font-size: clamp(18px, 4.5vw, 23px);
+    }
+
+    .sumo-btn {
+      min-height: clamp(54px, 9.5vh, 78px);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: clamp(13px, 2.8vw, 16px);
+      font-weight: bold;
+      color: #fff;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-radius: 18px;
+      cursor: pointer;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.4);
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
+      touch-action: manipulation;
+    }
+
+    .sumo-btn:active,
+    .sumo-btn.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .sumo-btn:disabled,
+    .sumo-btn.is-out {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.75);
+      transform: none;
+    }
+
+    .host-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 14px;
+      background: #121218;
+      border-top: 2px solid #2b2b36;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 12, 28, 0.56);
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 45;
+      pointer-events: none;
+    }
+
+    .countdown-num {
+      font-size: clamp(56px, 14vw, 96px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 55%, #ea580c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 22px rgba(245, 158, 11, 0.75));
+      animation: countdownPop 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .countdown-sub {
+      margin-top: 6px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      color: #e2e8f0;
+      text-transform: uppercase;
+      background: rgba(15, 20, 44, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    @keyframes countdownPop {
+      0% { transform: scale(1.7); opacity: 0; }
+      40% { transform: scale(0.94); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .hidden {
@@ -1767,6 +1910,617 @@
       transform: translateY(1px);
     }
 
+    /* ============ ROYAL WELCOME SCREEN THEME (SCOPED) ============ */
+    #welcomeScreen,
+    #welcomeScreen:not(.hidden) {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(56, 189, 248, 0.26) 0%, transparent 42%),
+        radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.16) 0%, transparent 55%),
+        radial-gradient(circle at 12% 18%, rgba(79, 70, 229, 0.34) 0%, transparent 46%),
+        radial-gradient(circle at 88% 22%, rgba(147, 51, 234, 0.26) 0%, transparent 46%),
+        linear-gradient(180deg, #090e26 0%, #141a46 52%, #080c1e 100%) !important;
+      position: relative;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      padding: clamp(14px, 2.5vh, 26px) clamp(14px, 3vw, 34px) !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100% !important;
+    }
+
+    /* Subtle Royal Dohyo Arena Backdrop Rings */
+    .welcome-bg-rings {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .welcome-bg-ring {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1.5px dashed rgba(251, 191, 36, 0.14);
+      animation: spinSlow 45s linear infinite;
+    }
+    .welcome-bg-ring.ring-1 { width: 420px; height: 420px; }
+    .welcome-bg-ring.ring-2 {
+      width: 660px;
+      height: 660px;
+      border-color: rgba(56, 189, 248, 0.12);
+      animation-direction: reverse;
+      animation-duration: 65s;
+    }
+    @keyframes spinSlow {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .welcome-topbar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+
+    .welcome-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(12, 18, 44, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      color: #bae6fd;
+      backdrop-filter: blur(8px);
+    }
+
+    .welcome-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px #4ade80;
+    }
+
+    .welcome-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .welcome-join-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 22, 52, 0.82);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      font-weight: bold;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .welcome-join-pill:hover {
+      background: rgba(56, 189, 248, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .info-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #fbbf24;
+      background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.28), rgba(15, 22, 52, 0.92));
+      color: #fef08a;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .info-icon-btn:hover {
+      transform: scale(1.08);
+      background: #fbbf24;
+      color: #111;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.65);
+    }
+
+    .welcome-hero {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1040px;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 12px 0 8px;
+    }
+
+    .royal-emblem-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .royal-emblem-halo {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: clamp(132px, 15vw, 178px);
+      height: clamp(132px, 15vw, 178px);
+      border-radius: 50%;
+      border: 2px dashed rgba(56, 189, 248, 0.55);
+      animation: spinSlow 24s linear infinite;
+      pointer-events: none;
+    }
+
+    #welcomeScreen .brand-logo-emblem {
+      margin-bottom: 0;
+      border: 4px solid #fbbf24;
+      box-shadow:
+        0 0 0 4px rgba(56, 189, 248, 0.42),
+        0 0 38px rgba(56, 189, 248, 0.5),
+        0 0 68px rgba(245, 158, 11, 0.35);
+    }
+
+    #welcomeScreen .welcome-title {
+      font-size: clamp(34px, 5vw, 58px) !important;
+      letter-spacing: 3px;
+      margin-bottom: 4px;
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 45%, #ea580c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(234, 88, 12, 0.5));
+    }
+
+    #welcomeScreen .welcome-tagline {
+      color: #cbd5e1;
+      font-size: clamp(12.5px, 1.5vw, 15px);
+      letter-spacing: 0.4px;
+      margin-bottom: 14px;
+    }
+
+    #welcomeScreen .meta-pill {
+      padding: 5px 14px;
+      font-size: 11px;
+      background: rgba(11, 16, 40, 0.78);
+      border-width: 1.5px;
+    }
+    #welcomeScreen .meta-pill:nth-child(1) {
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+    #welcomeScreen .meta-pill:nth-child(2) {
+      border-color: rgba(249, 115, 22, 0.7);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.22);
+    }
+    #welcomeScreen .meta-pill:nth-child(3) {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
+    }
+
+    #welcomeScreen .start-welcome-btn {
+      width: 100%;
+      max-width: 350px;
+      padding: 15px 28px;
+      font-size: clamp(15px, 2.8vw, 18px);
+      white-space: nowrap;
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    #welcomeScreen #welcomeSocialLink {
+      background: rgba(15, 20, 46, 0.8);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    #welcomeScreen #welcomeSocialLink:hover {
+      background: #fbbf24;
+      color: #111;
+    }
+
+    /* Attractive 3-Card Gamer Feature Showcase */
+    .welcome-feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      width: 100%;
+      max-width: 960px;
+      margin-top: 22px;
+      text-align: left;
+    }
+
+    @media (max-width: 780px) {
+      .welcome-feature-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+    }
+
+    .welcome-feature-card {
+      background: linear-gradient(165deg, rgba(20, 31, 72, 0.72) 0%, rgba(10, 15, 38, 0.88) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .welcome-feature-card:hover {
+      transform: translateY(-2px);
+    }
+    .welcome-feature-card.fc-cyan { border-color: rgba(56, 189, 248, 0.4); }
+    .welcome-feature-card.fc-amber { border-color: rgba(251, 191, 36, 0.42); }
+    .welcome-feature-card.fc-emerald { border-color: rgba(16, 185, 129, 0.42); }
+
+    .fc-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fc-cyan .fc-icon { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .fc-amber .fc-icon { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .fc-emerald .fc-icon { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+
+    .fc-title {
+      font-size: 13px;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .fc-desc {
+      font-family: Arial, sans-serif;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    /* Info Instructions Modal */
+    .info-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 22, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .info-modal-card {
+      width: 100%;
+      max-width: 860px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(19, 29, 68, 0.96) 0%, rgba(10, 14, 34, 0.98) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+
+    .info-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .info-modal-title {
+      font-size: 18px;
+      color: #fbbf24;
+      letter-spacing: 0.8px;
+    }
+
+    .info-modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Home Profile & Delete Account Modal */
+    .home-profile-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .home-avatar-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid #fbbf24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Arial Black', sans-serif;
+      font-size: 24px;
+      color: #fff;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .home-avatar-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0 14px;
+    }
+
+    .home-avatar-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .home-avatar-swatch.active {
+      border-color: #fff;
+      transform: scale(1.14);
+    }
+
+    .home-profile-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .home-stat-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      font-family: Arial, sans-serif;
+    }
+
+    .home-stat-cell strong {
+      display: block;
+      font-size: 16px;
+      color: #fff;
+    }
+
+    .home-stat-cell span {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .sumo-mascot-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .sumo-mascot-svg {
+      width: 146px;
+      height: 138px;
+      overflow: visible;
+      transition: transform 0.25s ease;
+    }
+
+    .sumo-mascot-speech {
+      font-family: Arial, sans-serif;
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-top: 4px;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.2s ease;
+    }
+
+    .sumo-face-neutral,
+    .sumo-face-sad,
+    .sumo-face-happy,
+    .sumo-arm-cheer,
+    .sumo-sparkles {
+      display: none;
+    }
+
+    .sumo-mascot-stage.mood-neutral .sumo-face-neutral,
+    .sumo-mascot-stage.mood-neutral .sumo-arms-rest {
+      display: block;
+    }
+
+    .sumo-mascot-stage.mood-sad .sumo-face-sad,
+    .sumo-mascot-stage.mood-sad .sumo-arms-rest {
+      display: block;
+    }
+
+    .sumo-mascot-stage.mood-sad .sumo-arms-rest {
+      transform: translateY(5px);
+    }
+
+    .sumo-mascot-stage.mood-sad .sumo-mascot-speech {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-face-happy,
+    .sumo-mascot-stage.mood-happy .sumo-arm-cheer,
+    .sumo-mascot-stage.mood-happy .sumo-sparkles {
+      display: block;
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-arms-rest {
+      display: none;
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-mascot-svg {
+      transform: translateY(-4px) scale(1.04);
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-mascot-speech {
+      color: #86efac;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    @keyframes tearFall {
+      0%, 100% { transform: translateY(0); opacity: 0.95; }
+      50% { transform: translateY(5px); opacity: 0.6; }
+    }
+
+    .sumo-tear {
+      animation: tearFall 1.1s infinite ease-in-out;
+    }
+
+    .kick-btn {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: Arial, sans-serif;
+      font-size: 10.5px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-left: 6px;
+    }
+
+    .kick-btn:hover {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .info-modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      text-align: left;
+    }
+
+    @media (max-width: 720px) {
+      .info-modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #infoModal .objective-box {
+      background: rgba(9, 14, 34, 0.7);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-left: 3px solid #fbbf24;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    #infoModal .objective-icon-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1.5px solid rgba(251, 191, 36, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fbbf24;
+      flex-shrink: 0;
+    }
+
+    #infoModal .key-card {
+      background: rgba(9, 14, 34, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px 8px;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    #infoModal .key-card kbd {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 11px;
+    }
+    #infoModal .p1-card kbd { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    #infoModal .p2-card kbd { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+    #infoModal .p3-card kbd { background: linear-gradient(180deg, #10b981, #047857); }
+    #infoModal .p4-card kbd { background: linear-gradient(180deg, #a855f7, #7e22ce); }
+    #infoModal .p5-card kbd { background: linear-gradient(180deg, #ec4899, #be185d); }
+    #infoModal .p6-card kbd { background: linear-gradient(180deg, #fbbf24, #d97706); color: #111; }
+
+    #infoModal .rule-item {
+      background: rgba(9, 14, 34, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+
+    #infoModal .rule-num {
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #111;
+      border: none;
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+
+    #infoModal .rule-content p,
+    #infoModal .rule-sublist li,
+    #infoModal .guide-list li {
+      color: #cbd5e1;
+    }
+
 
     /* ============ SVG BUTTON & BADGE ICONS ============ */
     .btn-icon {
@@ -1800,112 +2554,323 @@
       fill: none;
     }
 
+    @keyframes authSpin {
+      to { transform: rotate(360deg); }
+    }
+    .auth-sync-spinner {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 4px solid rgba(251, 191, 36, 0.22);
+      border-top-color: #fbbf24;
+      margin: 0 auto 14px;
+      animation: authSpin 0.8s linear infinite;
+    }
+
   </style>
 </head>
 
 <body>
 
+  <div id="authSyncOverlay" class="info-modal-backdrop hidden" style="z-index:500; background:rgba(7, 10, 26, 0.94);">
+    <div style="text-align:center; padding:24px;">
+      <div class="auth-sync-spinner"></div>
+      <div style="font-size:17px; color:#fde68a; font-weight:bold; margin-bottom:6px;">Syncing Sumo Party…</div>
+      <div style="font-family:Arial,sans-serif; font-size:12.5px; color:#94a3b8;">Loading your profile &amp; session data</div>
+    </div>
+  </div>
+
   <div class="game-wrapper">
     
 
-    <!-- ============ WELCOME / RULES SCREEN ============ -->
+    <!-- ============ WELCOME HERO SCREEN ============ -->
     <div class="screen welcome-screen" id="welcomeScreen">
-      <!-- LEFT SIDE PANEL (wide screen): How to Play & Controls -->
-      <div class="page-side-panel page-side-left">
-        <div class="panel-header-title">
-          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          How to Play
-        </div>
+      <div class="welcome-bg-rings" aria-hidden="true">
+        <div class="welcome-bg-ring ring-1"></div>
+        <div class="welcome-bg-ring ring-2"></div>
+      </div>
 
-        <div class="objective-box" style="margin-bottom:12px;">
-          <div class="box-label">MATCH OBJECTIVE</div>
-          <p>Push rival rikishi out of the raised clay ring (Dohyo). Last wrestler inside the sacred straw Tawara wins the round!</p>
+      <!-- Top Bar with Top-Left Profile, Join Room & Info (i) Button -->
+      <div class="welcome-topbar">
+        <div id="welcomeProfileBar" class="hidden" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="welcomeTopProfileBtn" class="welcome-join-pill" style="cursor:pointer; border-color:rgba(251,191,36,0.65); background:rgba(15,20,46,0.88); color:#fde68a; gap:8px; padding:5px 13px 5px 7px;">
+            <span id="welcomeTopAvatar" style="width:24px; height:24px; border-radius:50%; background:#ef4444; color:#fff; font-size:12px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; border:1.5px solid #fff; overflow:hidden; flex-shrink:0;">R</span>
+            <span id="welcomeTopName">Signed in</span>
+            <span style="font-size:10px; opacity:0.8;">&#9881; Profile</span>
+          </button>
+          <button type="button" id="welcomeLogoutBtn" class="welcome-join-pill" style="cursor:pointer; border-color:rgba(239,68,68,0.65); background:rgba(239,68,68,0.16); color:#fca5a5;">
+            Logout
+          </button>
         </div>
-
-        <div class="guide-subsection" style="margin-bottom:12px;">
-          <div class="guide-label">LOCAL KEYBOARD KEYS</div>
-          <div class="keyboard-grid" style="grid-template-columns: repeat(2, 1fr); gap:6px;">
-            <div class="key-card p1-card"><kbd>A</kbd> <span>P1 Red</span></div>
-            <div class="key-card p2-card"><kbd>C</kbd> <span>P2 Blue</span></div>
-            <div class="key-card p3-card"><kbd>H</kbd> <span>P3 Green</span></div>
-            <div class="key-card p4-card"><kbd>K</kbd> <span>P4 Purple</span></div>
-            <div class="key-card p5-card"><kbd>4</kbd> <span>P5 Pink</span></div>
-            <div class="key-card p6-card"><kbd>3</kbd> <span>P6 Gold</span></div>
-          </div>
-        </div>
-
-        <div class="guide-subsection">
-          <div class="guide-label">MOBILE CONTROLLERS</div>
-          <ul class="guide-list">
-            <li><strong>Join Room:</strong> Scan QR or open link on phone and enter code.</li>
-            <li><strong>Tap to Thrust:</strong> Tap the big screen button to thrust with momentum.</li>
-            <li><strong>Rapid Shoves:</strong> Rapidly tap in grapples to drive opponents back.</li>
-            <li><strong>Steer &amp; Pivot:</strong> Releasing or holding changes direction to recover.</li>
-          </ul>
+        <div class="welcome-top-actions" style="margin-left:auto;">
+          <a href="/controller" id="welcomeJoinLink" class="welcome-join-pill hidden">Join with Code</a>
+          <button type="button" id="welcomeInfoBtn" class="info-icon-btn" title="How to Play &amp; Rules" aria-label="How to Play and Rules">i</button>
         </div>
       </div>
 
-      <!-- CENTER STAGE: Brand Showcase & Launch Button -->
-      <div class="page-center-stage">
-        <div class="page-center-content">
-          <div class="brand-logo-emblem" style="margin-bottom:16px;">
+      <!-- Center Gamer Hero -->
+      <div class="welcome-hero">
+        <div class="royal-emblem-wrap">
+          <div class="royal-emblem-halo" aria-hidden="true"></div>
+          <div class="brand-logo-emblem">
             <img src="logo.png" alt="Sumo Party Logo">
           </div>
-          <h1 class="welcome-title" style="font-size:clamp(26px, 4vw, 42px); margin-bottom:4px;">Sumo Party</h1>
-          <p class="welcome-tagline" style="font-size:clamp(12px, 1.6vw, 15px); margin-bottom:14px;">Authentic Dohyo Ring Battles &bull; Physics-Based Party Action</p>
-          
-          <div class="welcome-meta-ribbon" style="margin-bottom:24px;">
-            <span class="meta-pill">2 to 6 Players</span>
-            <span class="meta-pill">Local Keyboard &amp; Phones</span>
-            <span class="meta-pill">Casual &amp; Tournaments</span>
-          </div>
+        </div>
 
-          <button class="big-btn start-welcome-btn" id="startWelcomeBtn" style="width:100%; max-width:320px; font-size:18px; padding:16px 32px;">
-            <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Game &rarr;
+        <h1 class="welcome-title">Sumo Party</h1>
+        <p class="welcome-tagline">Battle Friends Live on Phones &amp; PC &bull; Knock Rivals Out of the Dohyo!</p>
+
+        <div class="welcome-meta-ribbon" style="margin-bottom:22px;">
+          <span class="meta-pill">2 to 6 Players</span>
+          <span class="meta-pill">Synchronized Phone Arena</span>
+          <span class="meta-pill">Friends, Chat &amp; Emojis</span>
+        </div>
+
+        <button class="big-btn start-welcome-btn" id="startWelcomeBtn">
+          <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> <span id="startWelcomeLabel">Start Game (vs AI) &rarr;</span>
+        </button>
+
+        <div id="welcomeGuestAuthRow" style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px;">
+          <a href="/social" id="welcomeSocialLink" class="rules-nav-pill-btn" style="margin:0; font-size:12px; padding:8px 18px;">
+            Login / Social Dashboard &rarr;
+          </a>
+        </div>
+
+        <!-- Gamer-With-Friends Feature Showcase -->
+        <div class="welcome-feature-grid">
+          <div class="welcome-feature-card fc-cyan">
+            <div class="fc-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+            <div>
+              <div class="fc-title">Live Arena on Every Phone</div>
+              <div class="fc-desc">Every joined player watches the same live ring &amp; scores with their own PUSH button.</div>
+            </div>
+          </div>
+          <div class="welcome-feature-card fc-amber">
+            <div class="fc-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+              <div class="fc-title">Squad Up &amp; Invite Friends</div>
+              <div class="fc-desc">Add friends, see live online status, and send 1-click room invites straight from your dashboard.</div>
+            </div>
+          </div>
+          <div class="welcome-feature-card fc-emerald">
+            <div class="fc-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div>
+              <div class="fc-title">In-Match Chat &amp; Floating Emojis</div>
+              <div class="fc-desc">Send live chat &amp; emojis that float across the arena without blocking your controls.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PLAYER PROFILE MODAL (HOME PAGE) ============ -->
+    <div id="homeProfileModal" class="info-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="homeProfileModalTitle">
+      <div class="info-modal-card" style="max-width:460px;">
+        <div class="info-modal-head">
+          <div class="info-modal-title" id="homeProfileModalTitle">Player Profile</div>
+          <button type="button" id="closeHomeProfileBtn" class="info-modal-close" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="home-profile-top">
+          <div class="home-avatar-circle" id="homeModalAvatar">S</div>
+          <div style="text-align:left;">
+            <div id="homeModalUsername" style="font-size:19px; font-weight:bold; color:#fff;">—</div>
+            <div id="homeModalPlayerId" style="font-size:12px; color:#94a3b8; font-family:Arial,sans-serif;">ID: —</div>
+          </div>
+        </div>
+
+        <div class="home-profile-stats">
+          <div class="home-stat-cell"><strong id="homeStatPlayed">0</strong><span>Played</span></div>
+          <div class="home-stat-cell"><strong id="homeStatPct">0%</strong><span>Win Rate</span></div>
+          <div class="home-stat-cell"><strong id="homeStatWon" style="color:#4ade80;">0</strong><span>Wins</span></div>
+          <div class="home-stat-cell"><strong id="homeStatLost" style="color:#f87171;">0</strong><span>Losses</span></div>
+        </div>
+
+        <div style="text-align:left; font-family:Arial,sans-serif; margin-bottom:14px;">
+          <div style="font-size:11.5px; color:#cbd5e1; font-weight:bold; margin-bottom:6px;">Avatar Image or Color</div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input type="file" id="homeAvatarFileInput" accept="image/*" style="position:fixed; left:-9999px; opacity:0; width:1px; height:1px;">
+            <label for="homeAvatarFileInput" id="homeUploadAvatarLabel" class="rules-nav-pill-btn" style="margin:0; padding:7px 14px; font-size:12px; cursor:pointer; border-color:rgba(56,189,248,0.55); color:#bae6fd;">
+              Upload Image
+            </label>
+            <button type="button" id="homeRemoveAvatarBtn" class="rules-nav-pill-btn hidden" style="margin:0; padding:7px 12px; font-size:12px;">
+              Remove Image
+            </button>
+          </div>
+          <div id="homeAvatarMsg" style="font-size:12px; color:#f87171; min-height:14px; margin-top:4px;"></div>
+          <div class="home-avatar-swatches" id="homeAvatarPicker"></div>
+        </div>
+
+        <form id="editUsernameForm" style="display:flex; flex-direction:column; gap:8px; font-family:Arial,sans-serif; text-align:left; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
+          <label for="editUsernameInput" style="font-size:11.5px; color:#cbd5e1; font-weight:bold;">Edit Display Name (3–20 letters, numbers, _ or -)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="editUsernameInput" type="text" maxlength="20" minlength="3" required autocomplete="off"
+              style="flex:1; box-sizing:border-box; padding:9px 12px; border-radius:10px; border:1.5px solid rgba(251,191,36,0.45); background:#0b1026; color:#fff; font-size:14px;">
+            <button type="submit" id="saveEditUsernameBtn" class="big-btn" style="padding:9px 16px; font-size:12.5px;">Save</button>
+          </div>
+          <div id="editUsernameMsg" style="font-size:12px; color:#f87171; min-height:14px;"></div>
+        </form>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:12px; margin-top:8px; border-top:1px solid rgba(255,255,255,0.1); flex-wrap:wrap;">
+          <a href="/social" class="rules-nav-pill-btn" style="margin:0; padding:8px 14px; font-size:12px;">Open Dashboard &rarr;</a>
+          <button type="button" id="homeOpenDeleteAccountBtn" class="rules-nav-pill-btn" style="margin:0; padding:8px 14px; font-size:12px; border-color:rgba(239,68,68,0.65); background:rgba(239,68,68,0.16); color:#fca5a5;">
+            Delete Account
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- RIGHT SIDE PANEL (wide screen): Rules & Regulations -->
-      <div class="page-side-panel page-side-right">
-        <div class="panel-header-title">
-          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          Rules &amp; Regulations
+    <!-- ============ DELETE ACCOUNT CONFIRM MODAL (HAPPY/SAD SUMO) ============ -->
+    <div id="deleteAccountModal" class="info-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="info-modal-card" style="max-width:400px; text-align:center;">
+        <div class="sumo-mascot-stage mood-neutral" id="sumoMascotStage">
+          <svg class="sumo-mascot-svg" viewBox="0 0 160 150" aria-hidden="true">
+            <g class="sumo-sparkles" fill="#fbbf24">
+              <polygon points="24,26 27,34 35,36 27,39 24,47 21,39 13,36 21,34" />
+              <polygon points="136,24 138,30 144,32 138,34 136,40 134,34 128,32 134,30" />
+              <circle cx="38" cy="18" r="3" fill="#4ade80" />
+              <circle cx="122" cy="16" r="3" fill="#f472b6" />
+            </g>
+            <g class="sumo-arms-rest">
+              <ellipse cx="38" cy="96" rx="14" ry="11" fill="#e5a97c" stroke="#9b5f33" stroke-width="2.5" />
+              <ellipse cx="122" cy="96" rx="14" ry="11" fill="#e5a97c" stroke="#9b5f33" stroke-width="2.5" />
+            </g>
+            <g class="sumo-arm-cheer">
+              <ellipse cx="32" cy="64" rx="12" ry="15" transform="rotate(-25 32 64)" fill="#e5a97c" stroke="#9b5f33" stroke-width="2.5" />
+              <ellipse cx="128" cy="64" rx="12" ry="15" transform="rotate(25 128 64)" fill="#e5a97c" stroke="#9b5f33" stroke-width="2.5" />
+            </g>
+            <ellipse cx="80" cy="100" rx="44" ry="38" fill="#e5a97c" stroke="#9b5f33" stroke-width="2.5" />
+            <path d="M38 104 Q80 118 122 104 L118 126 Q80 138 42 126 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2" />
+            <rect x="66" y="108" width="28" height="22" rx="6" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" />
+            <ellipse cx="80" cy="24" rx="14" ry="10" fill="#18120e" />
+            <rect x="74" y="12" width="12" height="12" rx="4" fill="#18120e" />
+            <circle cx="48" cy="54" r="7" fill="#e5a97c" stroke="#9b5f33" stroke-width="2" />
+            <circle cx="112" cy="54" r="7" fill="#e5a97c" stroke="#9b5f33" stroke-width="2" />
+            <circle cx="80" cy="54" r="30" fill="#f1be95" stroke="#9b5f33" stroke-width="2.5" />
+            <path d="M52 46 Q80 28 108 46 Q102 24 80 24 Q58 24 52 46 Z" fill="#18120e" />
+            <g class="sumo-face-neutral">
+              <circle cx="69" cy="55" r="3.4" fill="#18120e" />
+              <circle cx="91" cy="55" r="3.4" fill="#18120e" />
+              <path d="M62 47 L74 49" stroke="#18120e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M86 49 L98 47" stroke="#18120e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M72 68 Q80 65 88 68" fill="none" stroke="#6b3b18" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <g class="sumo-face-sad">
+              <path d="M61 49 Q69 44 75 43" fill="none" stroke="#18120e" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M85 43 Q91 44 99 49" fill="none" stroke="#18120e" stroke-width="2.8" stroke-linecap="round" />
+              <ellipse cx="69" cy="56" rx="4" ry="4.5" fill="#18120e" />
+              <ellipse cx="91" cy="56" rx="4" ry="4.5" fill="#18120e" />
+              <circle cx="67.5" cy="54.2" r="1.4" fill="#ffffff" />
+              <circle cx="89.5" cy="54.2" r="1.4" fill="#ffffff" />
+              <path class="sumo-tear" d="M65 62 C63 66 63 70 65.5 70 C68 70 68 66 65 62 Z" fill="#38bdf8" />
+              <path class="sumo-tear" d="M95 62 C93 66 93 70 95.5 70 C98 70 98 66 95 62 Z" fill="#38bdf8" />
+              <path d="M69 72 Q80 62 91 72" fill="none" stroke="#6b3b18" stroke-width="3" stroke-linecap="round" />
+            </g>
+            <g class="sumo-face-happy">
+              <path d="M62 56 Q69 48 76 56" fill="none" stroke="#18120e" stroke-width="3" stroke-linecap="round" />
+              <path d="M84 56 Q91 48 98 56" fill="none" stroke="#18120e" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="60" cy="63" rx="5.5" ry="3.2" fill="#f472b6" opacity="0.65" />
+              <ellipse cx="100" cy="63" rx="5.5" ry="3.2" fill="#f472b6" opacity="0.65" />
+              <path d="M67 65 Q80 79 93 65 Z" fill="#991b1b" stroke="#6b3b18" stroke-width="2" />
+              <path d="M74 71 Q80 75 86 71" fill="#f472b6" />
+            </g>
+          </svg>
+          <div class="sumo-mascot-speech" id="sumoMascotSpeech">Wait... do you want to leave the Dohyo?</div>
         </div>
+        <h2 id="deleteModalTitle" style="font-size:18px; color:#fff; margin:0 0 6px;">Delete Your Account?</h2>
+        <p style="font-family:Arial,sans-serif; font-size:12.5px; color:#94a3b8; line-height:1.5; margin:0 0 16px;">
+          This will permanently remove your profile, stats, and friends list.
+        </p>
+        <div style="display:flex; gap:10px;">
+          <button type="button" id="cancelDeleteAccountBtn" class="big-btn" style="flex:1; padding:10px; font-size:13px; background:#10b981;">Cancel (Stay!)</button>
+          <button type="button" id="confirmDeleteAccountBtn" class="big-btn" style="flex:1; padding:10px; font-size:13px; background:#dc2626;">Delete Account</button>
+        </div>
+      </div>
+    </div>
 
-        <div class="rule-item">
-          <div class="rule-num">01</div>
-          <div class="rule-content">
-            <div class="rule-name">Ring-Out Rule (Yorikiri)</div>
-            <p>Stepping or being pushed beyond the circular straw Tawara boundary is an immediate elimination for that round.</p>
+    <!-- ============ INSTRUCTIONS & RULES MODAL (OPENED BY i BUTTON) ============ -->
+    <div id="infoModal" class="info-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+      <div class="info-modal-card">
+        <div class="info-modal-head">
+          <div class="info-modal-title" id="infoModalTitle">How to Play &amp; Rules</div>
+          <button type="button" id="closeInfoBtn" class="info-modal-close" aria-label="Close instructions">&times;</button>
+        </div>
+        <div class="info-modal-grid">
+          <div>
+            <div class="panel-header-title" style="color:#fbbf24; border-color:rgba(251,191,36,0.22);">How to Play</div>
+            <div class="objective-box" style="margin-bottom:12px;">
+              <div class="objective-icon-badge">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+              </div>
+              <div>
+                <div class="box-label">MATCH OBJECTIVE</div>
+                <p>Push rival rikishi out of the raised clay ring (Dohyo). Last wrestler inside the sacred straw Tawara wins the round!</p>
+              </div>
+            </div>
+
+            <div class="guide-subsection" style="margin-bottom:12px;">
+              <div class="guide-label" style="color:#93c5fd;">LOCAL KEYBOARD KEYS</div>
+              <div class="keyboard-grid" style="grid-template-columns: repeat(2, 1fr); gap:6px;">
+                <div class="key-card p1-card"><kbd>A</kbd> <span>P1 Red</span></div>
+                <div class="key-card p2-card"><kbd>C</kbd> <span>P2 Blue</span></div>
+                <div class="key-card p3-card"><kbd>H</kbd> <span>P3 Green</span></div>
+                <div class="key-card p4-card"><kbd>K</kbd> <span>P4 Purple</span></div>
+                <div class="key-card p5-card"><kbd>4</kbd> <span>P5 Pink</span></div>
+                <div class="key-card p6-card"><kbd>3</kbd> <span>P6 Gold</span></div>
+              </div>
+            </div>
+
+            <div class="guide-subsection">
+              <div class="guide-label" style="color:#93c5fd;">MOBILE CONTROLLERS</div>
+              <ul class="guide-list">
+                <li><strong>Join Room:</strong> Open link on phone and enter the 4-letter room code.</li>
+                <li><strong>Tap to Thrust:</strong> Tap your PUSH button below the live arena to thrust with momentum.</li>
+                <li><strong>Rapid Shoves:</strong> Rapidly tap in grapples to drive opponents back.</li>
+                <li><strong>Steer &amp; Pivot:</strong> Releasing lets your rikishi rotate to aim or recover.</li>
+              </ul>
+            </div>
           </div>
-        </div>
 
-        <div class="rule-item">
-          <div class="rule-num">02</div>
-          <div class="rule-content">
-            <div class="rule-name">Win Conditions</div>
-            <ul class="rule-sublist">
-              <li><strong>By Rounds:</strong> First to reach set points (3, 5, 7, or 10).</li>
-              <li><strong>Timed Bout:</strong> Highest score when clock runs out wins!</li>
-              <li><strong>Endless:</strong> Continuous party sparring.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="rule-item">
-          <div class="rule-num">03</div>
-          <div class="rule-content">
-            <div class="rule-name">Battle Formats</div>
-            <p><strong>Free-for-All:</strong> Solo clash (2, 4, 6 players).<br><strong>Team Sumo:</strong> 2v2 or 3v3 team battle.</p>
-          </div>
-        </div>
-
-        <div class="rule-item">
-          <div class="rule-num">04</div>
-          <div class="rule-content">
-            <div class="rule-name">Physics &amp; Sumo Spirit</div>
-            <p>Realistic collision mass and momentum. Master timing, defensive deflection, and edge recoveries!</p>
+          <div>
+            <div class="panel-header-title" style="color:#fbbf24; border-color:rgba(251,191,36,0.22);">Rules &amp; Regulations</div>
+            <div class="rule-item">
+              <div class="rule-num">01</div>
+              <div class="rule-content">
+                <div class="rule-name">Ring-Out Rule (Yorikiri)</div>
+                <p>Stepping or being pushed beyond the circular straw Tawara boundary is an immediate elimination for that round.</p>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-num">02</div>
+              <div class="rule-content">
+                <div class="rule-name">Win Conditions</div>
+                <ul class="rule-sublist">
+                  <li><strong>By Rounds:</strong> First to reach set points (3, 5, 7, or 10).</li>
+                  <li><strong>Timed Bout:</strong> Highest score when clock runs out wins!</li>
+                  <li><strong>Endless:</strong> Continuous party sparring.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-num">03</div>
+              <div class="rule-content">
+                <div class="rule-name">Battle Formats</div>
+                <p><strong>Free-for-All:</strong> Solo clash (2, 4, 6 players).<br><strong>Team Sumo:</strong> 2v2 or 3v3 team battle.</p>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-num">04</div>
+              <div class="rule-content">
+                <div class="rule-name">Physics &amp; Sumo Spirit</div>
+                <p>Realistic collision mass and momentum. Master timing, defensive deflection, and edge recoveries!</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1934,6 +2899,14 @@
           <div class="segmented" id="teamModeToggle">
             <button data-team="ffa" class="active">Free-for-all</button>
             <button data-team="teams" id="teamsBtnLabel">Teams</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="label">Opponent</div>
+          <div class="segmented" id="opponentModeToggle">
+            <button data-opp="human" class="active">Human (Local / Phones)</button>
+            <button data-opp="ai">vs AI Bots</button>
           </div>
         </div>
 
@@ -1972,7 +2945,7 @@
         <div class="page-center-content">
           <button class="rules-nav-pill-btn" id="rulesNavBtn">
             <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            Rules &amp; How to Play
+            Home
           </button>
           
           <div class="brand-logo-emblem setup-logo-emblem">
@@ -1987,10 +2960,16 @@
             <button class="big-btn start-instant-btn" id="instantStartBtn" style="width:100%; font-size:18px; padding:16px 28px;">
               <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Game
             </button>
-            <div class="btn-row" style="margin-top:10px;">
+            <button class="big-btn" id="setupInviteFriendsBtn" type="button" style="width:100%; margin-top:6px;">
+              <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Invite Friends
+            </button>
+            <div class="btn-row hidden" style="margin-top:10px;">
               <button class="big-btn" id="createRoomBtn" style="flex:1;"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> Create Room</button>
               <button class="big-btn secondary" id="joinRoomBtn" style="flex:1;"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Join Room</button>
             </div>
+            <a href="/social" id="setupSocialLink" class="big-btn secondary hidden" style="width:100%; margin-top:4px; text-decoration:none; font-size:13px; padding:10px;">
+              Account, Friends &amp; Stats (/social)
+            </a>
           </div>
         </div>
       </div>
@@ -2007,21 +2986,42 @@
 
     <!-- ============ LOBBY ============ -->
     <div class="screen hidden" id="lobbyScreen">
-      <!-- LEFT SIDE PANEL (wide screen): Join link and instructions -->
+      <!-- LEFT SIDE PANEL (wide screen): Invite Friends -->
       <div class="page-side-panel page-side-left">
-        <div class="panel-header-title">
-          <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-          Phone Connection
-        </div>
-        <div class="sub" style="text-align:left; color:#ccc; margin-bottom:14px; font-size:12px;">Tell players to open the link below and enter the room code.</div>
-
-        <div class="join-box" style="margin-bottom:12px; width:100%;">
-          <div class="join-box-label">Players open this on their phone:</div>
-          <div class="join-url" id="joinUrlText"></div>
-          <div class="copy-row">
-            <button class="copy-btn" id="copyLinkBtn">Copy Link</button>
-            <button class="copy-btn" id="copyCodeBtn">Copy Code</button>
+        <div class="hidden">
+          <div class="panel-header-title">
+            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            Phone Connection
           </div>
+          <div class="sub" style="text-align:left; color:#ccc; margin-bottom:14px; font-size:12px;">Tell players to open the link below and enter the room code.</div>
+
+          <div class="join-box" style="margin-bottom:12px; width:100%;">
+            <div class="join-box-label">Players open this on their phone:</div>
+            <div class="join-url" id="joinUrlText"></div>
+            <div class="copy-row">
+              <button class="copy-btn" id="copyLinkBtn">Copy Link</button>
+              <button class="copy-btn" id="copyCodeBtn">Copy Code</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="lobbyInviteBox" class="join-box hidden" style="width:100%; margin-top:4px;">
+          <div class="join-box-label" style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:#f59e0b; font-weight:bold;">Invite Online Friends</span>
+            <button type="button" id="refreshLobbyFriendsBtn" style="background:transparent; border:1px solid #444; color:#cbd5e1; border-radius:6px; padding:2px 7px; font-size:10px; cursor:pointer;">Refresh</button>
+          </div>
+          <div id="lobbyFriendsList" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
+        </div>
+
+        <div id="lobbyJoinRequestsBox" class="join-box hidden" style="width:100%; margin-top:10px; border-color:rgba(16,185,129,0.5);">
+          <div class="join-box-label" style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:#4ade80; font-weight:bold;">Join Requests</span>
+          </div>
+          <div id="lobbyJoinRequestsList" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
+        </div>
+
+        <div id="lobbySpectatorsBadge" class="join-box hidden" style="width:100%; margin-top:10px; padding:8px 10px; font-family:Arial,sans-serif; font-size:12px; color:#7dd3fc;">
+          Watching Live (Spectators): <strong id="lobbySpectatorsCount">0</strong>
         </div>
       </div>
 
@@ -2038,6 +3038,10 @@
           <div class="room-code-label" style="letter-spacing:3px; margin-bottom:24px;">ROOM CODE</div>
 
           <div style="width:100%; max-width:360px;">
+            <label style="display:flex; align-items:center; justify-content:center; gap:8px; background:#14141c; border:1px solid #2e2e3a; border-radius:10px; padding:9px 12px; margin-bottom:12px; font-family:Arial,sans-serif; font-size:12.5px; color:#e2e8f0; cursor:pointer;">
+              <input type="checkbox" id="hostPlaysP1Check" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
+              <span>I'm playing as <strong>Player 1 (P1)</strong> on this screen</span>
+            </label>
             <button class="big-btn start-instant-btn" id="startMatchBtn" style="width:100%; font-size:18px; padding:16px 28px;">
               <svg class="btn-icon-fill" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Game
             </button>
@@ -2046,13 +3050,20 @@
         </div>
       </div>
 
-      <!-- RIGHT SIDE PANEL (wide screen): Players Slots List -->
+      <!-- RIGHT SIDE PANEL (wide screen): Players Slots List & Pre-Game Chat -->
       <div class="page-side-panel page-side-right">
         <div class="panel-header-title">
           <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           Connected Players
         </div>
         <div class="lobby-slots" id="lobbySlots"></div>
+        <div style="margin-top:auto; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08); width:100%;">
+          <div class="panel-header-title" style="margin-bottom:8px;">
+            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Lobby Chat &amp; Emojis
+          </div>
+          <div id="lobbyChatMount"></div>
+        </div>
       </div>
     </div>
 
@@ -2063,6 +3074,7 @@
       <div class="side-panel side-panel-left" id="sidePanelLeft">
         <div class="panel-section">
           <div class="panel-title">Match</div>
+          <div class="panel-match-badge hidden" id="panelHostRoomBadge" style="margin-bottom:6px; background:rgba(16,185,129,0.16); border-color:rgba(16,185,129,0.45); color:#4ade80;">ROOM ----</div>
           <div class="panel-match-badge" id="panelMatchBadge">First to 5 Wins</div>
           <div class="panel-timer hidden" id="panelMatchTimer">01:00</div>
         </div>
@@ -2077,7 +3089,7 @@
             <span id="panelTeamRLabel" style="color:#3b82f6;">Team R: 0</span>
           </div>
         </div>
-        <div class="panel-section" style="margin-top:auto;">
+        <div class="panel-section" id="panelControlsSection" style="margin-top:auto;">
           <div class="panel-title">Controls</div>
           <div class="panel-controls-hint" id="panelControlsHint">
             <kbd>A</kbd> P1 &nbsp; <kbd>C</kbd> P2<br>
@@ -2091,7 +3103,10 @@
       <!-- TOP BAR (small screens only) -->
       <div class="game-top-bar">
         <div class="match-info-bar">
-          <span class="match-badge" id="matchGoalBadge">First to 5</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="match-badge hidden" id="hostRoomBadge">ROOM ----</span>
+            <span class="match-badge" id="matchGoalBadge">First to 5</span>
+          </div>
           <span class="match-timer hidden" id="matchTimer">01:00</span>
         </div>
         <div class="team-banner hidden" id="teamBanner">
@@ -2099,7 +3114,7 @@
           <span id="teamRLabel">Team Right: 0</span>
         </div>
         <div class="linear-scoreboard" id="scoreboard"></div>
-        <div class="controls-hint">Keys: P1=[A] · P2=[c] · P3=[h] · P4=[k] · P5=[4] · P6=[3] (or tap player buttons
+        <div class="controls-hint" id="topControlsHint">Keys: P1=[A] · P2=[c] · P3=[h] · P4=[k] · P5=[4] · P6=[3] (or tap player buttons
           below)</div>
       </div>
 
@@ -2131,16 +3146,30 @@
 
           <!-- Sumo Wrestlers -->
           <div id="p1" class="wrestler"></div>
+          <div id="lbl1" class="wrestler-nameplate hidden"></div>
           <div id="p2" class="wrestler"></div>
+          <div id="lbl2" class="wrestler-nameplate hidden"></div>
           <div id="p3" class="wrestler"></div>
+          <div id="lbl3" class="wrestler-nameplate hidden"></div>
           <div id="p4" class="wrestler"></div>
+          <div id="lbl4" class="wrestler-nameplate hidden"></div>
           <div id="p5" class="wrestler"></div>
+          <div id="lbl5" class="wrestler-nameplate hidden"></div>
           <div id="p6" class="wrestler"></div>
+          <div id="lbl6" class="wrestler-nameplate hidden"></div>
+        </div>
+        <div id="countdownOverlay" class="countdown-overlay hidden">
+          <div class="countdown-num" id="countdownNum">3</div>
+          <div class="countdown-sub" id="countdownSub">Get Ready!</div>
         </div>
       </div>
 
       <!-- BOTTOM BAR (small screens only) -->
       <div class="game-bottom-bar">
+        <div class="host-status-row hidden" id="hostStatusRow">
+          <span id="hostRoleSummary" style="font-weight:bold; color:#e2e8f0;">Host Arena</span>
+          <span id="mobileChatAnchor" style="display:inline-flex;"></span>
+        </div>
         <div class="constraint-gamepad" id="gamepad"></div>
         <div class="rematch-bar">
           <button id="resetScoresBtn"><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15.5-6.5L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15.5 6.5L3 16"/></svg> Reset Round</button>
@@ -2153,6 +3182,10 @@
         <div class="panel-section">
           <div class="panel-title">Player Controls</div>
           <div id="panelGamepad"></div>
+        </div>
+        <div class="panel-section hidden" id="panelChatSection">
+          <div class="panel-title">Room Chat &amp; Emojis</div>
+          <div id="panelChatMount"></div>
         </div>
         <div class="panel-section" style="margin-top:auto;">
           <div class="panel-title">Actions</div>
@@ -2186,6 +3219,10 @@
 
   </div>
 
+  <div id="hostToast" class="hidden" style="position:fixed; bottom:18px; right:18px; background:#181822; border:1.5px solid #f59e0b; color:#fff; padding:10px 14px; border-radius:10px; font-family:Arial,sans-serif; font-size:12.5px; z-index:400; max-width:300px; box-shadow:0 10px 25px rgba(0,0,0,0.65);"></div>
+
+  <script src="shared/auth-client.js"></script>
+  <script src="shared/chat-widget.js"></script>
   <script>
     const ringRadius = 180, RING_OUT_RADIUS = 180, centerX = 250, centerY = 210;
 
@@ -2278,10 +3315,23 @@
 
     let numPlayers = 2, teamMode = false;
     let chosenColors = DEFAULT_COLORS.slice();
+    let playerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+    let hostPlaysAsP1 = false;
+    let aiMode = false;
+    let setupAiSelected = false;
+    let useCountdown = false;
+    let countdownActive = false;
+    let countdownTimers = [];
     let players = [], loopRunning = false, roundLock = false;
     let connectedSlots = new Set();
+    let lobbyJoinRequests = [];
+    let spectatorCount = 0;
     let roomCode = null;
     let isOffline = false;
+    let pendingDust = [];
+    let lastStateBroadcast = 0;
+    let lastCalloutBroadcast = null;
+    let lastWinnerInfo = null;
 
     // ---------- WEBSOCKET RESILIENCE ----------
     function getWsUrl() {
@@ -2322,6 +3372,10 @@
           wsReady = true;
           isOffline = false;
           setConnPill(true, '');
+          const token = window.SumoAuth ? SumoAuth.getToken() : '';
+          if (token) {
+            ws.send(JSON.stringify({ type: 'authenticate', token }));
+          }
           if (wsPendingCreate) {
             wsPendingCreate = false;
             sendCreateRoom();
@@ -2341,17 +3395,140 @@
 
           if (msg.type === 'room_created') {
             roomCode = msg.code;
+            if (typeof msg.hostPlaysAsP1 === 'boolean') {
+              hostPlaysAsP1 = msg.hostPlaysAsP1;
+              const chk = document.getElementById('hostPlaysP1Check');
+              if (chk) chk.checked = hostPlaysAsP1;
+            }
+            if (Array.isArray(msg.playerNames)) {
+              msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
+            }
+            if (lobbyChatWidget) lobbyChatWidget.clearMessages();
+            if (panelChatWidget) panelChatWidget.clearMessages();
+            if (mobileChatWidget) mobileChatWidget.clearMessages();
             showLobby();
+            return;
+          }
+          if (msg.type === 'host_slot_updated') {
+            hostPlaysAsP1 = !!msg.hostPlaysAsP1;
+            const chk = document.getElementById('hostPlaysP1Check');
+            if (chk) chk.checked = hostPlaysAsP1;
+            if (Array.isArray(msg.playerNames)) {
+              msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
+            }
+            renderLobbySlots();
+            return;
+          }
+          if (msg.type === 'host_slot_error') {
+            const chk = document.getElementById('hostPlaysP1Check');
+            if (chk) chk.checked = hostPlaysAsP1;
+            showHostToast(msg.message || 'Could not reserve P1 slot.');
+            return;
+          }
+          if (msg.type === 'authenticated' && msg.user) {
+            if (window.SumoAuth && SumoAuth.getToken()) {
+              SumoAuth.setSession(SumoAuth.getToken(), msg.user);
+            }
+            updateHostAccountUI(msg.user);
+            return;
+          }
+          if (msg.type === 'profile_updated' && msg.profile) {
+            if (window.SumoAuth && SumoAuth.getToken()) {
+              SumoAuth.setSession(SumoAuth.getToken(), msg.profile);
+            }
+            updateHostAccountUI(msg.profile);
+            return;
+          }
+          if (msg.type === 'account_deleted') {
+            if (window.SumoAuth) SumoAuth.clearSession();
+            updateHostAccountUI(null);
+            return;
+          }
+          if (msg.type === 'chat_message_received') {
+            if (lobbyChatWidget) lobbyChatWidget.appendMessage(msg);
+            if (panelChatWidget) panelChatWidget.appendMessage(msg);
+            if (mobileChatWidget) mobileChatWidget.appendMessage(msg);
+            if (window.SumoChat && roomCode) SumoChat.spawnFloatingBubble(msg);
+            return;
+          }
+          if (msg.type === 'game_invite_sent') {
+            showHostToast(`Invitation sent! Room ${msg.invite.roomCode}`);
+            return;
+          }
+          if (msg.type === 'game_invite_accepted') {
+            showHostToast(`${msg.byUsername} accepted your game invite!`);
+            return;
+          }
+          if (msg.type === 'game_invite_declined') {
+            showHostToast(`${msg.byUsername} declined your game invite.`);
+            return;
+          }
+          if (msg.type === 'game_invite_error') {
+            showHostToast(msg.message || 'Could not send invite.');
+            return;
+          }
+          if (msg.type === 'game_invite_received') {
+            showHostInviteBanner(msg);
+            return;
+          }
+          if (msg.type === 'room_join_request_received' && msg.request) {
+            lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== msg.request.userId);
+            lobbyJoinRequests.unshift(msg.request);
+            renderLobbyJoinRequests();
+            showHostJoinRequestBanner(msg.request);
+            return;
+          }
+          if (msg.type === 'presence_update') {
+            if (!document.getElementById('lobbyScreen').classList.contains('hidden')) {
+              loadLobbyFriends();
+            }
             return;
           }
           if (msg.type === 'player_joined') {
             connectedSlots.add(msg.index);
+            if (msg.username) playerNames[msg.index] = msg.username;
+            lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== msg.userId);
+            renderLobbyJoinRequests();
             renderLobbySlots();
+            if (players.length > 0) {
+              updateNameplatesDOM();
+              renderScoreboardAndPad();
+              broadcastGameState(true);
+            }
             return;
           }
           if (msg.type === 'player_left') {
             connectedSlots.delete(msg.index);
+            playerNames[msg.index] = `P${msg.index + 1}`;
             renderLobbySlots();
+            if (players.length > 0) {
+              updateNameplatesDOM();
+              renderScoreboardAndPad();
+              broadcastGameState(true);
+            }
+            return;
+          }
+          if (msg.type === 'room_players_update') {
+            if (Array.isArray(msg.playerNames)) {
+              msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
+            }
+            if (Array.isArray(msg.connectedSlots)) {
+              connectedSlots = new Set(msg.connectedSlots);
+            }
+            if (typeof msg.spectatorCount === 'number') {
+              spectatorCount = msg.spectatorCount;
+              const sb = document.getElementById('lobbySpectatorsBadge');
+              const sc = document.getElementById('lobbySpectatorsCount');
+              if (sb && sc) {
+                sc.textContent = String(spectatorCount);
+                sb.classList.toggle('hidden', spectatorCount <= 0);
+              }
+            }
+            renderLobbySlots();
+            if (players.length > 0) {
+              updateNameplatesDOM();
+              renderScoreboardAndPad();
+            }
             return;
           }
           if (msg.type === 'lunge') {
@@ -2375,8 +3552,11 @@
     }
 
     function sendCreateRoom() {
+      const chk = document.getElementById('hostPlaysP1Check');
+      hostPlaysAsP1 = chk ? !!chk.checked : hostPlaysAsP1;
       wsSend({
         type: 'create_room',
+        hostPlaysAsP1,
         maxPlayers: numPlayers,
         teamMode,
         colors: chosenColors,
@@ -2442,6 +3622,12 @@
       renderPlayerRows();
     });
 
+    document.getElementById('opponentModeToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      setupAiSelected = btn.dataset.opp === 'ai';
+      document.querySelectorAll('#opponentModeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+    });
+
     // Match Rule Toggles (Rounds / Time / Endless)
     document.getElementById('matchRuleToggle').addEventListener('click', (e) => {
       const btn = e.target.closest('button'); if (!btn) return;
@@ -2467,6 +3653,8 @@
 
     // Create Room button click handler with instant responsiveness & fallback
     document.getElementById('createRoomBtn').addEventListener('click', () => {
+      aiMode = false;
+      useCountdown = false;
       const btn = document.getElementById('createRoomBtn');
       btn.textContent = 'Creating…';
       btn.disabled = true;
@@ -2483,7 +3671,7 @@
           }
         }, 1200);
       } else {
-        // WS not ready yet — try to connect or fallback to local room immediately
+        // WS not ready yet — try to connect or fallback to local room
         wsPendingCreate = true;
         setTimeout(() => {
           btn.textContent = 'Create Room →';
@@ -2492,29 +3680,94 @@
             roomCode = makeLocalCode();
             showLobby();
           }
-        }, 350);
+        }, 1500);
       }
     });
+
+    const setupInviteFriendsBtn = document.getElementById('setupInviteFriendsBtn');
+    if (setupInviteFriendsBtn) {
+      setupInviteFriendsBtn.addEventListener('click', () => {
+        setupInviteFriendsBtn.disabled = true;
+        setupInviteFriendsBtn.textContent = 'Opening Room Lobby…';
+        document.getElementById('createRoomBtn').click();
+        setTimeout(() => {
+          setupInviteFriendsBtn.disabled = false;
+          setupInviteFriendsBtn.innerHTML = '<svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Invite Friends';
+        }, 1600);
+      });
+    }
+
+    const hostUrlParams = new URLSearchParams(location.search);
 
     // Join Room button
     document.getElementById('joinRoomBtn').addEventListener('click', () => {
       window.location.href = 'controller.html';
     });
 
-    // Instant Start button (launches game instantly with selected players & colours)
-    
-    // Welcome screen navigation
+    // Welcome screen navigation:
+    // - Logged in: opens user dashboard (/social)
+    // - Guest (not logged in): launches direct 3-2-1 vs AI match
     document.getElementById('startWelcomeBtn').addEventListener('click', () => {
+      if (hostUser) {
+        location.href = '/social';
+        return;
+      }
+      roomCode = null;
+      hostPlaysAsP1 = false;
+      aiMode = true;
+      useCountdown = true;
+      numPlayers = 2;
+      teamMode = false;
+      chosenColors = DEFAULT_COLORS.slice();
+      playerNames = ['You', 'AI Bot', 'AI 3', 'AI 4', 'AI 5', 'AI 6'];
       document.getElementById('welcomeScreen').classList.add('hidden');
-      document.getElementById('setupScreen').classList.remove('hidden');
+      startGame();
     });
 
+    // Info (i) modal open / close
+    const infoModalEl = document.getElementById('infoModal');
+    const welcomeInfoBtn = document.getElementById('welcomeInfoBtn');
+    const closeInfoBtn = document.getElementById('closeInfoBtn');
+    if (welcomeInfoBtn && infoModalEl) {
+      welcomeInfoBtn.addEventListener('click', () => infoModalEl.classList.remove('hidden'));
+    }
+    if (closeInfoBtn && infoModalEl) {
+      closeInfoBtn.addEventListener('click', () => infoModalEl.classList.add('hidden'));
+    }
+    if (infoModalEl) {
+      infoModalEl.addEventListener('click', (e) => {
+        if (e.target === infoModalEl) infoModalEl.classList.add('hidden');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !infoModalEl.classList.contains('hidden')) {
+          infoModalEl.classList.add('hidden');
+        }
+      });
+    }
+
     document.getElementById('rulesNavBtn').addEventListener('click', () => {
+      if (roomCode) {
+        wsSend({ type: 'close_room' });
+        roomCode = null;
+        connectedSlots = new Set();
+        lobbyJoinRequests = [];
+        spectatorCount = 0;
+      }
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('welcomeScreen').classList.remove('hidden');
+      if (window.location.search) {
+        history.replaceState(null, '', '/');
+      }
     });
 
     document.getElementById('instantStartBtn').addEventListener('click', () => {
+      roomCode = null;
+      hostPlaysAsP1 = false;
+      aiMode = setupAiSelected;
+      useCountdown = setupAiSelected;
+      playerNames = aiMode
+        ? ['You', 'AI Bot 2', 'AI Bot 3', 'AI Bot 4', 'AI Bot 5', 'AI Bot 6']
+        : ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
       startGame();
     });
 
@@ -2531,7 +3784,24 @@
       currentJoinUrl = `${origin}/controller?code=${roomCode}`;
       document.getElementById('joinUrlText').textContent = currentJoinUrl;
       connectedSlots = new Set();
+      lobbyJoinRequests = [];
+      spectatorCount = 0;
+      renderLobbyJoinRequests();
       renderLobbySlots();
+      loadLobbyFriends();
+      // Send initial waiting state so joining controllers immediately see the Dohyo arena
+      if (roomCode && wsReady) {
+        const basePos = basePosFor(numPlayers);
+        wsSend({
+          type: 'game_state',
+          status: 'waiting',
+          players: basePos.map((bp, i) => ({ i, x: bp.x, y: bp.y, a: bp.angle, s: 0, push: false })),
+          timeRemaining: matchRule === 'time' ? matchDuration : null,
+          playerNames: playerNames.slice(0, numPlayers),
+          colors: chosenColors.slice(0, numPlayers),
+          matchConfig: { maxPlayers: numPlayers, teamMode, matchRule, targetWins, matchDuration }
+        });
+      }
     }
 
     function copyToClipboard(text, btn) {
@@ -2562,6 +3832,87 @@
     document.getElementById('copyLinkBtn').addEventListener('click', (e) => copyToClipboard(currentJoinUrl, e.target));
     document.getElementById('copyCodeBtn').addEventListener('click', (e) => copyToClipboard(roomCode, e.target));
 
+    function renderLobbyJoinRequests() {
+      const box = document.getElementById('lobbyJoinRequestsBox');
+      const list = document.getElementById('lobbyJoinRequestsList');
+      if (!box || !list) return;
+      list.innerHTML = '';
+      if (!lobbyJoinRequests.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      lobbyJoinRequests.forEach((req) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:#181822; padding:6px 8px; border-radius:8px; border:1px solid #2b2b36; font-family:Arial,sans-serif; font-size:12px;';
+        const nm = document.createElement('span');
+        nm.textContent = req.username || 'Player';
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex; gap:5px;';
+        const acc = document.createElement('button');
+        acc.type = 'button';
+        acc.textContent = 'Accept';
+        acc.style.cssText = 'padding:3px 8px; border-radius:6px; border:none; font-size:11px; font-weight:bold; cursor:pointer; background:#10b981; color:#fff;';
+        acc.addEventListener('click', () => {
+          wsSend({ type: 'respond_join_request', userId: req.userId, accept: true });
+          lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== req.userId);
+          renderLobbyJoinRequests();
+        });
+        const rej = document.createElement('button');
+        rej.type = 'button';
+        rej.textContent = 'Decline';
+        rej.style.cssText = 'padding:3px 8px; border-radius:6px; border:none; font-size:11px; font-weight:bold; cursor:pointer; background:#dc2626; color:#fff;';
+        rej.addEventListener('click', () => {
+          wsSend({ type: 'respond_join_request', userId: req.userId, accept: false });
+          lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== req.userId);
+          renderLobbyJoinRequests();
+        });
+        btns.appendChild(acc);
+        btns.appendChild(rej);
+        row.appendChild(nm);
+        row.appendChild(btns);
+        list.appendChild(row);
+      });
+    }
+
+    function showHostJoinRequestBanner(req) {
+      const el = document.getElementById('hostToast');
+      if (!el) return;
+      el.innerHTML = '';
+      const txt = document.createElement('div');
+      txt.textContent = `${req.username} requested to join your room!`;
+      txt.style.marginBottom = '8px';
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; gap:8px;';
+      const acc = document.createElement('button');
+      acc.type = 'button';
+      acc.textContent = 'Accept';
+      acc.style.cssText = 'background:#10b981; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;';
+      acc.addEventListener('click', () => {
+        wsSend({ type: 'respond_join_request', userId: req.userId, accept: true });
+        lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== req.userId);
+        renderLobbyJoinRequests();
+        el.classList.add('hidden');
+      });
+      const rej = document.createElement('button');
+      rej.type = 'button';
+      rej.textContent = 'Decline';
+      rej.style.cssText = 'background:#dc2626; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;';
+      rej.addEventListener('click', () => {
+        wsSend({ type: 'respond_join_request', userId: req.userId, accept: false });
+        lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== req.userId);
+        renderLobbyJoinRequests();
+        el.classList.add('hidden');
+      });
+      row.appendChild(acc);
+      row.appendChild(rej);
+      el.appendChild(txt);
+      el.appendChild(row);
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 15000);
+    }
+
     function renderLobbySlots() {
       const wrap = document.getElementById('lobbySlots');
       wrap.innerHTML = '';
@@ -2573,59 +3924,106 @@
         dot.style.background = chosenColors[i];
         row.appendChild(dot);
         const label = document.createElement('span');
-        label.textContent = `P${i + 1}`;
+        label.textContent = playerNames[i] || `P${i + 1}`;
         row.appendChild(label);
+        const right = document.createElement('span');
+        right.style.cssText = 'display:inline-flex; align-items:center; gap:6px; margin-left:auto;';
         const status = document.createElement('span');
-        const connected = connectedSlots.has(i);
+        const isHostReserved = i === 0 && hostPlaysAsP1 && !connectedSlots.has(0);
+        const connected = connectedSlots.has(i) || isHostReserved;
         status.className = 'lobby-status' + (connected ? ' connected' : '');
-        status.textContent = connected ? 'connected' : 'waiting…';
-        row.appendChild(status);
+        status.textContent = isHostReserved ? 'host (this screen)' : (connected ? 'connected' : 'waiting…');
+        right.appendChild(status);
+        if (connectedSlots.has(i) && roomCode) {
+          const kickBtn = document.createElement('button');
+          kickBtn.type = 'button';
+          kickBtn.className = 'kick-btn';
+          kickBtn.textContent = 'Kick';
+          kickBtn.title = `Kick ${playerNames[i] || ('P' + (i + 1))} from room`;
+          kickBtn.addEventListener('click', () => {
+            wsSend({ type: 'kick_player', index: i });
+          });
+          right.appendChild(kickBtn);
+        }
+        row.appendChild(right);
         wrap.appendChild(row);
+      }
+    }
+
+    const hostPlaysP1Check = document.getElementById('hostPlaysP1Check');
+    if (hostPlaysP1Check) {
+      hostPlaysP1Check.addEventListener('change', (e) => {
+        const want = !!e.target.checked;
+        if (roomCode && wsReady) {
+          wsSend({ type: 'set_host_slot', enabled: want });
+        } else {
+          hostPlaysAsP1 = want;
+          renderLobbySlots();
+        }
+      });
+    }
+
+    function returnFromGame() {
+      if (timerInterval) clearInterval(timerInterval);
+      clearCountdown();
+      players = [];
+      loopRunning = false;
+      if (mobileChatWidget) mobileChatWidget.setVisible(false);
+      if (roomCode) {
+        wsSend({ type: 'close_room' });
+        roomCode = null;
+        connectedSlots = new Set();
+        lobbyJoinRequests = [];
+        spectatorCount = 0;
+      }
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      if (hostUser) {
+        document.getElementById('setupScreen').classList.remove('hidden');
+      } else {
+        document.getElementById('welcomeScreen').classList.remove('hidden');
       }
     }
 
     document.getElementById('startMatchBtn').addEventListener('click', startGame);
     document.getElementById('backToSetupBtn').addEventListener('click', () => location.reload());
-    document.getElementById('setupBtn').addEventListener('click', () => {
-      if (timerInterval) clearInterval(timerInterval);
-      document.getElementById('gameScreen').classList.add('hidden');
-      document.getElementById('victoryModal').classList.add('hidden');
-      document.getElementById('setupScreen').classList.remove('hidden');
-    });
+    document.getElementById('setupBtn').addEventListener('click', returnFromGame);
     // Panel action buttons (wide screen)
     document.getElementById('panelResetBtn').addEventListener('click', () => {
       players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
       updateTeamBanner();
-      resetPositions();
-      if (matchRule === 'time') startMatchTimer();
       matchOver = false;
-      flashCallout('Scores reset!');
+      lastWinnerInfo = null;
+      resetPositions();
+      if (useCountdown) {
+        startCountdown(() => { if (matchRule === 'time') startMatchTimer(); });
+      } else {
+        if (matchRule === 'time') startMatchTimer();
+        flashCallout('Scores reset!');
+      }
+      broadcastGameState(true);
     });
-    document.getElementById('panelSetupBtn').addEventListener('click', () => {
-      if (timerInterval) clearInterval(timerInterval);
-      document.getElementById('gameScreen').classList.add('hidden');
-      document.getElementById('victoryModal').classList.add('hidden');
-      document.getElementById('setupScreen').classList.remove('hidden');
-    });
+    document.getElementById('panelSetupBtn').addEventListener('click', returnFromGame);
     document.getElementById('resetScoresBtn').addEventListener('click', () => {
       players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
       updateTeamBanner();
-      resetPositions();
-      if (matchRule === 'time') startMatchTimer();
       matchOver = false;
-      flashCallout('Scores reset!');
+      lastWinnerInfo = null;
+      resetPositions();
+      if (useCountdown) {
+        startCountdown(() => { if (matchRule === 'time') startMatchTimer(); });
+      } else {
+        if (matchRule === 'time') startMatchTimer();
+        flashCallout('Scores reset!');
+      }
+      broadcastGameState(true);
     });
 
     // Victory modal buttons
     document.getElementById('rematchBtn').addEventListener('click', () => {
       startGame();
     });
-    document.getElementById('victorySetupBtn').addEventListener('click', () => {
-      if (timerInterval) clearInterval(timerInterval);
-      document.getElementById('victoryModal').classList.add('hidden');
-      document.getElementById('gameScreen').classList.add('hidden');
-      document.getElementById('setupScreen').classList.remove('hidden');
-    });
+    document.getElementById('victorySetupBtn').addEventListener('click', returnFromGame);
 
     // ---------- GAME ----------
     function formatTime(sec) {
@@ -2670,9 +4068,35 @@
         players.push({
           id: 'p' + (i + 1), index: i, x: basePos[i].x, y: basePos[i].y, angle: basePos[i].angle,
           vx: 0, vy: 0, lastLunge: 0, isLunging: false, hasHit: false, score: 0, color: chosenColors[i], colorName: COLOR_NAMES[i],
+          isAI: !!(aiMode && i > 0), lastAiThink: 0, eliminated: false,
           team: numPlayers !== 2 && teamMode ? (i % 2 === 0 ? 'L' : 'R') : null
         });
       }
+    }
+
+    const HAND_PUSH_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v5"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>`;
+
+    function makePushPadButton(p, clsName, isSingleHost) {
+      const displayName = playerNames[p.index] || `P${p.index + 1}`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = clsName;
+      btn.dataset.playerIndex = String(p.index);
+      btn.style.background = p.color;
+      btn.title = 'Control wrestler via keyboard key or tap';
+      const label = isSingleHost ? `PUSH (${displayName})` : `PUSH ${displayName} (${KEY_LABELS[p.index]})`;
+      btn.innerHTML = `${HAND_PUSH_SVG}<span>${label}</span>`;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        if (navigator.vibrate) navigator.vibrate(25);
+        lungePlayer(p.index);
+      });
+      btn.addEventListener('pointerup', () => btn.classList.remove('pressed'));
+      btn.addEventListener('pointercancel', () => btn.classList.remove('pressed'));
+      btn.addEventListener('pointerleave', () => btn.classList.remove('pressed'));
+      btn.addEventListener('click', (e) => e.preventDefault());
+      return btn;
     }
 
     function renderScoreboardAndPad() {
@@ -2684,26 +4108,30 @@
       if (panelScoreboard) panelScoreboard.innerHTML = '';
       if (panelGamepad) panelGamepad.innerHTML = '';
 
+      const singleHostMode = !!((roomCode && hostPlaysAsP1) || aiMode);
+      gamepad.classList.toggle('single-push', singleHostMode);
+
       players.forEach(p => {
+        const displayName = playerNames[p.index] || `P${p.index + 1}`;
         // Small-screen scoreboard
         const scoreDiv = document.createElement('div');
         scoreDiv.className = 'player-score';
         scoreDiv.style.color = p.color;
-        scoreDiv.innerHTML = `<span>P${p.index + 1}</span><span class="score-val" id="s${p.index + 1}">0</span>`;
+        const nameSpan = document.createElement('span');
+        nameSpan.id = `sn${p.index + 1}`;
+        nameSpan.textContent = displayName;
+        const valSpan = document.createElement('span');
+        valSpan.className = 'score-val';
+        valSpan.id = `s${p.index + 1}`;
+        valSpan.textContent = '0';
+        scoreDiv.appendChild(nameSpan);
+        scoreDiv.appendChild(valSpan);
         scoreboard.appendChild(scoreDiv);
 
-        // Small-screen gamepad button
-        const btn = document.createElement('button');
-        btn.className = 'sumo-btn';
-        btn.style.background = p.color;
-        btn.textContent = `P${p.index + 1} (${KEY_LABELS[p.index]})`;
-        btn.title = 'Control wrestler via keyboard key or tap';
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          lungePlayer(p.index);
-        });
-        btn.addEventListener('click', (e) => e.preventDefault());
-        gamepad.appendChild(btn);
+        // Small-screen gamepad button (if Host Plays P1 in room, show only P1's big PUSH button)
+        if (!singleHostMode || p.index === 0) {
+          gamepad.appendChild(makePushPadButton(p, 'sumo-btn', singleHostMode));
+        }
 
         // Wide-screen panel scoreboard
         if (panelScoreboard) {
@@ -2715,38 +4143,45 @@
           item.appendChild(dot);
           const name = document.createElement('span');
           name.className = 'panel-score-name';
+          name.id = `psn${p.index + 1}`;
           name.style.color = p.color;
-          name.textContent = `P${p.index + 1}`;
+          name.textContent = displayName;
           item.appendChild(name);
           const val = document.createElement('span');
           val.className = 'panel-score-val';
           val.style.color = p.color;
           val.id = `ps${p.index + 1}`;
-          val.textContent = '0';
+          val.textContent = String(p.score || 0);
           item.appendChild(val);
+          if (roomCode && connectedSlots.has(p.index)) {
+            const kickBtn = document.createElement('button');
+            kickBtn.type = 'button';
+            kickBtn.className = 'kick-btn';
+            kickBtn.textContent = 'Kick';
+            kickBtn.title = `Kick ${displayName} from room`;
+            kickBtn.addEventListener('click', () => {
+              wsSend({ type: 'kick_player', index: p.index });
+            });
+            item.appendChild(kickBtn);
+          }
           panelScoreboard.appendChild(item);
         }
 
         // Wide-screen panel gamepad button
-        if (panelGamepad) {
-          const pbtn = document.createElement('button');
-          pbtn.className = 'panel-gamepad-btn';
-          pbtn.style.background = p.color;
-          pbtn.textContent = `P${p.index + 1} (${KEY_LABELS[p.index]})`;
-          pbtn.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            lungePlayer(p.index);
-          });
-          pbtn.addEventListener('click', (e) => e.preventDefault());
-          panelGamepad.appendChild(pbtn);
+        if (panelGamepad && (!singleHostMode || p.index === 0)) {
+          panelGamepad.appendChild(makePushPadButton(p, 'panel-gamepad-btn', singleHostMode));
         }
       });
       for (let i = 0; i < 6; i++) {
         const el = document.getElementById('p' + (i + 1));
         const active = i < numPlayers;
+        el.classList.remove('eliminated');
         el.classList.toggle('hidden', !active);
         if (active) { el.innerHTML = WRESTLER_SVG; el.style.setProperty('--belt-color', chosenColors[i]); }
+        const lbl = document.getElementById('lbl' + (i + 1));
+        if (lbl) lbl.classList.remove('eliminated');
       }
+      updateNameplatesDOM();
       document.getElementById('teamBanner').classList.toggle('hidden', !(numPlayers !== 2 && teamMode));
 
       // Panel team section
@@ -2757,9 +4192,68 @@
     }
 
 
+    function updateNameplatesDOM() {
+      for (let i = 0; i < 6; i++) {
+        const lbl = document.getElementById('lbl' + (i + 1));
+        const active = i < numPlayers;
+        if (lbl) {
+          lbl.classList.toggle('hidden', !active);
+          if (active) {
+            const nm = playerNames[i] || `P${i + 1}`;
+            lbl.textContent = nm;
+            lbl.style.borderColor = chosenColors[i] || '#f59e0b';
+            const sn = document.getElementById('sn' + (i + 1));
+            if (sn) sn.textContent = nm;
+            const psn = document.getElementById('psn' + (i + 1));
+            if (psn) psn.textContent = nm;
+          }
+        }
+      }
+    }
+
+    function broadcastGameState(force) {
+      if (!roomCode || !wsReady || players.length === 0) return;
+      const now = performance.now();
+      if (!force && now - lastStateBroadcast < 33) return;
+      lastStateBroadcast = now;
+
+      const teamL = numPlayers !== 2 && teamMode
+        ? players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0) : null;
+      const teamR = numPlayers !== 2 && teamMode
+        ? players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0) : null;
+
+      const payload = {
+        type: 'game_state',
+        status: matchOver ? 'finished' : 'playing',
+        players: players.map(p => ({
+          i: p.index,
+          x: Math.round(p.x * 10) / 10,
+          y: Math.round(p.y * 10) / 10,
+          a: Math.round(p.angle * 10) / 10,
+          s: p.score,
+          push: !!(p.pushUntil && now < p.pushUntil),
+          elim: !!p.eliminated
+        })),
+        timeRemaining: matchRule === 'time' ? timeRemaining : null,
+        teamL,
+        teamR,
+        winner: matchOver ? lastWinnerInfo : null,
+        callout: lastCalloutBroadcast,
+        dust: pendingDust.length ? pendingDust.splice(0, 6) : null
+      };
+      if (force) {
+        payload.playerNames = playerNames.slice(0, numPlayers);
+        payload.colors = chosenColors.slice(0, numPlayers);
+        payload.matchConfig = { maxPlayers: numPlayers, teamMode, matchRule, targetWins, matchDuration };
+      }
+      wsSend(payload);
+      lastCalloutBroadcast = null;
+    }
+
     function spawnDust(x, y) {
       const scaler = document.getElementById('arenaScaler');
       if (!scaler) return;
+      pendingDust.push({ x: Math.round(x), y: Math.round(y) });
       const dust = document.createElement('div');
       dust.className = 'sumo-dust';
       dust.style.left = `${x - 12}px`;
@@ -2768,9 +4262,59 @@
       setTimeout(() => dust.remove(), 320);
     }
 
+    function clearCountdown() {
+      countdownTimers.forEach(t => clearTimeout(t));
+      countdownTimers = [];
+      countdownActive = false;
+      const overlay = document.getElementById('countdownOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function startCountdown(onComplete) {
+      clearCountdown();
+      const overlay = document.getElementById('countdownOverlay');
+      const numEl = document.getElementById('countdownNum');
+      const subEl = document.getElementById('countdownSub');
+      if (!overlay || !numEl) {
+        if (typeof onComplete === 'function') onComplete();
+        return;
+      }
+      countdownActive = true;
+      const steps = [
+        { text: '3', sub: aiMode ? 'You vs AI Bot — Ready!' : 'Get Ready!', delay: 0 },
+        { text: '2', sub: 'Set Stance…', delay: 800 },
+        { text: '1', sub: 'Hold Steady…', delay: 1600 },
+        { text: 'FIGHT!', sub: 'Tap PUSH or Key [A]!', delay: 2400 }
+      ];
+      overlay.classList.remove('hidden');
+      steps.forEach((step, idx) => {
+        const t = setTimeout(() => {
+          numEl.textContent = step.text;
+          if (subEl) subEl.textContent = step.sub;
+          // Restart pop animation cleanly
+          numEl.style.animation = 'none';
+          void numEl.offsetWidth;
+          numEl.style.animation = 'countdownPop 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
+          if (idx === steps.length - 1) {
+            countdownActive = false;
+            roundStartTime = performance.now();
+            if (typeof onComplete === 'function') onComplete();
+            const hideT = setTimeout(() => overlay.classList.add('hidden'), 600);
+            countdownTimers.push(hideT);
+          }
+        }, step.delay);
+        countdownTimers.push(t);
+      });
+    }
+
+    let localStatsRecorded = false;
+
     function startGame() {
       matchOver = false;
+      localStatsRecorded = false;
+      lastWinnerInfo = null;
       if (timerInterval) clearInterval(timerInterval);
+      clearCountdown();
       document.getElementById('victoryModal').classList.add('hidden');
       buildPlayers();
       document.getElementById('setupScreen').classList.add('hidden');
@@ -2780,6 +4324,15 @@
       requestAnimationFrame(updateArenaScale);
       renderScoreboardAndPad();
       resetPositions();
+
+      if (roomCode && wsReady) {
+        wsSend({
+          type: 'match_started',
+          matchConfig: { maxPlayers: numPlayers, teamMode, matchRule, targetWins, matchDuration },
+          colors: chosenColors.slice(0, numPlayers),
+          playerNames: playerNames.slice(0, numPlayers)
+        });
+      }
 
       // Configure Match Info Bar (small screen)
       const badge = document.getElementById('matchGoalBadge');
@@ -2798,7 +4351,7 @@
         timerEl.classList.remove('hidden');
         if (panelBadge) panelBadge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> Timed Bout';
         if (panelTimerEl) panelTimerEl.classList.remove('hidden');
-        startMatchTimer();
+        if (!useCountdown) startMatchTimer();
       } else {
         badge.innerHTML = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg> Endless Match';
         timerEl.classList.add('hidden');
@@ -2807,6 +4360,14 @@
       }
 
       if (!loopRunning) { loopRunning = true; requestAnimationFrame(physicsLoop); }
+      syncChatVisibility();
+      broadcastGameState(true);
+
+      if (useCountdown) {
+        startCountdown(() => {
+          if (matchRule === 'time') startMatchTimer();
+        });
+      }
     }
 
     // Realistic Sumo Touch-to-Push & Heavy Rikishi Parameters
@@ -2820,13 +4381,25 @@
     const LUNGE_COOLDOWN_MS = 130; // Fast, rhythmic tapping during grapples
     let roundStartTime = 0;
 
+    function setPlayerEliminatedUI(playerIndex, isOut) {
+      const el = document.getElementById('p' + (playerIndex + 1));
+      if (el) el.classList.toggle('eliminated', isOut);
+      const lbl = document.getElementById('lbl' + (playerIndex + 1));
+      if (lbl) lbl.classList.toggle('eliminated', isOut);
+      document.querySelectorAll(`[data-player-index="${playerIndex}"]`).forEach(btn => {
+        btn.classList.toggle('is-out', isOut);
+        btn.disabled = isOut;
+      });
+    }
+
     function getTouchingOpponents(playerIndex) {
       const p1 = players[playerIndex];
-      if (!p1) return [];
+      if (!p1 || p1.eliminated) return [];
       const touching = [];
       for (let j = 0; j < players.length; j++) {
         if (j === playerIndex) continue;
         const p2 = players[j];
+        if (p2.eliminated) continue;
         const dx = p2.x - p1.x, dy = p2.y - p1.y;
         const dist = Math.hypot(dx, dy);
         if (dist < CONTACT_DIST + 4) {
@@ -2838,9 +4411,10 @@
     }
 
     function lungePlayer(index) {
-      if (matchOver) return;
+      if (matchOver || countdownActive) return;
       if (index >= players.length || index < 0) return;
       const p = players[index];
+      if (p.eliminated) return;
       const now = performance.now();
       if (now - p.lastLunge < LUNGE_COOLDOWN_MS) return;
       p.lastLunge = now;
@@ -2879,15 +4453,19 @@
         p.vy = (p.vy / speed) * MAX_SPEED;
       }
 
+      p.pushUntil = now + 160;
       const el = document.getElementById(p.id);
       if (el) {
         el.classList.add('pushing');
         clearTimeout(el._pushTimeout);
         el._pushTimeout = setTimeout(() => el.classList.remove('pushing'), 160);
       }
+      broadcastGameState(true);
     }
 
     document.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
       const idx = KEYS.indexOf(e.key.toLowerCase());
       if (idx !== -1) {
         e.preventDefault();
@@ -2900,22 +4478,75 @@
       roundStartTime = performance.now();
       players.forEach((p, i) => {
         p.x = basePos[i].x; p.y = basePos[i].y; p.angle = basePos[i].angle;
-        p.vx = 0; p.vy = 0; p.isLunging = false; p.hasHit = false;
+        p.vx = 0; p.vy = 0; p.isLunging = false; p.hasHit = false; p.pushUntil = 0;
+        p.eliminated = false;
+        setPlayerEliminatedUI(p.index, false);
         const el = document.getElementById(p.id);
         if (el) {
-          el.style.left = (p.x - 32) + 'px';
-          el.style.top = (p.y - 32) + 'px';
-          el.style.transform = `rotate(${p.angle}deg)`;
+          el.style.transform = `translate3d(${p.x - 32}px, ${p.y - 32}px, 0) rotate(${p.angle}deg)`;
+        }
+        const lbl = document.getElementById('lbl' + (p.index + 1));
+        if (lbl) {
+          lbl.style.transform = `translate3d(${p.x}px, ${p.y - 44}px, 0) translateX(-50%)`;
         }
       });
+      broadcastGameState(true);
     }
 
-    function physicsLoop() {
-      if (players.length === 0) { requestAnimationFrame(physicsLoop); return; }
-      const now = performance.now();
+    function updateAI(now) {
+      if (!aiMode || countdownActive || roundLock || matchOver) return;
+      if (now - roundStartTime < 800) return;
+
+      for (const p of players) {
+        if (!p.isAI || p.eliminated) continue;
+        const touching = getTouchingOpponents(p.index);
+        const oppTouch = touching.filter(t => !p.team || t.player.team !== p.team);
+        const interval = oppTouch.length > 0 ? 270 : 310;
+        if (now - p.lastAiThink < interval) continue;
+        p.lastAiThink = now;
+
+        // Find nearest enemy wrestler
+        let target = null;
+        let minDist = Infinity;
+        for (const other of players) {
+          if (other.index === p.index || other.eliminated) continue;
+          if (p.team && other.team === p.team) continue;
+          const d = Math.hypot(other.x - p.x, other.y - p.y);
+          if (d < minDist) { minDist = d; target = other; }
+        }
+        if (!target) continue;
+
+        const distFromCenter = Math.hypot(p.x - centerX, p.y - centerY);
+        const aiSpeed = Math.hypot(p.vx, p.vy);
+
+        let desiredRad;
+        // Only recover toward center if near the very edge, unengaged, and not currently being shoved outward
+        if (distFromCenter > RING_OUT_RADIUS * 0.88 && oppTouch.length === 0 && aiSpeed < 1.5) {
+          desiredRad = Math.atan2(centerY - p.y, centerX - p.x);
+        } else {
+          desiredRad = Math.atan2(target.y - p.y, target.x - p.x);
+        }
+
+        const desiredDeg = ((desiredRad * 180) / Math.PI + 360) % 360;
+        const angleDiff = Math.abs(((desiredDeg - p.angle + 540) % 360) - 180);
+        const tolerance = oppTouch.length > 0 ? 34 : 24;
+
+        if (angleDiff <= tolerance) {
+          lungePlayer(p.index);
+        }
+      }
+    }
+
+    const FIXED_STEP_MS = 1000 / 60;
+    let lastPhysicsTime = 0;
+    let physicsAccum = 0;
+
+    function stepPhysics(now) {
       const inOpeningStance = (now - roundStartTime < 800);
+      updateAI(now);
 
       players.forEach(p => {
+        if (p.eliminated) return;
         // Clamp velocity
         const speed = Math.hypot(p.vx, p.vy);
         if (speed > MAX_SPEED) {
@@ -2928,17 +4559,13 @@
         }
         p.x += p.vx; p.y += p.vy;
         p.vx *= FRICTION; p.vy *= FRICTION;
-        const el = document.getElementById(p.id);
-        if (el) {
-          el.style.left = (p.x - 32) + 'px';
-          el.style.top = (p.y - 32) + 'px';
-          el.style.transform = `rotate(${p.angle}deg)`;
-        }
       });
 
       // Solid body collision & physical separation
       for (let i = 0; i < players.length; i++) {
+        if (players[i].eliminated) continue;
         for (let j = i + 1; j < players.length; j++) {
+          if (players[j].eliminated) continue;
           const p1 = players[i], p2 = players[j];
           const dx = p2.x - p1.x, dy = p2.y - p1.y;
           const dist = Math.hypot(dx, dy) || 0.001;
@@ -2955,6 +4582,7 @@
 
       if (!roundLock && !matchOver) {
         for (const p of players) {
+          if (p.eliminated) continue;
           const dx = p.x - centerX, dy = p.y - centerY;
           if (Math.hypot(dx, dy) > RING_OUT_RADIUS) {
             roundLock = true;
@@ -2963,35 +4591,127 @@
           }
         }
       }
+    }
+
+    function physicsLoop(frameNow) {
+      if (players.length === 0) {
+        loopRunning = false;
+        lastPhysicsTime = 0;
+        physicsAccum = 0;
+        return;
+      }
+      const now = frameNow || performance.now();
+      if (countdownActive) {
+        lastPhysicsTime = now;
+        physicsAccum = 0;
+        requestAnimationFrame(physicsLoop);
+        return;
+      }
+
+      const dt = lastPhysicsTime ? Math.min(80, Math.max(0, now - lastPhysicsTime)) : FIXED_STEP_MS;
+      lastPhysicsTime = now;
+      physicsAccum += dt;
+
+      let steps = 0;
+      while (physicsAccum >= FIXED_STEP_MS && steps < 3) {
+        stepPhysics(now);
+        physicsAccum -= FIXED_STEP_MS;
+        steps++;
+      }
+
+      if (steps > 0) {
+        for (let i = 0; i < players.length; i++) {
+          const p = players[i];
+          if (p.eliminated) continue;
+          const el = document.getElementById(p.id);
+          if (el) {
+            el.style.transform = `translate3d(${p.x - 32}px, ${p.y - 32}px, 0) rotate(${p.angle}deg)`;
+          }
+          const lbl = document.getElementById('lbl' + (p.index + 1));
+          if (lbl) {
+            lbl.style.transform = `translate3d(${p.x}px, ${p.y - 44}px, 0) translateX(-50%)`;
+          }
+        }
+        if (!matchOver) broadcastGameState(false);
+      }
       requestAnimationFrame(physicsLoop);
     }
 
     function handleRingOut(outPlayer) {
-      setTimeout(() => {
-        if (matchOver) { roundLock = false; return; }
-        if (numPlayers !== 2 && teamMode) {
-          const opposingTeam = outPlayer.team === 'L' ? 'R' : 'L';
-          players.filter(p => p.team === opposingTeam).forEach(p => {
+      outPlayer.eliminated = true;
+      outPlayer.vx = 0;
+      outPlayer.vy = 0;
+      outPlayer.isLunging = false;
+      outPlayer.pushUntil = 0;
+      setPlayerEliminatedUI(outPlayer.index, true);
+
+      const outName = playerNames[outPlayer.index] || outPlayer.colorName;
+
+      // Check whether the round ends now or surviving players continue fighting
+      if (numPlayers !== 2 && teamMode) {
+        const aliveL = players.filter(p => !p.eliminated && p.team === 'L');
+        const aliveR = players.filter(p => !p.eliminated && p.team === 'R');
+        if (aliveL.length > 0 && aliveR.length > 0) {
+          lastCalloutBroadcast = `${outName} out! (${aliveL.length}v${aliveR.length} left)`;
+          flashCallout(lastCalloutBroadcast);
+          roundLock = false;
+          broadcastGameState(true);
+          return;
+        }
+        const winningTeam = aliveL.length > 0 ? 'L' : (aliveR.length > 0 ? 'R' : (outPlayer.team === 'L' ? 'R' : 'L'));
+        setTimeout(() => {
+          if (matchOver) { roundLock = false; return; }
+          players.filter(p => p.team === winningTeam).forEach(p => {
             p.score++;
             const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.innerText = p.score;
             const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.innerText = p.score;
           });
           updateTeamBanner();
-        } else {
-          players.filter(p => p.id !== outPlayer.id).forEach(p => {
-            p.score++;
-            const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.innerText = p.score;
-            const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.innerText = p.score;
-          });
-        }
+          wsSend({ type: 'score_update', scores: players.map(p => p.score) });
+          resetPositions();
+          roundLock = false;
+          const won = checkRoundsWinCondition();
+          if (!won) broadcastGameState(true);
+        }, 30);
+        lastCalloutBroadcast = `${winningTeam === 'L' ? 'Team Left' : 'Team Right'} wins the round!`;
+        flashCallout(lastCalloutBroadcast);
+        broadcastGameState(true);
+        return;
+      }
+
+      // Free-for-All (2, 4, or 6 players): must eliminate all opponents until 1 survivor remains
+      const alivePlayers = players.filter(p => !p.eliminated);
+      if (alivePlayers.length > 1) {
+        lastCalloutBroadcast = `${outName} out! (${alivePlayers.length} left)`;
+        flashCallout(lastCalloutBroadcast);
+        roundLock = false;
+        broadcastGameState(true);
+        return;
+      }
+
+      setTimeout(() => {
+        if (matchOver) { roundLock = false; return; }
+        const winners = alivePlayers.length === 1
+          ? alivePlayers
+          : players.filter(p => p.id !== outPlayer.id);
+        winners.forEach(p => {
+          p.score++;
+          const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.innerText = p.score;
+          const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.innerText = p.score;
+        });
         wsSend({ type: 'score_update', scores: players.map(p => p.score) });
         resetPositions();
         roundLock = false;
 
         // Check win condition for Rounds mode
-        checkRoundsWinCondition();
+        const won = checkRoundsWinCondition();
+        if (!won) broadcastGameState(true);
       }, 30);
-      flashCallout(`${outPlayer.colorName} pushed out of the ring!`);
+      lastCalloutBroadcast = alivePlayers.length === 1
+        ? `${playerNames[alivePlayers[0].index] || alivePlayers[0].colorName} wins the round!`
+        : `${outName} pushed out of the ring!`;
+      flashCallout(lastCalloutBroadcast);
+      broadcastGameState(true);
     }
 
     function checkRoundsWinCondition() {
@@ -3011,7 +4731,8 @@
       } else {
         for (const p of players) {
           if (p.score >= targetWins) {
-            declareVictory(`Player ${p.index + 1} (${p.colorName})`, `First to reach ${targetWins} round wins!`);
+            const wName = playerNames[p.index] || `Player ${p.index + 1}`;
+            declareVictory(`${wName} (${p.colorName})`, `First to reach ${targetWins} round wins!`);
             return true;
           }
         }
@@ -3044,11 +4765,12 @@
         });
         if (topPlayers.length === 1 && maxScore > 0) {
           const winner = topPlayers[0];
-          declareVictory(`Player ${winner.index + 1} (${winner.colorName})`, `Time expired! Won with ${maxScore} points`);
+          const wName = playerNames[winner.index] || `Player ${winner.index + 1}`;
+          declareVictory(`${wName} (${winner.colorName})`, `Time expired! Won with ${maxScore} points`);
         } else if (maxScore <= 0) {
           declareVictory('No Winners!', 'Time ran out without any ring outs!');
         } else {
-          const names = topPlayers.map(p => `P${p.index + 1}`).join(' & ');
+          const names = topPlayers.map(p => playerNames[p.index] || `P${p.index + 1}`).join(' & ');
           declareVictory(`Tie: ${names}!`, `Time expired! Tied with ${maxScore} points each`);
         }
       }
@@ -3058,8 +4780,10 @@
       matchOver = true;
       if (timerInterval) clearInterval(timerInterval);
       const modal = document.getElementById('victoryModal');
-      document.getElementById('victoryTitle').textContent = title.includes('!') || title.includes('Tie') ? title : title + ' Wins!';
+      const finalTitle = title.includes('!') || title.includes('Tie') ? title : title + ' Wins!';
+      document.getElementById('victoryTitle').textContent = finalTitle;
       document.getElementById('victorySubtitle').textContent = subtitle;
+      lastWinnerInfo = { title: finalTitle, subtitle };
 
       const scoresList = document.getElementById('victoryScoresList');
       scoresList.innerHTML = '';
@@ -3079,13 +4803,44 @@
         players.forEach(p => {
           const div = document.createElement('div');
           div.className = 'victory-score-pill' + (p.score === maxScore && maxScore > 0 ? ' winner' : '');
-          div.innerHTML = `<span style="color:${p.color};font-size:12px;">P${p.index + 1}</span><strong style="font-size:20px;">${p.score}</strong>`;
+          div.innerHTML = `<span style="color:${p.color};font-size:12px;">${playerNames[p.index] || ('P' + (p.index + 1))}</span><strong style="font-size:20px;">${p.score}</strong>`;
           scoresList.appendChild(div);
         });
       }
 
       modal.classList.remove('hidden');
       flashCallout('Match Finished!');
+      broadcastGameState(true);
+
+      // Record vs-AI match stats when logged in locally (without a multiplayer room)
+      if (!roomCode && aiMode && !localStatsRecorded && window.SumoAuth && SumoAuth.getToken() && hostUser) {
+        localStatsRecorded = true;
+        let won = false;
+        let tie = false;
+        if (numPlayers !== 2 && teamMode) {
+          const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
+          const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+          tie = teamL === teamR;
+          if (!tie) {
+            const myTeam = players[0] ? players[0].team : 'L';
+            won = myTeam === 'L' ? teamL > teamR : teamR > teamL;
+          }
+        } else {
+          const maxScore = Math.max(...players.map(p => p.score));
+          const tops = players.filter(p => p.score === maxScore);
+          tie = maxScore <= 0 || tops.length > 1;
+          won = !tie && tops[0].index === 0;
+        }
+        SumoAuth.apiFetch('/api/profile/record-local-match', {
+          method: 'POST',
+          body: JSON.stringify({ won, tie, mode: 'ai' })
+        }).then((res) => {
+          if (res && res.profile) {
+            SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+            updateHostAccountUI(res.profile);
+          }
+        }).catch(() => {});
+      }
     }
 
     function updateTeamBanner() {
@@ -3146,6 +4901,484 @@
       clearTimeout(el._timeout);
       el._timeout = setTimeout(() => { el.style.opacity = '0'; }, 1100);
     }
+
+    // ---------- SOCIAL, INVITES & ROOM CHAT INTEGRATION ----------
+    let hostUser = null;
+    let lobbyChatWidget = null;
+    let panelChatWidget = null;
+    let mobileChatWidget = null;
+
+    function sendHostChat(text) {
+      if (!wsReady || !roomCode) return false;
+      wsSend({ type: 'chat_message', text });
+      return true;
+    }
+
+    if (window.SumoChat) {
+      lobbyChatWidget = SumoChat.createChatWidget({
+        mode: 'embedded',
+        embedEl: document.getElementById('lobbyChatMount'),
+        onSend: sendHostChat,
+        enableFloating: false
+      });
+      panelChatWidget = SumoChat.createChatWidget({
+        mode: 'embedded',
+        embedEl: document.getElementById('panelChatMount'),
+        onSend: sendHostChat,
+        enableFloating: false
+      });
+      mobileChatWidget = SumoChat.createChatWidget({
+        mode: 'drawer',
+        anchorEl: document.getElementById('mobileChatAnchor'),
+        onSend: sendHostChat,
+        enableFloating: false
+      });
+      mobileChatWidget.setVisible(false);
+    }
+
+    function syncChatVisibility() {
+      const activeRoom = !!(roomCode && wsReady);
+      const panelChatSec = document.getElementById('panelChatSection');
+      if (panelChatSec) panelChatSec.classList.toggle('hidden', !activeRoom);
+      if (mobileChatWidget) mobileChatWidget.setVisible(activeRoom);
+
+      const hostStatusRow = document.getElementById('hostStatusRow');
+      if (hostStatusRow) hostStatusRow.classList.toggle('hidden', !activeRoom);
+
+      const roomBadge = document.getElementById('hostRoomBadge');
+      if (roomBadge) {
+        roomBadge.classList.toggle('hidden', !activeRoom);
+        if (activeRoom) roomBadge.textContent = `ROOM ${roomCode}`;
+      }
+      const panelRoomBadge = document.getElementById('panelHostRoomBadge');
+      if (panelRoomBadge) {
+        panelRoomBadge.classList.toggle('hidden', !activeRoom);
+        if (activeRoom) panelRoomBadge.textContent = `ROOM ${roomCode}`;
+      }
+      const summary = document.getElementById('hostRoleSummary');
+      if (summary) {
+        if (activeRoom && hostPlaysAsP1) {
+          const nm = playerNames[0] || 'P1';
+          const c = chosenColors[0] || '#ef4444';
+          summary.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};border:1.5px solid #fff;margin-right:6px;vertical-align:middle;"></span>${nm} <span style="color:#4ade80;font-weight:normal;">• Host Player (Key A)</span>`;
+        } else if (activeRoom) {
+          summary.innerHTML = `Host Screen <span style="color:#f59e0b;font-weight:normal;">• Room ${roomCode}</span>`;
+        }
+      }
+
+      const panelControlsSec = document.getElementById('panelControlsSection');
+      const topControlsHint = document.getElementById('topControlsHint');
+      if (panelControlsSec) panelControlsSec.classList.toggle('hidden', !!aiMode);
+      if (topControlsHint) topControlsHint.classList.toggle('hidden', !!aiMode);
+
+      const backLabel = hostUser ? 'Setup / New Room' : 'Back to Home';
+      const vBackLabel = hostUser ? 'Back to Setup' : 'Back to Home';
+      const sBtn = document.getElementById('setupBtn');
+      const psBtn = document.getElementById('panelSetupBtn');
+      const vsBtn = document.getElementById('victorySetupBtn');
+      if (sBtn && sBtn.lastChild) sBtn.lastChild.textContent = ' ' + backLabel;
+      if (psBtn && psBtn.lastChild) psBtn.lastChild.textContent = ' ' + backLabel;
+      if (vsBtn && vsBtn.lastChild) vsBtn.lastChild.textContent = ' ' + vBackLabel;
+    }
+
+    function showHostToast(msg) {
+      const el = document.getElementById('hostToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function showHostInviteBanner(inv) {
+      const el = document.getElementById('hostToast');
+      if (!el) return;
+      el.innerHTML = '';
+      const txt = document.createElement('div');
+      txt.textContent = `${inv.fromUsername} invited you to Room ${inv.roomCode}!`;
+      txt.style.marginBottom = '8px';
+      const link = document.createElement('a');
+      link.href = `/controller?code=${encodeURIComponent(inv.roomCode)}`;
+      link.textContent = 'Accept & Join →';
+      link.style.cssText = 'display:inline-block; background:#10b981; color:#fff; padding:5px 10px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:12px;';
+      el.appendChild(txt);
+      el.appendChild(link);
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 12000);
+    }
+
+    function updateHostAccountUI(user) {
+      const prevHostUsername = hostUser ? hostUser.username : null;
+      hostUser = user;
+      const wProfileBar = document.getElementById('welcomeProfileBar');
+      const wTopAvatar = document.getElementById('welcomeTopAvatar');
+      const wTopName = document.getElementById('welcomeTopName');
+      const wGuestRow = document.getElementById('welcomeGuestAuthRow');
+      const wStartLbl = document.getElementById('startWelcomeLabel');
+      const sLink = document.getElementById('setupSocialLink');
+      const wJoin = document.getElementById('welcomeJoinLink');
+
+      if (user) {
+        if (wProfileBar) wProfileBar.classList.remove('hidden');
+        if (wTopAvatar) {
+          if (window.SumoAuth && SumoAuth.renderAvatarEl) {
+            SumoAuth.renderAvatarEl(wTopAvatar, user);
+          } else {
+            wTopAvatar.style.background = window.SumoAuth ? SumoAuth.avatarColor(user.avatar) : '#ef4444';
+            wTopAvatar.textContent = (user.username || 'S')[0].toUpperCase();
+          }
+        }
+        if (wTopName) wTopName.textContent = user.username;
+        if (wGuestRow) wGuestRow.classList.add('hidden');
+        if (wStartLbl) wStartLbl.innerHTML = 'Start Game &rarr;';
+        if (sLink) sLink.textContent = `Signed in: ${user.username} · Friends & Stats (/social)`;
+        if (wJoin) wJoin.classList.remove('hidden');
+        if (roomCode && hostPlaysAsP1 && !connectedSlots.has(0) && (playerNames[0] === 'P1' || (prevHostUsername && playerNames[0] === prevHostUsername))) {
+          playerNames[0] = user.username;
+          renderLobbySlots();
+        }
+      } else {
+        if (wProfileBar) wProfileBar.classList.add('hidden');
+        if (wGuestRow) wGuestRow.classList.remove('hidden');
+        if (wStartLbl) wStartLbl.innerHTML = 'Start Game (vs AI) &rarr;';
+        if (sLink) sLink.textContent = 'Account, Friends & Stats (/social)';
+        if (wJoin) wJoin.classList.add('hidden');
+        // Ensure setupScreen is never visible when signed out
+        const setupEl = document.getElementById('setupScreen');
+        if (setupEl && !setupEl.classList.contains('hidden')) {
+          setupEl.classList.add('hidden');
+          document.getElementById('welcomeScreen').classList.remove('hidden');
+        }
+      }
+    }
+
+    const welcomeLogoutBtn = document.getElementById('welcomeLogoutBtn');
+    if (welcomeLogoutBtn) {
+      welcomeLogoutBtn.addEventListener('click', async () => {
+        if (window.SumoAuth) await SumoAuth.logout();
+        updateHostAccountUI(null);
+        showHostToast('Signed out.');
+      });
+    }
+
+    // Home Page Profile Modal (Avatar Upload/Color, Edit Display Name, Delete Account)
+    const welcomeTopProfileBtn = document.getElementById('welcomeTopProfileBtn');
+    const homeProfileModal = document.getElementById('homeProfileModal');
+    const closeHomeProfileBtn = document.getElementById('closeHomeProfileBtn');
+    const editUsernameForm = document.getElementById('editUsernameForm');
+    const editUsernameInput = document.getElementById('editUsernameInput');
+    const editUsernameMsg = document.getElementById('editUsernameMsg');
+    const saveEditUsernameBtn = document.getElementById('saveEditUsernameBtn');
+    const homeAvatarFileInput = document.getElementById('homeAvatarFileInput');
+    const homeUploadAvatarLabel = document.getElementById('homeUploadAvatarLabel');
+    const homeRemoveAvatarBtn = document.getElementById('homeRemoveAvatarBtn');
+    const homeOpenDeleteAccountBtn = document.getElementById('homeOpenDeleteAccountBtn');
+
+    function renderHomeProfileModal(user) {
+      if (!user) return;
+      const modalAv = document.getElementById('homeModalAvatar');
+      if (modalAv && window.SumoAuth && SumoAuth.renderAvatarEl) {
+        SumoAuth.renderAvatarEl(modalAv, user);
+      }
+      document.getElementById('homeModalUsername').textContent = user.username || '—';
+      document.getElementById('homeModalPlayerId').textContent = `ID: ${user.playerId || '—'}`;
+      document.getElementById('homeStatPlayed').textContent = user.gamesPlayed || 0;
+      document.getElementById('homeStatPct').textContent = `${user.winPercentage || 0}%`;
+      document.getElementById('homeStatWon').textContent = user.gamesWon || 0;
+      document.getElementById('homeStatLost').textContent = user.gamesLost || 0;
+      if (homeRemoveAvatarBtn) homeRemoveAvatarBtn.classList.toggle('hidden', !user.avatarImage);
+      if (editUsernameInput) editUsernameInput.value = user.username || '';
+
+      const picker = document.getElementById('homeAvatarPicker');
+      if (picker && window.SumoAuth) {
+        picker.innerHTML = '';
+        Object.entries(SumoAuth.AVATAR_STYLES).forEach(([id, info]) => {
+          const sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = 'home-avatar-swatch' + (!user.avatarImage && user.avatar === id ? ' active' : '');
+          sw.style.background = info.bg;
+          sw.title = info.label;
+          sw.addEventListener('click', async () => {
+            try {
+              const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+                method: 'PATCH',
+                body: JSON.stringify({ avatar: id, avatarImage: '' })
+              });
+              SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+              updateHostAccountUI(res.profile);
+              renderHomeProfileModal(res.profile);
+              showHostToast('Avatar color updated!');
+            } catch (err) {
+              showHostToast(err.message || 'Could not update avatar.');
+            }
+          });
+          picker.appendChild(sw);
+        });
+      }
+    }
+
+    function closeHomeProfileModal() {
+      if (homeProfileModal) homeProfileModal.classList.add('hidden');
+    }
+
+    if (welcomeTopProfileBtn && homeProfileModal) {
+      welcomeTopProfileBtn.addEventListener('click', async () => {
+        if (!hostUser) return;
+        editUsernameMsg.textContent = '';
+        renderHomeProfileModal(hostUser);
+        homeProfileModal.classList.remove('hidden');
+        if (window.SumoAuth && SumoAuth.getToken()) {
+          const fresh = await SumoAuth.fetchCurrentUser();
+          if (fresh) {
+            updateHostAccountUI(fresh);
+            renderHomeProfileModal(fresh);
+          }
+        }
+      });
+      if (closeHomeProfileBtn) closeHomeProfileBtn.addEventListener('click', closeHomeProfileModal);
+      homeProfileModal.addEventListener('click', (e) => {
+        if (e.target === homeProfileModal) closeHomeProfileModal();
+      });
+    }
+
+    if (homeAvatarFileInput) {
+      homeAvatarFileInput.addEventListener('change', async () => {
+        const msgEl = document.getElementById('homeAvatarMsg');
+        if (msgEl) msgEl.textContent = '';
+        const file = homeAvatarFileInput.files && homeAvatarFileInput.files[0];
+        homeAvatarFileInput.value = '';
+        if (!file || !window.SumoAuth) return;
+        try {
+          if (homeUploadAvatarLabel) homeUploadAvatarLabel.textContent = 'Uploading…';
+          const avatarImage = await SumoAuth.compressAvatarFile(file, 144);
+          const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+            method: 'PATCH',
+            body: JSON.stringify({ avatarImage })
+          });
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          updateHostAccountUI(res.profile);
+          renderHomeProfileModal(res.profile);
+          if (msgEl) { msgEl.style.color = '#4ade80'; msgEl.textContent = 'Profile image saved!'; }
+          showHostToast('Profile image saved!');
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = '#f87171'; msgEl.textContent = err.message || 'Could not upload avatar image.'; }
+          showHostToast(err.message || 'Could not upload avatar image.');
+        } finally {
+          if (homeUploadAvatarLabel) homeUploadAvatarLabel.textContent = 'Upload Image';
+        }
+      });
+    }
+
+    if (homeRemoveAvatarBtn) {
+      homeRemoveAvatarBtn.addEventListener('click', async () => {
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+            method: 'PATCH',
+            body: JSON.stringify({ avatarImage: '' })
+          });
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          updateHostAccountUI(res.profile);
+          renderHomeProfileModal(res.profile);
+          showHostToast('Custom avatar image removed.');
+        } catch (err) {
+          showHostToast(err.message || 'Could not remove image.');
+        }
+      });
+    }
+
+    if (editUsernameForm) {
+      editUsernameForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        editUsernameMsg.textContent = '';
+        const nextName = editUsernameInput.value.trim();
+        if (!/^[a-zA-Z0-9_-]{3,20}$/.test(nextName)) {
+          editUsernameMsg.textContent = 'Use 3-20 characters: letters, numbers, _ or -.';
+          return;
+        }
+        saveEditUsernameBtn.disabled = true;
+        saveEditUsernameBtn.textContent = 'Saving…';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/username', {
+            method: 'PATCH',
+            body: JSON.stringify({ username: nextName })
+          });
+          SumoAuth.setSession(res.token, res.profile);
+          if (wsReady && res.token) {
+            wsSend({ type: 'authenticate', token: res.token });
+          }
+          updateHostAccountUI(res.profile);
+          renderHomeProfileModal(res.profile);
+          showHostToast(`Display name updated to ${res.profile.username}!`);
+        } catch (err) {
+          editUsernameMsg.textContent = err.message || 'Could not update display name.';
+        } finally {
+          saveEditUsernameBtn.disabled = false;
+          saveEditUsernameBtn.textContent = 'Save';
+        }
+      });
+    }
+
+    // Delete Account Modal with Reactive Happy/Sad Sumo Mascot (on Home Page Profile)
+    const deleteAccountModal = document.getElementById('deleteAccountModal');
+    const sumoMascotStage = document.getElementById('sumoMascotStage');
+    const sumoMascotSpeech = document.getElementById('sumoMascotSpeech');
+    const cancelDeleteAccountBtn = document.getElementById('cancelDeleteAccountBtn');
+    const confirmDeleteAccountBtn = document.getElementById('confirmDeleteAccountBtn');
+
+    function setSumoMascotMood(mood) {
+      if (!sumoMascotStage || !sumoMascotSpeech) return;
+      sumoMascotStage.classList.remove('mood-neutral', 'mood-sad', 'mood-happy');
+      sumoMascotStage.classList.add('mood-' + mood);
+      if (mood === 'sad') {
+        sumoMascotSpeech.textContent = "Please don't delete me! I'll miss the Dohyo...";
+      } else if (mood === 'happy') {
+        sumoMascotSpeech.textContent = "Yay!! Let's stay and wrestle together!";
+      } else {
+        sumoMascotSpeech.textContent = 'Wait... do you want to leave the Dohyo?';
+      }
+    }
+
+    if (homeOpenDeleteAccountBtn && deleteAccountModal) {
+      homeOpenDeleteAccountBtn.addEventListener('click', () => {
+        closeHomeProfileModal();
+        setSumoMascotMood('neutral');
+        confirmDeleteAccountBtn.disabled = false;
+        confirmDeleteAccountBtn.textContent = 'Delete Account';
+        deleteAccountModal.classList.remove('hidden');
+      });
+      deleteAccountModal.addEventListener('click', (e) => {
+        if (e.target === deleteAccountModal) deleteAccountModal.classList.add('hidden');
+      });
+    }
+    if (cancelDeleteAccountBtn && deleteAccountModal) {
+      ['mouseenter', 'focus', 'touchstart'].forEach((ev) => {
+        cancelDeleteAccountBtn.addEventListener(ev, () => setSumoMascotMood('happy'));
+      });
+      ['mouseleave', 'blur'].forEach((ev) => {
+        cancelDeleteAccountBtn.addEventListener(ev, () => setSumoMascotMood('neutral'));
+      });
+      cancelDeleteAccountBtn.addEventListener('click', () => {
+        deleteAccountModal.classList.add('hidden');
+      });
+    }
+    if (confirmDeleteAccountBtn && deleteAccountModal) {
+      ['mouseenter', 'focus', 'touchstart'].forEach((ev) => {
+        confirmDeleteAccountBtn.addEventListener(ev, () => setSumoMascotMood('sad'));
+      });
+      ['mouseleave', 'blur'].forEach((ev) => {
+        confirmDeleteAccountBtn.addEventListener(ev, () => setSumoMascotMood('neutral'));
+      });
+      confirmDeleteAccountBtn.addEventListener('click', async () => {
+        confirmDeleteAccountBtn.disabled = true;
+        confirmDeleteAccountBtn.textContent = 'Deleting…';
+        try {
+          await SumoAuth.apiFetch('/api/profile/me', { method: 'DELETE' });
+          SumoAuth.clearSession();
+          deleteAccountModal.classList.add('hidden');
+          updateHostAccountUI(null);
+          showHostToast('Your account has been deleted.');
+        } catch (err) {
+          showHostToast(err.message || 'Could not delete account.');
+          confirmDeleteAccountBtn.disabled = false;
+          confirmDeleteAccountBtn.textContent = 'Delete Account';
+        }
+      });
+    }
+
+    window.addEventListener('pageshow', async (e) => {
+      if (e.persisted && window.SumoAuth && SumoAuth.getToken()) {
+        const fresh = await SumoAuth.fetchCurrentUser();
+        updateHostAccountUI(fresh);
+      }
+    });
+
+    async function loadLobbyFriends() {
+      const box = document.getElementById('lobbyInviteBox');
+      const list = document.getElementById('lobbyFriendsList');
+      if (!box || !list) return;
+      if (!window.SumoAuth || !SumoAuth.getToken()) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      try {
+        const data = await SumoAuth.apiFetch('/api/friends/list');
+        const friends = data.friends || [];
+        list.innerHTML = '';
+        if (!friends.length) {
+          list.innerHTML = '<div style="font-size:11px; color:#888; font-family:Arial,sans-serif;">No friends yet. Add friends in /social!</div>';
+          return;
+        }
+        friends.forEach((f) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:#181822; padding:6px 8px; border-radius:8px; border:1px solid #2b2b36; font-family:Arial,sans-serif; font-size:12px;';
+          const left = document.createElement('span');
+          left.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.online ? '#4ade80' : '#64748b'};margin-right:6px;"></span>${f.username}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = f.online ? 'Invite' : 'Offline';
+          btn.disabled = !f.online;
+          btn.style.cssText = `padding:4px 9px; border-radius:6px; border:none; font-size:11px; font-weight:bold; cursor:${f.online ? 'pointer' : 'not-allowed'}; background:${f.online ? '#10b981' : '#2a2a36'}; color:${f.online ? '#fff' : '#888'};`;
+          btn.addEventListener('click', () => {
+            if (!wsReady || !roomCode) {
+              showHostToast('Room is offline — invite unavailable.');
+              return;
+            }
+            wsSend({ type: 'game_invite', toUserId: f.id, roomCode });
+            btn.textContent = 'Sent';
+            btn.disabled = true;
+          });
+          row.appendChild(left);
+          row.appendChild(btn);
+          list.appendChild(row);
+        });
+      } catch {
+        box.classList.add('hidden');
+      }
+    }
+
+    const refreshLobbyFriendsBtn = document.getElementById('refreshLobbyFriendsBtn');
+    if (refreshLobbyFriendsBtn) {
+      refreshLobbyFriendsBtn.addEventListener('click', loadLobbyFriends);
+    }
+
+    (async () => {
+      const syncOverlay = document.getElementById('authSyncOverlay');
+      const action = hostUrlParams.get('action');
+      const screen = hostUrlParams.get('screen');
+      const hasToken = !!(window.SumoAuth && SumoAuth.getToken());
+      const cachedUser = hasToken ? SumoAuth.getCachedUser() : null;
+
+      // Immediately hydrate UI from cached session so logged-in users never see guest/login lobby flicker
+      if (hasToken && cachedUser) {
+        updateHostAccountUI(cachedUser);
+        if (action === 'create' || screen === 'setup') {
+          if (syncOverlay) syncOverlay.classList.remove('hidden');
+        }
+      } else if (hasToken) {
+        if (syncOverlay) syncOverlay.classList.remove('hidden');
+      }
+
+      let verifiedUser = null;
+      if (hasToken) {
+        verifiedUser = await SumoAuth.fetchCurrentUser();
+      }
+      updateHostAccountUI(verifiedUser);
+
+      if (action === 'create' || screen === 'setup') {
+        if (verifiedUser) {
+          document.getElementById('welcomeScreen').classList.add('hidden');
+          document.getElementById('setupScreen').classList.remove('hidden');
+          if (action === 'create') {
+            document.getElementById('createRoomBtn').click();
+          }
+        } else {
+          showHostToast('Please sign in on /social to access Setup & Create Room.');
+        }
+      }
+      if (syncOverlay) syncOverlay.classList.add('hidden');
+    })();
   </script>
 </body>
 

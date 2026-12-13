@@ -1,0 +1,227 @@
+const express = require('express');
+const { isDbReady, usersCol, friendshipsCol, publicUserProfile } = require('../db/mongo');
+const { requireAuth, optionalAuth, signAuthToken, revokeToken } = require('../middleware/auth');
+
+const ALLOWED_AVATARS = new Set([
+  'sumo-red',
+  'sumo-blue',
+  'sumo-green',
+  'sumo-purple',
+  'sumo-pink',
+  'sumo-gold',
+  'sumo-cyan',
+  'sumo-orange'
+]);
+
+const AVATAR_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_AVATAR_IMAGE_LEN = 450000;
+
+function validateUsername(username) {
+  return /^[a-zA-Z0-9_-]{3,20}$/.test(username);
+}
+
+function createProfileRouter(presenceService, roomsMap) {
+  const router = express.Router();
+
+  router.get('/me', requireAuth, (req, res) => {
+    const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
+    return res.json({ profile: publicUserProfile(req.user, online) });
+  });
+
+  router.patch('/avatar', requireAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    const updates = {};
+    if (req.body.avatar !== undefined) {
+      const avatar = String(req.body.avatar || '').trim();
+      if (!ALLOWED_AVATARS.has(avatar)) {
+        return res.status(400).json({ error: 'Invalid avatar choice.' });
+      }
+      updates.avatar = avatar;
+      if (req.body.avatarImage === undefined) {
+        // Switching back to a preset color clears custom uploaded photo
+        updates.avatarImage = '';
+      }
+    }
+    if (req.body.avatarImage !== undefined) {
+      const img = String(req.body.avatarImage || '').trim();
+      if (img !== '') {
+        if (img.length > MAX_AVATAR_IMAGE_LEN || !AVATAR_DATA_URL_RE.test(img)) {
+          return res.status(400).json({ error: 'Avatar image must be a valid PNG/JPG/WebP/GIF image under 200KB.' });
+        }
+      }
+      updates.avatarImage = img;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'Nothing to update.' });
+    }
+
+    const result = await usersCol().findOneAndUpdate(
+      { _id: req.user._id },
+      { $set: updates },
+      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+    );
+    const updated = (result && result.value !== undefined) ? result.value : result;
+    const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
+    const profile = publicUserProfile(updated || { ...req.user, ...updates }, online);
+
+    if (presenceService) {
+      const socks = presenceService.userSockets.get(String(req.user._id));
+      if (socks) {
+        for (const s of socks) s.avatar = profile.avatar;
+      }
+      presenceService.sendToUser(String(req.user._id), { type: 'profile_updated', profile });
+    }
+
+    return res.json({ profile });
+  });
+
+  router.patch('/username', requireAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    const username = String(req.body.username || '').trim();
+    if (!validateUsername(username)) {
+      return res.status(400).json({ error: 'Username must be 3-20 characters (letters, numbers, _ or -).' });
+    }
+    const usernameLower = username.toLowerCase();
+    const dup = await usersCol().findOne({
+      usernameLower,
+      _id: { $ne: req.user._id }
+    });
+    if (dup) {
+      return res.status(409).json({ error: 'That username is already taken.' });
+    }
+
+    const uid = String(req.user._id);
+    const result = await usersCol().findOneAndUpdate(
+      { _id: req.user._id },
+      { $set: { username, usernameLower } },
+      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+    );
+    const updated = (result && result.value !== undefined) ? result.value : (result || { ...req.user, username, usernameLower });
+    const online = presenceService ? presenceService.isOnline(uid) : false;
+    const profile = publicUserProfile(updated, online);
+    const { token } = signAuthToken(updated);
+
+    if (presenceService) {
+      const socks = presenceService.userSockets.get(uid);
+      if (socks) {
+        for (const s of socks) s.username = username;
+      }
+      presenceService.sendToUser(uid, { type: 'profile_updated', profile });
+    }
+
+    if (roomsMap) {
+      for (const [, room] of roomsMap) {
+        let changed = false;
+        if (room.hostWs && room.hostWs.userId === uid && room.hostPlaysAsP1 && !room.players.has(0)) {
+          room.playerNames[0] = username;
+          changed = true;
+        }
+        for (const [slotIdx, slotUid] of room.playerUserIds) {
+          if (slotUid === uid) {
+            room.playerNames[slotIdx] = username;
+            changed = true;
+          }
+        }
+        if (changed) {
+          const payload = JSON.stringify({
+            type: 'room_players_update',
+            playerNames: room.playerNames,
+            connectedSlots: Array.from(room.players.keys())
+          });
+          if (room.hostWs && room.hostWs.readyState === room.hostWs.OPEN) room.hostWs.send(payload);
+          for (const [, pws] of room.players) {
+            if (pws && pws.readyState === pws.OPEN) pws.send(payload);
+          }
+        }
+      }
+    }
+
+    return res.json({ token, profile });
+  });
+
+  router.post('/record-local-match', requireAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    const won = !!req.body.won;
+    const tie = !!req.body.tie;
+    const inc = { gamesPlayed: 1 };
+    if (!tie) {
+      if (won) inc.gamesWon = 1;
+      else inc.gamesLost = 1;
+    }
+
+    const uid = String(req.user._id);
+    const result = await usersCol().findOneAndUpdate(
+      { _id: req.user._id },
+      { $inc: inc },
+      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+    );
+    const updated = (result && result.value !== undefined) ? result.value : result;
+    const online = presenceService ? presenceService.isOnline(uid) : false;
+    const profile = publicUserProfile(updated, online);
+
+    if (presenceService && profile) {
+      presenceService.sendToUser(uid, { type: 'profile_updated', profile });
+    }
+
+    return res.json({ profile });
+  });
+
+  router.delete('/me', requireAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    const uid = String(req.user._id);
+    const username = req.user.username;
+
+    if (presenceService) {
+      await presenceService.notifyFriendsPresence(uid, username, false);
+      const socks = presenceService.userSockets.get(uid);
+      if (socks) {
+        const snapshot = Array.from(socks);
+        for (const sock of snapshot) {
+          try {
+            if (sock.readyState === sock.OPEN) {
+              sock.send(JSON.stringify({ type: 'account_deleted' }));
+            }
+          } catch {}
+          await presenceService.detachSocket(sock);
+        }
+      }
+    }
+
+    await friendshipsCol().deleteMany({ $or: [{ fromUser: uid }, { toUser: uid }] });
+    await usersCol().deleteOne({ _id: req.user._id });
+    if (req.authToken) {
+      await revokeToken(req.authToken);
+    }
+
+    return res.json({ ok: true });
+  });
+
+  router.get('/:username', optionalAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    const usernameLower = String(req.params.username || '').trim().toLowerCase();
+    if (!usernameLower) {
+      return res.status(400).json({ error: 'Username is required.' });
+    }
+    const user = await usersCol().findOne({ usernameLower }, { projection: { passwordHash: 0, email: 0 } });
+    if (!user) {
+      return res.status(404).json({ error: 'Player not found.' });
+    }
+    const online = presenceService ? presenceService.isOnline(String(user._id)) : false;
+    return res.json({ profile: publicUserProfile(user, online) });
+  });
+
+  return router;
+}
+
+module.exports = createProfileRouter;

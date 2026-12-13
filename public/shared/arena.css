@@ -1,0 +1,204 @@
+/* Shared Sumo Party Dohyo Arena & Wrestler Styles */
+.relative-ring-container {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  background: #17110e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.arena-scaler {
+  width: 500px;
+  height: 420px;
+  position: relative;
+  flex-shrink: 0;
+  transform-origin: center center;
+  background: #1e1610;
+}
+
+.dohyo-platform {
+  position: absolute;
+  left: 55px;
+  top: 15px;
+  width: 390px;
+  height: 390px;
+  background: radial-gradient(circle at 50% 50%, #c88949 0%, #ad6d2f 70%, #874b17 100%);
+  border-radius: 12px;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.85);
+  border: 3px solid #703c11;
+  pointer-events: none;
+}
+
+.sand-texture {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  opacity: 0.18;
+  background-image: radial-gradient(#000 1px, transparent 1px), radial-gradient(#fff 1px, transparent 1px);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+
+.fusa {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  z-index: 5;
+}
+
+.fusa-nw { top: 8px; left: 8px; background: #1f2937; border: 2px solid #111; }
+.fusa-ne { top: 8px; right: 8px; background: #10b981; border: 2px solid #047857; }
+.fusa-se { bottom: 8px; right: 8px; background: #ef4444; border: 2px solid #b91c1c; }
+.fusa-sw { bottom: 8px; left: 8px; background: #f3f4f6; border: 2px solid #9ca3af; }
+
+.shio-box {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: #5c3a21;
+  border: 2px solid #382110;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  z-index: 5;
+}
+
+.shio-salt {
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+}
+
+.shio-west { top: 186px; left: 6px; }
+.shio-east { top: 186px; right: 6px; }
+
+.sumo-ring {
+  position: absolute;
+  left: 70px;
+  top: 30px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #d89b5c 0%, #be7e3e 70%, #9e5f24 100%);
+  box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.45);
+  border: 10px dashed #61340b;
+  outline: 4px solid #ebd39f;
+  outline-offset: -2px;
+}
+
+.shikiri-sen {
+  position: absolute;
+  width: 8px;
+  height: 44px;
+  background: #ffffff;
+  border-radius: 3px;
+  top: 158px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.shikiri-left { left: 145px; }
+.shikiri-right { right: 145px; }
+
+.wrestler {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  transform-origin: center center;
+  will-change: transform;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+  z-index: 10;
+  --skin: #b36b3c;
+  --skin-shade: #87471e;
+  --hair: #17100b;
+}
+
+.wrestler-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+.wrestler .body-skin {
+  fill: var(--skin);
+  stroke: var(--skin-shade);
+  stroke-width: 1.6;
+}
+
+.wrestler .belt { fill: var(--belt-color, #ef4444); }
+.wrestler .topknot { fill: var(--hair); }
+
+.wrestler .arm {
+  transform-box: fill-box;
+  transform-origin: 20% 50%;
+  transition: transform 0.12s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+.wrestler.pushing .arm-top { transform: translate(10px, -3px) scale(1.18); }
+.wrestler.pushing .arm-bottom { transform: translate(10px, 3px) scale(1.18); }
+
+.wrestler-nameplate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(12, 12, 18, 0.86);
+  border: 1.5px solid #f59e0b;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 20;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.wrestler-nameplate.is-self {
+  background: rgba(245, 158, 11, 0.95);
+  color: #111;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+}
+
+.wrestler.eliminated,
+.wrestler-nameplate.eliminated {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.sumo-dust {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 215, 160, 0.85) 0%, rgba(200, 137, 73, 0) 75%);
+  pointer-events: none;
+  z-index: 15;
+  animation: dustPuff 0.32s ease-out forwards;
+}
+
+@keyframes dustPuff {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}

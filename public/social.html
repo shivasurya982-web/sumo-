@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sumo Party — Social &amp; Friends Dashboard</title>
+  <style>
+    :root {
+      --amber: #f59e0b;
+      --bg: #14141b;
+      --panel: #1f1f28;
+      --card: #15151c;
+      --border: #2e2e3a;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #262634, var(--bg) 65%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .hidden { display: none !important; }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid var(--amber);
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--amber);
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .brand-title {
+      font-family: 'Arial Black', Gadget, sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--amber); color: #111; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-secondary { background: rgba(245, 158, 11, 0.12); color: var(--amber); border-color: var(--amber); }
+    .btn-ghost { background: #262632; color: #e2e8f0; border-color: #3a3a4a; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ---- AUTH VIEW ---- */
+    .auth-wrap {
+      max-width: 440px;
+      margin: 28px auto;
+      background: var(--panel);
+      border: 2px solid var(--amber);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #111;
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 18px;
+      border: 1px solid #333;
+    }
+
+    .auth-tab {
+      padding: 9px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #94a3b8;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--amber);
+      color: #111;
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1.5px solid #353545;
+      background: #0e0e14;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--amber);
+    }
+
+    .form-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .form-msg.err { color: #f87171; }
+    .form-msg.ok { color: #4ade80; }
+
+    /* ---- DASHBOARD GRID ---- */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .dash-grid {
+        grid-template-columns: 340px 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .profile-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .avatar-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Arial Black', sans-serif;
+      font-size: 20px;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .status-dot.online { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+    .status-dot.offline { background: #64748b; }
+
+    .avatar-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .avatar-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .avatar-swatch.active {
+      border-color: #fff;
+      transform: scale(1.12);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid #292935;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: 'Arial Black', sans-serif;
+      font-size: 20px;
+      color: #fff;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid #2a2a36;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .user-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 13px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .user-name { font-weight: bold; font-size: 14px; }
+    .user-meta { font-size: 11.5px; color: #94a3b8; }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1.5px solid #353545;
+      background: #0e0e14;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .empty-note {
+      color: #64748b;
+      font-size: 13px;
+      padding: 8px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #181822;
+      border: 1.5px solid var(--amber);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      z-index: 90;
+    }
+
+    .sync-loading-card {
+      max-width: 380px;
+      margin: 48px auto;
+      background: var(--panel);
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      border-radius: 16px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .sync-spinner {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3.5px solid rgba(245, 158, 11, 0.22);
+      border-top-color: #f59e0b;
+      margin: 0 auto 14px;
+      animation: sumoSpin 0.8s linear infinite;
+    }
+
+    @keyframes sumoSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .active-room-banner {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .profile-danger-zone {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 7, 15, 0.82);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+
+    .delete-modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #171722;
+      border: 2px solid rgba(245, 158, 11, 0.55);
+      border-radius: 18px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
+    }
+
+    .sumo-mascot-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .sumo-mascot-svg {
+      width: 146px;
+      height: 138px;
+      overflow: visible;
+      transition: transform 0.25s ease;
+    }
+
+    .sumo-mascot-speech {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-top: 4px;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.2s ease;
+    }
+
+    .sumo-face-neutral,
+    .sumo-face-sad,
+    .sumo-face-happy,
+    .sumo-arm-cheer,
+    .sumo-sparkles {
+      display: none;
+    }
+
+    .sumo-mascot-stage.mood-neutral .sumo-face-neutral,
+    .sumo-mascot-stage.mood-neutral .sumo-arms-rest {
+      display: block;
+    }
+
+    .sumo-mascot-stage.mood-sad .sumo-face-sad,
+    .sumo-mascot-stage.mood-sad .sumo-arms-rest {
+      display: block;
+    }
+
+    .sumo-mascot-stage.mood-sad .sumo-arms-rest {
+      transform: translateY(5px);
+    }
+
+    .sumo-mascot-stage.mood-sad .sumo-mascot-speech {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-face-happy,
+    .sumo-mascot-stage.mood-happy .sumo-arm-cheer,
+    .sumo-mascot-stage.mood-happy .sumo-sparkles {
+      display: block;
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-arms-rest {
+      display: none;
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-mascot-svg {
+      transform: translateY(-4px) scale(1.04);
+    }
+
+    .sumo-mascot-stage.mood-happy .sumo-mascot-speech {
+      color: #86efac;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    @keyframes tearFall {
+      0%, 100% { transform: translateY(0); opacity: 0.95; }
+      50% { transform: translateY(5px); opacity: 0.6; }
+    }
+
+    .sumo-tear {
+      animation: tearFall 1.1s infinite ease-in-out;
+    }
+
+    .delete-modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .delete-modal-actions .btn {
+      flex: 1;
+      padding: 11px 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-logo"><img src="logo.png" alt="Sumo Party"></div>
+        <div>
+          <div class="brand-title">Sumo Party</div>
+          <div class="brand-sub" id="brandSub">Login to Play With Friends</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a href="/" id="homeTopBtn" class="btn btn-ghost btn-sm">Home</a>
+        <a href="/?screen=setup" id="createRoomTopBtn" class="btn btn-green btn-sm hidden">+ Create Room</a>
+        <a href="/controller" id="joinRoomTopBtn" class="btn btn-ghost btn-sm hidden">Join Room</a>
+        <button id="logoutBtn" class="btn btn-danger btn-sm hidden" type="button">Logout</button>
+      </div>
+    </div>
+
+    <!-- LOADING VIEW (shown while syncing logged-in dashboard data) -->
+    <div id="socialLoadingView" class="sync-loading-card hidden">
+      <div class="sync-spinner"></div>
+      <div style="font-size:16px; font-weight:bold; color:#fde68a; margin-bottom:6px;">Syncing Dashboard Data…</div>
+      <div style="font-size:12.5px; color:#94a3b8;">Loading your profile, stats, friends &amp; live rooms</div>
+    </div>
+
+    <!-- AUTH VIEW -->
+    <div id="authView" class="auth-wrap hidden">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" type="button">Login</button>
+        <button class="auth-tab" id="tabRegister" type="button">Register</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginIdentifier">Email or Username</label>
+          <input id="loginIdentifier" type="text" required autocomplete="username" placeholder="rikishi@example.com or username">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="hidden">
+        <div class="field">
+          <label for="regUsername">Username (3–20 chars)</label>
+          <input id="regUsername" type="text" required minlength="3" maxlength="20" placeholder="Yokozuna99">
+        </div>
+        <div class="field">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" required placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="regPassword">Password (min 6 chars)</label>
+          <input id="regPassword" type="password" required minlength="6" placeholder="••••••••">
+        </div>
+        <div class="field">
+          <label for="regConfirm">Confirm Password</label>
+          <input id="regConfirm" type="password" required minlength="6" placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-green" style="width:100%;">Create Account</button>
+      </form>
+
+      <div id="authMsg" class="form-msg"></div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashView" class="dash-grid hidden">
+      <!-- LEFT COLUMN: PROFILE & STATS -->
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Player Profile</span>
+            <span id="wsPresenceBadge" style="font-size:12px; color:#4ade80;"><span class="status-dot online"></span>Online</span>
+          </div>
+          <div class="profile-head">
+            <div class="avatar-circle" id="profileAvatar">S</div>
+            <div>
+              <div style="font-size:18px; font-weight:bold;" id="profileUsername">—</div>
+              <div style="font-size:12px; color:#94a3b8;" id="profilePlayerId">ID: —</div>
+            </div>
+          </div>
+
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Choose Avatar Color</div>
+          <div class="avatar-picker" id="avatarPicker"></div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-val" id="statPlayed">0</div>
+              <div class="stat-lbl">Games Played</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statWinPct">0%</div>
+              <div class="stat-lbl">Win Rate</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statWon" style="color:#4ade80;">0</div>
+              <div class="stat-lbl">Wins</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statLost" style="color:#f87171;">0</div>
+              <div class="stat-lbl">Losses</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INCOMING GAME INVITATIONS -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Game Invitations</span>
+            <span id="inviteCount" style="font-size:12px; color:#94a3b8;">0</span>
+          </div>
+          <div id="invitesList" class="list-stack">
+            <div class="empty-note">No incoming game invitations.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: FIND FRIENDS, REQUESTS, FRIENDS LIST -->
+      <div>
+        <div class="card" id="liveRoomsCard">
+          <div class="card-head">
+            <span class="card-title">Live Rooms</span>
+            <button id="refreshRoomsBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="liveRoomsList" class="list-stack">
+            <div class="empty-note">No active rooms right now. Create a room or wait for another group to open one!</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Friends</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <a href="/?screen=setup" class="btn btn-green btn-sm">+ Create Room</a>
+              <button id="refreshSocialBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+            </div>
+          </div>
+          <div id="activeRoomBanner" class="active-room-banner hidden">
+            <span>Active Room Detected: <strong id="activeRoomCodeText">----</strong> — invite online friends directly!</span>
+            <a id="activeRoomLink" href="/" class="btn btn-sm btn-green">Open</a>
+          </div>
+          <div id="friendsList" class="list-stack">
+            <div class="empty-note">No friends yet. Search by username or ID below to add friends!</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Friend Requests</span>
+          </div>
+          <div style="font-size:12px; color:#cbd5e1; font-weight:bold; margin-bottom:6px;">Incoming</div>
+          <div id="incomingReqList" class="list-stack" style="margin-bottom:14px;">
+            <div class="empty-note">No incoming requests.</div>
+          </div>
+          <div style="font-size:12px; color:#cbd5e1; font-weight:bold; margin-bottom:6px;">Outgoing</div>
+          <div id="outgoingReqList" class="list-stack">
+            <div class="empty-note">No outgoing requests.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Find Friends</span>
+          </div>
+          <form id="searchForm" class="search-bar">
+            <input id="searchInput" type="text" placeholder="Search by username or ID (e.g. SUMO-85AC7D)…" autocomplete="off">
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
+          </form>
+          <div id="searchResults" class="list-stack">
+            <div class="empty-note">Enter a username or Player ID to search players.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="shared/auth-client.js"></script>
+  <script>
+    let currentUser = null;
+    let friendsCache = [];
+    let pendingInvites = [];
+    let liveRoomsCache = [];
+    let activeRoomCode = null;
+    let ws = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function getWsUrl() {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      return `${proto}://${location.host}`;
+    }
+
+    // ---- Auth Tabs & Forms ----
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const authMsg = document.getElementById('authMsg');
+
+    tabLogin.addEventListener('click', () => {
+      tabLogin.classList.add('active');
+      tabRegister.classList.remove('active');
+      loginForm.classList.remove('hidden');
+      registerForm.classList.add('hidden');
+      authMsg.textContent = '';
+    });
+
+    tabRegister.addEventListener('click', () => {
+      tabRegister.classList.add('active');
+      tabLogin.classList.remove('active');
+      registerForm.classList.remove('hidden');
+      loginForm.classList.add('hidden');
+      authMsg.textContent = '';
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = '';
+      try {
+        const data = await SumoAuth.apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            identifier: document.getElementById('loginIdentifier').value.trim(),
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        SumoAuth.setSession(data.token, data.user);
+        enterDashboard(data.user);
+      } catch (err) {
+        authMsg.className = 'form-msg err';
+        authMsg.textContent = err.message;
+      }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = '';
+      try {
+        const data = await SumoAuth.apiFetch('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('regUsername').value.trim(),
+            email: document.getElementById('regEmail').value.trim(),
+            password: document.getElementById('regPassword').value,
+            confirmPassword: document.getElementById('regConfirm').value
+          })
+        });
+        SumoAuth.setSession(data.token, data.user);
+        enterDashboard(data.user);
+      } catch (err) {
+        authMsg.className = 'form-msg err';
+        authMsg.textContent = err.message;
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await SumoAuth.logout();
+      if (ws) { try { ws.close(); } catch {} ws = null; }
+      currentUser = null;
+      document.getElementById('dashView').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('createRoomTopBtn').classList.add('hidden');
+      document.getElementById('joinRoomTopBtn').classList.add('hidden');
+      document.getElementById('brandSub').textContent = 'Login to Play With Friends';
+      document.getElementById('authView').classList.remove('hidden');
+    });
+
+    // ---- Profile Rendering ----
+    function renderProfile(user) {
+      currentUser = user;
+      const avatarEl = document.getElementById('profileAvatar');
+      SumoAuth.renderAvatarEl(avatarEl, user);
+
+      document.getElementById('profileUsername').textContent = user.username;
+      document.getElementById('profilePlayerId').textContent = `ID: ${user.playerId}`;
+      document.getElementById('statPlayed').textContent = user.gamesPlayed || 0;
+      document.getElementById('statWon').textContent = user.gamesWon || 0;
+      document.getElementById('statLost').textContent = user.gamesLost || 0;
+      document.getElementById('statWinPct').textContent = `${user.winPercentage || 0}%`;
+
+      const picker = document.getElementById('avatarPicker');
+      picker.innerHTML = '';
+      Object.entries(SumoAuth.AVATAR_STYLES).forEach(([id, info]) => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'avatar-swatch' + (!user.avatarImage && user.avatar === id ? ' active' : '');
+        sw.style.background = info.bg;
+        sw.title = info.label;
+        sw.addEventListener('click', async () => {
+          try {
+            const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+              method: 'PATCH',
+              body: JSON.stringify({ avatar: id, avatarImage: '' })
+            });
+            SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+            renderProfile(res.profile);
+            showToast('Avatar color updated!');
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        picker.appendChild(sw);
+      });
+    }
+
+    // ---- Friends & Requests ----
+    async function loadFriendsAndRequests() {
+      try {
+        const [fData, rData, iData, roomData, liveData] = await Promise.all([
+          SumoAuth.apiFetch('/api/friends/list'),
+          SumoAuth.apiFetch('/api/friends/requests'),
+          SumoAuth.apiFetch('/api/invites/pending'),
+          SumoAuth.apiFetch('/api/rooms/my-active'),
+          SumoAuth.apiFetch('/api/rooms/active')
+        ]);
+        friendsCache = fData.friends || [];
+        pendingInvites = iData.invites || [];
+        activeRoomCode = roomData.room ? roomData.room.code : null;
+        liveRoomsCache = liveData.rooms || [];
+        renderActiveRoomBanner();
+        renderLiveRooms();
+        renderFriends();
+        renderRequests(rData.incoming || [], rData.outgoing || []);
+        renderInvites();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function renderLiveRooms() {
+      const list = document.getElementById('liveRoomsList');
+      if (!list) return;
+      list.innerHTML = '';
+      const otherRooms = (liveRoomsCache || []).filter((r) => r.myRelation !== 'host');
+      if (!otherRooms.length) {
+        list.innerHTML = '<div class="empty-note">No active rooms right now. Create a room or wait for another group to open one!</div>';
+        return;
+      }
+      otherRooms.forEach((r) => {
+        const row = document.createElement('div');
+        row.className = 'list-row';
+        const specTxt = r.spectatorCount > 0 ? ` &bull; ${r.spectatorCount} watching` : '';
+        const statusTxt = r.matchStatus === 'playing' ? 'Live Match' : 'In Lobby';
+        row.innerHTML = `
+          <div class="user-mini">
+            <div class="avatar-sm" style="background:${SumoAuth.avatarColor(r.hostAvatar)}">${escapeHtml((r.hostUsername || 'H')[0].toUpperCase())}</div>
+            <div>
+              <div class="user-name">${escapeHtml(r.hostUsername)}'s Room (${escapeHtml(r.code)})</div>
+              <div class="user-meta">${statusTxt} &bull; ${r.playerCount}/${r.maxPlayers} Players${specTxt}</div>
+            </div>
+          </div>
+          <div class="row-actions"></div>
+        `;
+        const actions = row.querySelector('.row-actions');
+        if (r.myRelation === 'approved' || r.myRelation === 'joined') {
+          const joinA = document.createElement('a');
+          joinA.href = `/controller?code=${encodeURIComponent(r.code)}`;
+          joinA.className = 'btn btn-green btn-sm';
+          joinA.textContent = r.myRelation === 'joined' ? 'Return to Match' : 'Join Now';
+          actions.appendChild(joinA);
+        } else if (r.myRelation === 'pending') {
+          const pend = document.createElement('button');
+          pend.type = 'button';
+          pend.className = 'btn btn-ghost btn-sm';
+          pend.disabled = true;
+          pend.textContent = 'Request Sent…';
+          actions.appendChild(pend);
+        } else {
+          const reqBtn = document.createElement('button');
+          reqBtn.type = 'button';
+          reqBtn.className = 'btn btn-primary btn-sm';
+          reqBtn.textContent = r.freeSlots > 0 ? 'Request to Join' : 'Request Slot';
+          reqBtn.addEventListener('click', async () => {
+            try {
+              const res = await SumoAuth.apiFetch(`/api/rooms/${encodeURIComponent(r.code)}/request-join`, { method: 'POST' });
+              if (res.status === 'approved') {
+                location.href = `/controller?code=${encodeURIComponent(r.code)}`;
+                return;
+              }
+              showToast(`Join request sent to ${r.hostUsername}!`);
+              loadFriendsAndRequests();
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+          actions.appendChild(reqBtn);
+        }
+
+        const specLink = document.createElement('a');
+        specLink.href = `/controller?code=${encodeURIComponent(r.code)}&spectate=1`;
+        specLink.className = 'btn btn-ghost btn-sm';
+        specLink.textContent = 'Watch Live';
+        specLink.title = 'Watch live match as a Spectator and chat/cheer';
+        actions.appendChild(specLink);
+
+        list.appendChild(row);
+      });
+    }
+
+    function renderActiveRoomBanner() {
+      const banner = document.getElementById('activeRoomBanner');
+      if (activeRoomCode) {
+        banner.classList.remove('hidden');
+        document.getElementById('activeRoomCodeText').textContent = activeRoomCode;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function makeSmallAvatarHtml(user) {
+      const bg = SumoAuth.avatarColor(user && user.avatar);
+      if (user && user.avatarImage && String(user.avatarImage).startsWith('data:image/')) {
+        return `<div class="avatar-sm" style="background:${bg}; overflow:hidden;"><img src="${escapeHtml(user.avatarImage)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></div>`;
+      }
+      return `<div class="avatar-sm" style="background:${bg}">${escapeHtml((user && user.username ? user.username : 'S')[0].toUpperCase())}</div>`;
+    }
+
+    function renderFriends() {
+      const list = document.getElementById('friendsList');
+      list.innerHTML = '';
+      if (!friendsCache.length) {
+        list.innerHTML = '<div class="empty-note">No friends yet. Search by username or ID below to add friends!</div>';
+        return;
+      }
+      friendsCache.forEach((f) => {
+        const row = document.createElement('div');
+        row.className = 'list-row';
+        row.innerHTML = `
+          <div class="user-mini">
+            ${makeSmallAvatarHtml(f)}
+            <div>
+              <div class="user-name">${escapeHtml(f.username)}</div>
+              <div class="user-meta">
+                <span class="status-dot ${f.online ? 'online' : 'offline'}"></span>
+                ${f.online ? 'Online' : 'Offline'} &bull; ${f.gamesWon}W / ${f.gamesLost}L
+              </div>
+            </div>
+          </div>
+          <div class="row-actions"></div>
+        `;
+        const actions = row.querySelector('.row-actions');
+
+        const invBtn = document.createElement('button');
+        invBtn.type = 'button';
+        invBtn.className = 'btn btn-green btn-sm';
+        invBtn.textContent = 'Invite to Game';
+        invBtn.disabled = !f.online;
+        invBtn.title = f.online ? 'Send live game invite' : 'Friend must be online';
+        invBtn.addEventListener('click', async () => {
+          try {
+            const res = await SumoAuth.apiFetch('/api/invites/send', {
+              method: 'POST',
+              body: JSON.stringify({ toUserId: f.id, roomCode: activeRoomCode })
+            });
+            showToast(`Invited ${f.username} to room ${res.invite.roomCode}!`);
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        const remBtn = document.createElement('button');
+        remBtn.type = 'button';
+        remBtn.className = 'btn btn-danger btn-sm';
+        remBtn.textContent = 'Remove';
+        remBtn.addEventListener('click', async () => {
+          try {
+            await SumoAuth.apiFetch(`/api/friends/${encodeURIComponent(f.id)}`, { method: 'DELETE' });
+            showToast(`Removed ${f.username}`);
+            loadFriendsAndRequests();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        actions.appendChild(invBtn);
+        actions.appendChild(remBtn);
+        list.appendChild(row);
+      });
+    }
+
+    function renderRequests(incoming, outgoing) {
+      const inEl = document.getElementById('incomingReqList');
+      const outEl = document.getElementById('outgoingReqList');
+      inEl.innerHTML = '';
+      outEl.innerHTML = '';
+
+      if (!incoming.length) {
+        inEl.innerHTML = '<div class="empty-note">No incoming requests.</div>';
+      } else {
+        incoming.forEach((req) => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="user-mini">
+              ${makeSmallAvatarHtml(req.user)}
+              <div>
+                <div class="user-name">${escapeHtml(req.user.username)}</div>
+                <div class="user-meta">${escapeHtml(req.user.playerId)}</div>
+              </div>
+            </div>
+            <div class="row-actions"></div>
+          `;
+          const actions = row.querySelector('.row-actions');
+          const acc = document.createElement('button');
+          acc.className = 'btn btn-green btn-sm';
+          acc.textContent = 'Accept';
+          acc.addEventListener('click', async () => {
+            await SumoAuth.apiFetch('/api/friends/accept', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
+            showToast(`You and ${req.user.username} are now friends!`);
+            loadFriendsAndRequests();
+          });
+          const rej = document.createElement('button');
+          rej.className = 'btn btn-danger btn-sm';
+          rej.textContent = 'Reject';
+          rej.addEventListener('click', async () => {
+            await SumoAuth.apiFetch('/api/friends/reject', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
+            loadFriendsAndRequests();
+          });
+          actions.appendChild(acc);
+          actions.appendChild(rej);
+          inEl.appendChild(row);
+        });
+      }
+
+      if (!outgoing.length) {
+        outEl.innerHTML = '<div class="empty-note">No outgoing requests.</div>';
+      } else {
+        outgoing.forEach((req) => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="user-mini">
+              ${makeSmallAvatarHtml(req.user)}
+              <div>
+                <div class="user-name">${escapeHtml(req.user.username)}</div>
+                <div class="user-meta">Pending acceptance</div>
+              </div>
+            </div>
+            <div class="row-actions"></div>
+          `;
+          const cancel = document.createElement('button');
+          cancel.className = 'btn btn-ghost btn-sm';
+          cancel.textContent = 'Cancel';
+          cancel.addEventListener('click', async () => {
+            await SumoAuth.apiFetch('/api/friends/cancel', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
+            loadFriendsAndRequests();
+          });
+          row.querySelector('.row-actions').appendChild(cancel);
+          outEl.appendChild(row);
+        });
+      }
+    }
+
+    function renderInvites() {
+      const wrap = document.getElementById('invitesList');
+      document.getElementById('inviteCount').textContent = String(pendingInvites.length);
+      wrap.innerHTML = '';
+      if (!pendingInvites.length) {
+        wrap.innerHTML = '<div class="empty-note">No incoming game invitations.</div>';
+        return;
+      }
+      pendingInvites.forEach((inv) => {
+        const row = document.createElement('div');
+        row.className = 'list-row';
+        row.innerHTML = `
+          <div>
+            <div class="user-name">${escapeHtml(inv.fromUsername)} invited you!</div>
+            <div class="user-meta">Room Code: <strong style="color:#f59e0b;">${escapeHtml(inv.roomCode)}</strong></div>
+          </div>
+          <div class="row-actions"></div>
+        `;
+        const actions = row.querySelector('.row-actions');
+        const acc = document.createElement('button');
+        acc.className = 'btn btn-green btn-sm';
+        acc.textContent = 'Accept & Join';
+        acc.addEventListener('click', async () => {
+          try {
+            const res = await SumoAuth.apiFetch('/api/invites/respond', {
+              method: 'POST',
+              body: JSON.stringify({ inviteId: inv.inviteId, accept: true })
+            });
+            location.href = `/controller?code=${encodeURIComponent(res.roomCode)}${res.asSpectator ? '&spectate=1' : ''}`;
+          } catch (err) {
+            showToast(err.message);
+            loadFriendsAndRequests();
+          }
+        });
+        const dec = document.createElement('button');
+        dec.className = 'btn btn-danger btn-sm';
+        dec.textContent = 'Decline';
+        dec.addEventListener('click', async () => {
+          try {
+            await SumoAuth.apiFetch('/api/invites/respond', {
+              method: 'POST',
+              body: JSON.stringify({ inviteId: inv.inviteId, accept: false })
+            });
+            pendingInvites = pendingInvites.filter((x) => x.inviteId !== inv.inviteId);
+            renderInvites();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        actions.appendChild(acc);
+        actions.appendChild(dec);
+        wrap.appendChild(row);
+      });
+    }
+
+    // ---- Search Friends ----
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = document.getElementById('searchInput').value.trim();
+      const wrap = document.getElementById('searchResults');
+      if (!q) {
+        wrap.innerHTML = '<div class="empty-note">Enter a username or Player ID to search players.</div>';
+        return;
+      }
+      try {
+        const data = await SumoAuth.apiFetch(`/api/friends/search?q=${encodeURIComponent(q)}`);
+        wrap.innerHTML = '';
+        if (!data.users.length) {
+          wrap.innerHTML = '<div class="empty-note">No matching players found.</div>';
+          return;
+        }
+        data.users.forEach((u) => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="user-mini">
+              ${makeSmallAvatarHtml(u)}
+              <div>
+                <div class="user-name">${escapeHtml(u.username)}</div>
+                <div class="user-meta">
+                  <span class="status-dot ${u.online ? 'online' : 'offline'}"></span>
+                  ${u.online ? 'Online' : 'Offline'} &bull; ${escapeHtml(u.playerId)}
+                </div>
+              </div>
+            </div>
+            <div class="row-actions"></div>
+          `;
+          const actions = row.querySelector('.row-actions');
+          if (u.relation === 'friends') {
+            const span = document.createElement('span');
+            span.style.cssText = 'font-size:12px; color:#4ade80; font-weight:bold;';
+            span.textContent = 'Friends ✓';
+            actions.appendChild(span);
+          } else if (u.relation === 'outgoing') {
+            const span = document.createElement('span');
+            span.style.cssText = 'font-size:12px; color:#fbbf24;';
+            span.textContent = 'Request Sent';
+            actions.appendChild(span);
+          } else if (u.relation === 'incoming') {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-green btn-sm';
+            btn.textContent = 'Accept';
+            btn.addEventListener('click', async () => {
+              await SumoAuth.apiFetch('/api/friends/accept', { method: 'POST', body: JSON.stringify({ requestId: u.requestId }) });
+              document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+              loadFriendsAndRequests();
+            });
+            actions.appendChild(btn);
+          } else {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-primary btn-sm';
+            btn.textContent = 'Add Friend';
+            btn.addEventListener('click', async () => {
+              try {
+                await SumoAuth.apiFetch('/api/friends/request', { method: 'POST', body: JSON.stringify({ toUserId: u.id }) });
+                showToast(`Friend request sent to ${u.username}`);
+                document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+                loadFriendsAndRequests();
+              } catch (err) {
+                showToast(err.message);
+              }
+            });
+            actions.appendChild(btn);
+          }
+          wrap.appendChild(row);
+        });
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('refreshSocialBtn').addEventListener('click', loadFriendsAndRequests);
+    const refreshRoomsBtn = document.getElementById('refreshRoomsBtn');
+    if (refreshRoomsBtn) refreshRoomsBtn.addEventListener('click', loadFriendsAndRequests);
+
+    // ---- Real-Time WebSocket Presence & Invites ----
+    function connectSocialWs() {
+      const token = SumoAuth.getToken();
+      if (!token) return;
+      if (ws) { try { ws.close(); } catch {} }
+
+      ws = new WebSocket(getWsUrl());
+      ws.addEventListener('open', () => {
+        ws.send(JSON.stringify({ type: 'authenticate', token }));
+      });
+      ws.addEventListener('message', (ev) => {
+        let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+        if (msg.type === 'authenticated') {
+          if (Array.isArray(msg.pendingInvites)) {
+            pendingInvites = msg.pendingInvites;
+            renderInvites();
+          }
+          return;
+        }
+        if (msg.type === 'presence_update') {
+          const f = friendsCache.find((x) => x.id === msg.userId);
+          if (f) {
+            f.online = !!msg.online;
+            renderFriends();
+          }
+          return;
+        }
+        if (msg.type === 'friend_request_received') {
+          showToast(`New friend request from ${msg.fromUser.username}!`);
+          loadFriendsAndRequests();
+          return;
+        }
+        if (msg.type === 'friend_request_accepted') {
+          showToast(`${msg.friend.username} accepted your friend request!`);
+          loadFriendsAndRequests();
+          return;
+        }
+        if (msg.type === 'friend_removed') {
+          loadFriendsAndRequests();
+          return;
+        }
+        if (msg.type === 'game_invite_received') {
+          pendingInvites = pendingInvites.filter((x) => x.inviteId !== msg.inviteId);
+          pendingInvites.unshift(msg);
+          renderInvites();
+          showToast(`${msg.fromUsername} invited you to room ${msg.roomCode}!`);
+          return;
+        }
+        if (msg.type === 'game_invite_expired') {
+          pendingInvites = pendingInvites.filter((x) => x.inviteId !== msg.inviteId);
+          renderInvites();
+          return;
+        }
+        if (msg.type === 'profile_updated' && msg.profile) {
+          SumoAuth.setSession(SumoAuth.getToken(), msg.profile);
+          renderProfile(msg.profile);
+          return;
+        }
+        if (msg.type === 'rooms_updated') {
+          refreshLiveRoomsOnly();
+          return;
+        }
+        if (msg.type === 'room_join_approved' && msg.roomCode) {
+          showToast(`${msg.hostUsername || 'Host'} approved your request! Joining room ${msg.roomCode}…`);
+          setTimeout(() => {
+            location.href = `/controller?code=${encodeURIComponent(msg.roomCode)}${msg.asSpectator ? '&spectate=1' : ''}`;
+          }, 500);
+          return;
+        }
+        if (msg.type === 'room_join_rejected' && msg.roomCode) {
+          showToast(`Join request for room ${msg.roomCode} was declined.`);
+          loadFriendsAndRequests();
+          return;
+        }
+        if (msg.type === 'account_deleted') {
+          SumoAuth.clearSession();
+          location.reload();
+          return;
+        }
+      });
+      ws.addEventListener('close', () => {
+        if (currentUser) setTimeout(connectSocialWs, 2500);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function refreshLiveRoomsOnly() {
+      if (!SumoAuth.getToken()) return;
+      try {
+        const [roomData, liveData] = await Promise.all([
+          SumoAuth.apiFetch('/api/rooms/my-active'),
+          SumoAuth.apiFetch('/api/rooms/active')
+        ]);
+        activeRoomCode = roomData.room ? roomData.room.code : null;
+        liveRoomsCache = liveData.rooms || [];
+        renderActiveRoomBanner();
+        renderLiveRooms();
+      } catch {
+        // ignore transient refresh error
+      }
+    }
+
+    async function enterDashboard(user) {
+      document.getElementById('authView').classList.add('hidden');
+      renderProfile(user);
+      await loadFriendsAndRequests();
+      const loader = document.getElementById('socialLoadingView');
+      if (loader) loader.classList.add('hidden');
+      document.getElementById('dashView').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('createRoomTopBtn').classList.remove('hidden');
+      document.getElementById('joinRoomTopBtn').classList.remove('hidden');
+      document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
+      connectSocialWs();
+    }
+
+    async function refreshSocialSnapshot() {
+      if (!SumoAuth.getToken()) return;
+      const freshUser = await SumoAuth.fetchCurrentUser();
+      if (freshUser) {
+        renderProfile(freshUser);
+        loadFriendsAndRequests();
+      }
+    }
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) refreshSocialSnapshot();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentUser) refreshSocialSnapshot();
+    });
+
+    (async () => {
+      const loader = document.getElementById('socialLoadingView');
+      const authView = document.getElementById('authView');
+      if (SumoAuth.getToken()) {
+        if (loader) loader.classList.remove('hidden');
+        const user = await SumoAuth.fetchCurrentUser();
+        if (user) {
+          await enterDashboard(user);
+          return;
+        }
+      }
+      if (loader) loader.classList.add('hidden');
+      if (authView) authView.classList.remove('hidden');
+    })();
+  </script>
+</body>
+
+</html>

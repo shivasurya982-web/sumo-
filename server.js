@@ -1,23 +1,175 @@
+require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
+const { connectMongo, isDbReady, usersCol, toObjectId, publicUserProfile } = require('./db/mongo');
+const { verifyAuthToken, requireAuth } = require('./middleware/auth');
+const PresenceService = require('./services/presence');
+const InviteService = require('./services/invites');
+const createAuthRouter = require('./routes/auth');
+const createProfileRouter = require('./routes/profile');
+const createFriendsRouter = require('./routes/friends');
+
 const app = express();
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+const presenceService = new PresenceService();
+const inviteService = new InviteService();
+
+// code -> { hostWs, maxPlayers, teamMode, colors, matchConfig, matchStatus, playerNames, playerUserIds, lastGameState, winnerInfo, chatHistory, statsRecordedForMatch, players: Map(index -> ws) }
+const rooms = new Map();
+
+app.get('/healthz', (req, res) => {
+  res.json({ ok: true, db: isDbReady(), rooms: rooms.size });
+});
 
 app.get('/controller', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'controller.html'));
 });
+
+app.get('/social', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'social.html'));
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'host.html'));
 });
 
+app.use('/api/auth', createAuthRouter(presenceService));
+app.use('/api/profile', createProfileRouter(presenceService, rooms));
+app.use('/api/friends', createFriendsRouter(presenceService));
+
+function buildPublicRoomsList(forUserId) {
+  const uid = forUserId ? String(forUserId) : null;
+  const list = [];
+  for (const [, room] of rooms) {
+    if (!room.hostWs || room.hostWs.readyState !== room.hostWs.OPEN) continue;
+    const minSlot = room.hostPlaysAsP1 ? 1 : 0;
+    let freeSlots = 0;
+    for (let i = minSlot; i < room.maxPlayers; i++) {
+      if (!room.players.has(i)) freeSlots++;
+    }
+    const playerCount = room.players.size + (room.hostPlaysAsP1 && !room.players.has(0) ? 1 : 0);
+    let myRelation = 'none';
+    if (uid) {
+      if (room.hostUserId === uid) myRelation = 'host';
+      else if (Array.from(room.players.values()).some((pws) => pws && pws.userId === uid)) myRelation = 'joined';
+      else if (room.spectators && Array.from(room.spectators).some((sws) => sws && sws.userId === uid)) myRelation = 'spectating';
+      else if (room.approvedUsers && room.approvedUsers.has(uid)) myRelation = 'approved';
+      else if (room.joinRequests && room.joinRequests.has(uid)) myRelation = 'pending';
+    }
+    list.push({
+      code: room.code,
+      hostUserId: room.hostUserId || null,
+      hostUsername: room.hostUsername || 'Host',
+      hostAvatar: room.hostAvatar || 'sumo-red',
+      maxPlayers: room.maxPlayers,
+      playerCount,
+      freeSlots,
+      spectatorCount: room.spectators ? room.spectators.size : 0,
+      matchStatus: room.matchStatus,
+      teamMode: !!room.teamMode,
+      myRelation
+    });
+  }
+  return list;
+}
+
+function notifyRoomsDirectory() {
+  for (const [, sockSet] of presenceService.userSockets) {
+    for (const sock of sockSet) {
+      send(sock, { type: 'rooms_updated' });
+    }
+  }
+}
+
+app.get('/api/rooms/my-active', requireAuth, (req, res) => {
+  const room = inviteService.findUserActiveRoom(String(req.user._id), rooms);
+  if (!room) return res.json({ room: null });
+  return res.json({
+    room: {
+      code: room.code,
+      maxPlayers: room.maxPlayers,
+      connectedCount: room.players.size,
+      spectatorCount: room.spectators ? room.spectators.size : 0,
+      matchStatus: room.matchStatus
+    }
+  });
+});
+
+app.get('/api/rooms/active', requireAuth, (req, res) => {
+  return res.json({ rooms: buildPublicRoomsList(req.user._id) });
+});
+
+app.post('/api/rooms/:code/request-join', requireAuth, (req, res) => {
+  const code = String(req.params.code || '').toUpperCase().trim();
+  const room = rooms.get(code);
+  if (!room || !room.hostWs || room.hostWs.readyState !== room.hostWs.OPEN) {
+    return res.status(404).json({ error: 'Room is not active.' });
+  }
+  const uid = String(req.user._id);
+  if (room.hostUserId === uid) {
+    return res.status(400).json({ error: 'You are the host of this room.' });
+  }
+  if (Array.from(room.players.values()).some((pws) => pws && pws.userId === uid)) {
+    return res.status(409).json({ error: 'You are already in this room.' });
+  }
+  if (room.approvedUsers && room.approvedUsers.has(uid)) {
+    return res.json({ ok: true, status: 'approved', roomCode: room.code });
+  }
+  const reqEntry = {
+    userId: uid,
+    username: req.user.username,
+    avatar: req.user.avatar || 'sumo-red',
+    avatarImage: req.user.avatarImage || '',
+    requestedAt: Date.now()
+  };
+  room.joinRequests.set(uid, reqEntry);
+  send(room.hostWs, {
+    type: 'room_join_request_received',
+    roomCode: room.code,
+    request: reqEntry
+  });
+  notifyRoomsDirectory();
+  return res.status(201).json({ ok: true, status: 'pending', roomCode: room.code });
+});
+
+app.get('/api/invites/pending', requireAuth, (req, res) => {
+  const invites = inviteService.getPendingForUser(String(req.user._id), rooms);
+  res.json({ invites });
+});
+
+app.post('/api/invites/send', requireAuth, async (req, res) => {
+  const result = await inviteService.createInvite({
+    fromUser: req.user,
+    toUserId: req.body.toUserId,
+    roomCode: req.body.roomCode,
+    roomsMap: rooms,
+    presenceService
+  });
+  if (result.error) return res.status(400).json({ error: result.error });
+  return res.json(result);
+});
+
+app.post('/api/invites/respond', requireAuth, (req, res) => {
+  const result = inviteService.respondToInvite({
+    inviteId: String(req.body.inviteId || ''),
+    userId: String(req.user._id),
+    username: req.user.username,
+    accept: !!req.body.accept,
+    roomsMap: rooms,
+    presenceService
+  });
+  if (result.error) return res.status(400).json({ error: result.error });
+  return res.json(result);
+});
+
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
-
-// code -> { hostWs, maxPlayers, teamMode, colors, players: Map(index -> ws) }
-const rooms = new Map();
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids confusion
 function makeRoomCode() {
@@ -34,92 +186,722 @@ function send(ws, obj) {
   }
 }
 
+function broadcastToControllers(room, obj) {
+  const raw = JSON.stringify(obj);
+  for (const [, pws] of room.players) {
+    if (pws && pws.readyState === pws.OPEN) pws.send(raw);
+  }
+  if (room.spectators) {
+    for (const sws of room.spectators) {
+      if (sws && sws.readyState === sws.OPEN) sws.send(raw);
+    }
+  }
+}
+
+function broadcastToRoom(room, obj) {
+  const raw = JSON.stringify(obj);
+  if (room.hostWs && room.hostWs.readyState === room.hostWs.OPEN) room.hostWs.send(raw);
+  for (const [, pws] of room.players) {
+    if (pws && pws.readyState === pws.OPEN) pws.send(raw);
+  }
+  if (room.spectators) {
+    for (const sws of room.spectators) {
+      if (sws && sws.readyState === sws.OPEN) sws.send(raw);
+    }
+  }
+}
+
+function broadcastRoomPlayers(room) {
+  const payload = {
+    type: 'room_players_update',
+    playerNames: room.playerNames,
+    connectedSlots: Array.from(room.players.keys()),
+    spectatorCount: room.spectators ? room.spectators.size : 0,
+    spectators: room.spectators
+      ? Array.from(room.spectators).map((s) => ({
+          userId: s.userId || null,
+          username: s.username || s.spectatorName || 'Spectator'
+        }))
+      : []
+  };
+  broadcastToRoom(room, payload);
+}
+
+async function recordMatchStats(room, statePayload) {
+  if (!isDbReady() || !room || room.statsRecordedForMatch) return;
+  room.statsRecordedForMatch = true;
+
+  const playersArr = Array.isArray(statePayload.players) ? statePayload.players : [];
+  if (playersArr.length === 0) return;
+
+  // Determine winners server-side from authoritative state scores
+  const winnerIndices = new Set();
+  let isTie = false;
+
+  if (room.maxPlayers !== 2 && room.teamMode) {
+    let teamL = 0;
+    let teamR = 0;
+    playersArr.forEach((p) => {
+      if (p.i % 2 === 0) teamL += (p.s || 0);
+      else teamR += (p.s || 0);
+    });
+    if (teamL === teamR) {
+      isTie = true;
+    } else {
+      const winMod = teamL > teamR ? 0 : 1;
+      playersArr.forEach((p) => {
+        if (p.i % 2 === winMod) winnerIndices.add(p.i);
+      });
+    }
+  } else {
+    let maxScore = -1;
+    let tops = [];
+    playersArr.forEach((p) => {
+      const sc = p.s || 0;
+      if (sc > maxScore) {
+        maxScore = sc;
+        tops = [p.i];
+      } else if (sc === maxScore) {
+        tops.push(p.i);
+      }
+    });
+    if (maxScore <= 0 || tops.length > 1) {
+      isTie = true;
+    } else {
+      winnerIndices.add(tops[0]);
+    }
+  }
+
+  // Credit authenticated controllers + authenticated host (if slot 0 has no controller)
+  const slotUsers = new Map(room.playerUserIds);
+  if (room.hostWs && room.hostWs.userId && !room.players.has(0) && !slotUsers.has(0)) {
+    slotUsers.set(0, room.hostWs.userId);
+  }
+
+  const seenUserIds = new Set();
+  for (const [slotIdx, uid] of slotUsers) {
+    if (!uid || seenUserIds.has(uid)) continue;
+    seenUserIds.add(uid);
+    const oid = toObjectId(uid);
+    if (!oid) continue;
+
+    const inc = { gamesPlayed: 1 };
+    if (!isTie) {
+      if (winnerIndices.has(slotIdx)) inc.gamesWon = 1;
+      else inc.gamesLost = 1;
+    }
+
+    usersCol().findOneAndUpdate(
+      { _id: oid },
+      { $inc: inc },
+      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+    ).then((resDoc) => {
+      const updated = (resDoc && resDoc.value !== undefined) ? resDoc.value : resDoc;
+      if (updated) {
+        presenceService.sendToUser(uid, {
+          type: 'profile_updated',
+          profile: publicUserProfile(updated, presenceService.isOnline(uid))
+        });
+      }
+    }).catch((err) => {
+      console.error('[Stats] Failed to update user stats:', err.message);
+    });
+  }
+}
+
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   ws.role = null;
   ws.roomCode = null;
   ws.playerIndex = null;
+  ws.userId = null;
+  ws.username = null;
+  ws.playerId = null;
+  ws.avatar = null;
 
+  ws._msgChain = Promise.resolve();
   ws.on('message', (raw) => {
+    ws._msgChain = ws._msgChain
+      .then(() => handleWsMessage(ws, raw))
+      .catch((err) => console.error('[WS] Message error:', err));
+  });
+
+  async function handleWsMessage(ws, raw) {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
 
+    // ---- AUTHENTICATE WebSocket session (JWT) ----
+    if (msg.type === 'authenticate') {
+      const token = typeof msg.token === 'string' ? msg.token.trim() : '';
+      if (!token) {
+        await presenceService.detachSocket(ws);
+        send(ws, { type: 'auth_error', message: 'Token missing.' });
+        return;
+      }
+      const verified = await verifyAuthToken(token);
+      if (!verified) {
+        await presenceService.detachSocket(ws);
+        send(ws, { type: 'auth_error', message: 'Invalid or expired token.' });
+        return;
+      }
+
+      await presenceService.attachSocket(verified.user, ws);
+
+      // Update active room name if this socket is already in a room
+      if (ws.roomCode) {
+        const room = rooms.get(ws.roomCode);
+        if (room) {
+          if (ws.role === 'controller' && ws.playerIndex !== null) {
+            room.playerNames[ws.playerIndex] = verified.user.username;
+            room.playerUserIds.set(ws.playerIndex, String(verified.user._id));
+            broadcastRoomPlayers(room);
+          } else if (ws.role === 'host' && room.hostPlaysAsP1 && !room.players.has(0) && room.playerNames[0] === 'P1') {
+            room.playerNames[0] = verified.user.username;
+            broadcastRoomPlayers(room);
+          }
+        }
+      }
+
+      send(ws, {
+        type: 'authenticated',
+        user: publicUserProfile(verified.user, true),
+        pendingInvites: inviteService.getPendingForUser(String(verified.user._id), rooms)
+      });
+      return;
+    }
+
     // ---- HOST creates a room ----
     if (msg.type === 'create_room') {
+      // Close any stale room previously hosted by this socket
+      if (ws.role === 'host' && ws.roomCode && rooms.has(ws.roomCode)) {
+        const oldRoom = rooms.get(ws.roomCode);
+        if (oldRoom && oldRoom.hostWs === ws) {
+          broadcastToControllers(oldRoom, { type: 'host_left' });
+          rooms.delete(ws.roomCode);
+        }
+      }
       const code = makeRoomCode();
+      const maxPlayers = Math.min(Math.max(parseInt(msg.maxPlayers, 10) || 4, 2), 6);
+      const colors = Array.isArray(msg.colors) ? msg.colors.slice(0, 6) : [];
+      const defaultNames = Array.from({ length: maxPlayers }, (_, i) => `P${i + 1}`);
+      if (ws.username && msg.hostPlaysAsP1) {
+        defaultNames[0] = ws.username;
+      }
       const room = {
         code,
         hostWs: ws,
-        maxPlayers: Math.min(Math.max(parseInt(msg.maxPlayers, 10) || 4, 2), 6),
+        hostUserId: ws.userId || null,
+        hostUsername: ws.username || 'Host',
+        hostAvatar: ws.avatar || 'sumo-red',
+        hostPlaysAsP1: !!msg.hostPlaysAsP1,
+        maxPlayers,
         teamMode: !!msg.teamMode,
-        colors: Array.isArray(msg.colors) ? msg.colors : [],
+        colors,
+        matchConfig: {
+          maxPlayers,
+          teamMode: !!msg.teamMode,
+          matchRule: ['rounds', 'time', 'endless'].includes(msg.matchRule) ? msg.matchRule : 'rounds',
+          targetWins: parseInt(msg.targetWins, 10) || 5,
+          matchDuration: parseInt(msg.matchDuration, 10) || 60
+        },
+        matchStatus: 'waiting',
+        playerNames: defaultNames,
+        playerUserIds: new Map(),
+        spectators: new Set(),
+        joinRequests: new Map(),
+        approvedUsers: new Set(),
+        lastGameState: null,
+        winnerInfo: null,
+        chatHistory: [],
+        statsRecordedForMatch: false,
         players: new Map()
       };
       rooms.set(code, room);
       ws.role = 'host';
       ws.roomCode = code;
-      send(ws, { type: 'room_created', code, maxPlayers: room.maxPlayers });
+      send(ws, {
+        type: 'room_created',
+        code,
+        maxPlayers: room.maxPlayers,
+        hostPlaysAsP1: room.hostPlaysAsP1,
+        colors: room.colors,
+        matchConfig: room.matchConfig,
+        playerNames: room.playerNames
+      });
+      notifyRoomsDirectory();
       return;
     }
 
-    // ---- CONTROLLER joins a room ----
+    // ---- HOST explicitly closes their room (e.g., returning to Setup/Home) ----
+    if (msg.type === 'close_room') {
+      if (ws.role === 'host' && ws.roomCode) {
+        const room = rooms.get(ws.roomCode);
+        if (room && room.hostWs === ws) {
+          broadcastToControllers(room, { type: 'host_left' });
+          rooms.delete(ws.roomCode);
+          notifyRoomsDirectory();
+        }
+        ws.roomCode = null;
+        ws.role = null;
+      }
+      return;
+    }
+
+    // ---- HOST responds to a room join request ----
+    if (msg.type === 'respond_join_request') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+      const targetUid = String(msg.userId || '').trim();
+      if (!targetUid) return;
+      const reqEntry = room.joinRequests.get(targetUid);
+      room.joinRequests.delete(targetUid);
+      if (msg.accept) {
+        room.approvedUsers.add(targetUid);
+        presenceService.sendToUser(targetUid, {
+          type: 'room_join_approved',
+          roomCode: room.code,
+          hostUsername: room.hostUsername || 'Host',
+          asSpectator: !inviteService.hasFreePlayerSlot(room)
+        });
+      } else {
+        room.approvedUsers.delete(targetUid);
+        presenceService.sendToUser(targetUid, {
+          type: 'room_join_rejected',
+          roomCode: room.code
+        });
+      }
+      notifyRoomsDirectory();
+      return;
+    }
+
+    // ---- HOST kicks a player or spectator from the room ----
+    if (msg.type === 'kick_player') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+
+      if (Number.isInteger(msg.index)) {
+        const targetWs = room.players.get(msg.index);
+        if (!targetWs) return;
+        const kickedUid = room.playerUserIds.get(msg.index) || targetWs.userId;
+        room.players.delete(msg.index);
+        room.playerUserIds.delete(msg.index);
+        if (kickedUid) room.approvedUsers.delete(String(kickedUid));
+        room.playerNames[msg.index] = `P${msg.index + 1}`;
+        targetWs.role = null;
+        targetWs.roomCode = null;
+        targetWs.playerIndex = null;
+        send(targetWs, { type: 'kicked', roomCode: room.code, message: 'You were removed from the room by the host.' });
+        send(room.hostWs, { type: 'player_left', index: msg.index });
+        broadcastRoomPlayers(room);
+        notifyRoomsDirectory();
+      } else if (msg.userId) {
+        const targetUid = String(msg.userId);
+        for (const sws of room.spectators) {
+          if (sws.userId === targetUid) {
+            room.spectators.delete(sws);
+            room.approvedUsers.delete(targetUid);
+            sws.role = null;
+            sws.roomCode = null;
+            send(sws, { type: 'kicked', roomCode: room.code, message: 'You were removed from the room by the host.' });
+          }
+        }
+        broadcastRoomPlayers(room);
+        notifyRoomsDirectory();
+      }
+      return;
+    }
+
+    // ---- HOST toggles whether slot 0 (P1) is reserved for Host ----
+    if (msg.type === 'set_host_slot') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+      const wantHostP1 = !!msg.enabled;
+      if (wantHostP1 && room.players.has(0)) {
+        send(ws, { type: 'host_slot_error', message: 'Slot P1 is already taken by a joined controller.' });
+        return;
+      }
+      room.hostPlaysAsP1 = wantHostP1;
+      if (!room.players.has(0)) {
+        room.playerNames[0] = wantHostP1 ? (ws.username || 'Host (P1)') : 'P1';
+      }
+      send(ws, { type: 'host_slot_updated', hostPlaysAsP1: room.hostPlaysAsP1, playerNames: room.playerNames });
+      broadcastRoomPlayers(room);
+      notifyRoomsDirectory();
+      return;
+    }
+
+    // ---- CONTROLLER or SPECTATOR joins a room ----
     if (msg.type === 'join_room') {
       const code = String(msg.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) { send(ws, { type: 'join_error', message: 'Room not found. Check the code.' }); return; }
 
-      let freeIndex = -1;
-      for (let i = 0; i < room.maxPlayers; i++) {
-        if (!room.players.has(i)) { freeIndex = i; break; }
+      if (ws.userId && room.joinRequests) {
+        room.joinRequests.delete(ws.userId);
       }
-      if (freeIndex === -1) { send(ws, { type: 'join_error', message: 'That room is full.' }); return; }
+
+      if (ws.role === 'controller' && ws.roomCode === code && ws.playerIndex !== null) {
+        const color = room.colors[ws.playerIndex] || '#ef4444';
+        send(ws, {
+          type: 'joined',
+          role: 'controller',
+          code,
+          index: ws.playerIndex,
+          color,
+          maxPlayers: room.maxPlayers,
+          teamMode: room.teamMode,
+          colors: room.colors,
+          playerNames: room.playerNames,
+          matchConfig: room.matchConfig,
+          matchStatus: room.matchStatus,
+          lastGameState: room.lastGameState,
+          winnerInfo: room.winnerInfo,
+          chatHistory: room.chatHistory,
+          connectedSlots: Array.from(room.players.keys()),
+          spectatorCount: room.spectators ? room.spectators.size : 0
+        });
+        return;
+      }
+
+      if (ws.role === 'spectator' && ws.roomCode === code) {
+        send(ws, {
+          type: 'joined',
+          role: 'spectator',
+          code,
+          index: -1,
+          color: '#94a3b8',
+          maxPlayers: room.maxPlayers,
+          teamMode: room.teamMode,
+          colors: room.colors,
+          playerNames: room.playerNames,
+          matchConfig: room.matchConfig,
+          matchStatus: room.matchStatus,
+          lastGameState: room.lastGameState,
+          winnerInfo: room.winnerInfo,
+          chatHistory: room.chatHistory,
+          connectedSlots: Array.from(room.players.keys()),
+          spectatorCount: room.spectators ? room.spectators.size : 0
+        });
+        return;
+      }
+
+      let freeIndex = -1;
+      if (!msg.asSpectator) {
+        const minSlot = room.hostPlaysAsP1 ? 1 : 0;
+        const preferred = Number.isInteger(msg.reconnectIndex) ? msg.reconnectIndex : -1;
+        if (preferred >= minSlot && preferred < room.maxPlayers && !room.players.has(preferred)) {
+          freeIndex = preferred;
+        } else {
+          for (let i = minSlot; i < room.maxPlayers; i++) {
+            if (!room.players.has(i)) { freeIndex = i; break; }
+          }
+        }
+      }
+
+      // If user asked to spectate OR all active player slots (up to 6) are full, join as live Spectator!
+      if (freeIndex === -1) {
+        if (msg.rejectIfFull) {
+          send(ws, { type: 'join_error', message: 'That room is full.' });
+          return;
+        }
+        room.spectators.add(ws);
+        ws.role = 'spectator';
+        ws.roomCode = code;
+        ws.playerIndex = null;
+        ws.spectatorName = ws.username || `Spectator`;
+        send(ws, {
+          type: 'joined',
+          role: 'spectator',
+          code,
+          index: -1,
+          color: '#94a3b8',
+          maxPlayers: room.maxPlayers,
+          teamMode: room.teamMode,
+          colors: room.colors,
+          playerNames: room.playerNames,
+          matchConfig: room.matchConfig,
+          matchStatus: room.matchStatus,
+          lastGameState: room.lastGameState,
+          winnerInfo: room.winnerInfo,
+          chatHistory: room.chatHistory,
+          connectedSlots: Array.from(room.players.keys()),
+          spectatorCount: room.spectators.size
+        });
+        broadcastRoomPlayers(room);
+        notifyRoomsDirectory();
+        return;
+      }
 
       room.players.set(freeIndex, ws);
       ws.role = 'controller';
       ws.roomCode = code;
       ws.playerIndex = freeIndex;
 
+      if (ws.username) {
+        room.playerNames[freeIndex] = ws.username;
+        room.playerUserIds.set(freeIndex, ws.userId);
+      } else {
+        room.playerNames[freeIndex] = `P${freeIndex + 1}`;
+        room.playerUserIds.delete(freeIndex);
+      }
+
       const color = room.colors[freeIndex] || '#ef4444';
-      send(ws, { type: 'joined', index: freeIndex, color, maxPlayers: room.maxPlayers, teamMode: room.teamMode });
-      send(room.hostWs, { type: 'player_joined', index: freeIndex });
+      send(ws, {
+        type: 'joined',
+        role: 'controller',
+        code,
+        index: freeIndex,
+        color,
+        maxPlayers: room.maxPlayers,
+        teamMode: room.teamMode,
+        colors: room.colors,
+        playerNames: room.playerNames,
+        matchConfig: room.matchConfig,
+        matchStatus: room.matchStatus,
+        lastGameState: room.lastGameState,
+        winnerInfo: room.winnerInfo,
+        chatHistory: room.chatHistory,
+        connectedSlots: Array.from(room.players.keys()),
+        spectatorCount: room.spectators ? room.spectators.size : 0
+      });
+      send(room.hostWs, {
+        type: 'player_joined',
+        index: freeIndex,
+        username: room.playerNames[freeIndex],
+        userId: ws.userId || null
+      });
+      broadcastRoomPlayers(room);
+      notifyRoomsDirectory();
+      return;
+    }
+
+    // ---- HOST starts or resets a match ----
+    if (msg.type === 'match_started') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+      room.matchStatus = 'playing';
+      room.winnerInfo = null;
+      room.statsRecordedForMatch = false;
+      if (msg.matchConfig && typeof msg.matchConfig === 'object') {
+        room.matchConfig = { ...room.matchConfig, ...msg.matchConfig };
+        room.maxPlayers = Math.min(Math.max(parseInt(room.matchConfig.maxPlayers, 10) || room.maxPlayers, 2), 6);
+        room.teamMode = !!room.matchConfig.teamMode;
+      }
+      if (Array.isArray(msg.colors)) room.colors = msg.colors.slice(0, 6);
+      if (Array.isArray(msg.playerNames)) {
+        room.playerNames = msg.playerNames.slice(0, room.maxPlayers);
+      }
+      broadcastToControllers(room, {
+        type: 'match_started',
+        matchStatus: room.matchStatus,
+        matchConfig: room.matchConfig,
+        colors: room.colors,
+        playerNames: room.playerNames
+      });
+      notifyRoomsDirectory();
+      return;
+    }
+
+    // ---- HOST broadcasts authoritative game state ----
+    if (msg.type === 'game_state') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+      const prevStatus = room.matchStatus;
+      const statePayload = {
+        type: 'game_state',
+        status: msg.status || room.matchStatus,
+        players: Array.isArray(msg.players) ? msg.players : [],
+        timeRemaining: typeof msg.timeRemaining === 'number' ? msg.timeRemaining : null,
+        teamL: typeof msg.teamL === 'number' ? msg.teamL : null,
+        teamR: typeof msg.teamR === 'number' ? msg.teamR : null,
+        winner: msg.winner || null,
+        callout: msg.callout || null,
+        dust: Array.isArray(msg.dust) ? msg.dust : null
+      };
+      if (Array.isArray(msg.playerNames)) statePayload.playerNames = msg.playerNames;
+      if (Array.isArray(msg.colors)) statePayload.colors = msg.colors;
+      if (msg.matchConfig) statePayload.matchConfig = msg.matchConfig;
+
+      if (statePayload.status) room.matchStatus = statePayload.status;
+      if (statePayload.winner) room.winnerInfo = statePayload.winner;
+      else if (statePayload.status === 'playing') {
+        room.winnerInfo = null;
+        room.statsRecordedForMatch = false;
+      }
+      if (statePayload.status === 'finished') {
+        recordMatchStats(room, statePayload);
+      }
+      if (statePayload.status !== prevStatus) {
+        notifyRoomsDirectory();
+      }
+      room.lastGameState = {
+        ...statePayload,
+        playerNames: statePayload.playerNames || room.playerNames,
+        colors: statePayload.colors || room.colors,
+        matchConfig: statePayload.matchConfig || room.matchConfig,
+        dust: null,
+        callout: null
+      };
+      broadcastToControllers(room, statePayload);
       return;
     }
 
     // ---- CONTROLLER presses the button ----
     if (msg.type === 'lunge') {
-      if (ws.role !== 'controller' || !ws.roomCode) return;
+      if (ws.role !== 'controller' || !ws.roomCode || ws.playerIndex === null) return;
       const room = rooms.get(ws.roomCode);
-      if (!room) return;
+      if (!room || room.players.get(ws.playerIndex) !== ws) return;
       send(room.hostWs, { type: 'lunge', index: ws.playerIndex });
       return;
     }
 
-    // ---- HOST reports a score update, relayed to controllers (optional UX) ----
+    // ---- HOST reports a score update, relayed to controllers ----
     if (msg.type === 'score_update') {
       if (ws.role !== 'host' || !ws.roomCode) return;
       const room = rooms.get(ws.roomCode);
       if (!room) return;
-      for (const [, pws] of room.players) send(pws, { type: 'score_update', scores: msg.scores });
+      broadcastToControllers(room, { type: 'score_update', scores: msg.scores });
       return;
     }
-  });
 
-  ws.on('close', () => {
+    // ---- REAL-TIME ROOM CHAT & EMOJIS ----
+    if (msg.type === 'chat_message') {
+      if (!ws.roomCode || !ws.role) {
+        send(ws, { type: 'chat_error', message: 'Join a room before sending chat messages.' });
+        return;
+      }
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+
+      const isAuthorizedMember =
+        (ws.role === 'host' && room.hostWs === ws) ||
+        (ws.role === 'controller' && room.players.get(ws.playerIndex) === ws) ||
+        (ws.role === 'spectator' && room.spectators && room.spectators.has(ws));
+      if (!isAuthorizedMember) {
+        send(ws, { type: 'chat_error', message: 'Unauthorized room access.' });
+        return;
+      }
+
+      const rawText = typeof msg.text === 'string' ? msg.text.trim() : '';
+      if (!rawText || rawText.length > 300) {
+        send(ws, { type: 'chat_error', message: 'Message must be 1 to 300 characters.' });
+        return;
+      }
+
+      const senderName = ws.role === 'spectator'
+        ? `${ws.username || ws.spectatorName || 'Spectator'} (Spec)`
+        : (ws.username || (ws.role === 'host' ? 'Host' : `P${ws.playerIndex + 1}`));
+      const chatPayload = {
+        type: 'chat_message_received',
+        id: crypto.randomUUID(),
+        roomCode: room.code,
+        sender: senderName,
+        senderRole: ws.role,
+        playerIndex: ws.playerIndex,
+        color: ws.role === 'controller' ? (room.colors[ws.playerIndex] || '#f59e0b') : (ws.role === 'spectator' ? '#38bdf8' : '#f59e0b'),
+        text: rawText,
+        timestamp: Date.now()
+      };
+      room.chatHistory.push(chatPayload);
+      if (room.chatHistory.length > 50) room.chatHistory.shift();
+      broadcastToRoom(room, chatPayload);
+      return;
+    }
+
+    // ---- GAME INVITATIONS OVER WEBSOCKET ----
+    if (msg.type === 'game_invite') {
+      if (!ws.userId) {
+        send(ws, { type: 'game_invite_error', message: 'Sign in to invite friends.' });
+        return;
+      }
+      const result = await inviteService.createInvite({
+        fromUser: { _id: ws.userId, username: ws.username },
+        toUserId: msg.toUserId,
+        roomCode: msg.roomCode || ws.roomCode,
+        roomsMap: rooms,
+        presenceService
+      });
+      if (result.error) {
+        send(ws, { type: 'game_invite_error', message: result.error });
+      } else {
+        send(ws, { type: 'game_invite_sent', invite: result.invite });
+      }
+      return;
+    }
+
+    if (msg.type === 'game_invite_respond') {
+      if (!ws.userId) return;
+      const result = inviteService.respondToInvite({
+        inviteId: String(msg.inviteId || ''),
+        userId: ws.userId,
+        username: ws.username,
+        accept: !!msg.accept,
+        roomsMap: rooms,
+        presenceService
+      });
+      send(ws, { type: 'game_invite_response_result', ...result });
+      return;
+    }
+  }
+
+  ws.on('close', async () => {
+    let roomChanged = false;
     if (ws.role === 'host' && ws.roomCode) {
       const room = rooms.get(ws.roomCode);
-      if (room) {
-        for (const [, pws] of room.players) send(pws, { type: 'host_left' });
+      if (room && room.hostWs === ws) {
+        broadcastToControllers(room, { type: 'host_left' });
         rooms.delete(ws.roomCode);
+        roomChanged = true;
       }
     }
     if (ws.role === 'controller' && ws.roomCode) {
       const room = rooms.get(ws.roomCode);
-      if (room) {
-        room.players.delete(ws.playerIndex);
-        send(room.hostWs, { type: 'player_left', index: ws.playerIndex });
+      if (room && room.players.get(ws.playerIndex) === ws) {
+        const leftIdx = ws.playerIndex;
+        room.players.delete(leftIdx);
+        room.playerUserIds.delete(leftIdx);
+        room.playerNames[leftIdx] = `P${leftIdx + 1}`;
+        send(room.hostWs, { type: 'player_left', index: leftIdx });
+        broadcastRoomPlayers(room);
+        roomChanged = true;
       }
     }
+    if (ws.role === 'spectator' && ws.roomCode) {
+      const room = rooms.get(ws.roomCode);
+      if (room && room.spectators && room.spectators.delete(ws)) {
+        broadcastRoomPlayers(room);
+        roomChanged = true;
+      }
+    }
+    if (roomChanged) notifyRoomsDirectory();
+    await presenceService.detachSocket(ws);
   });
 });
 
+const wsHeartbeat = setInterval(() => {
+  wss.clients.forEach((client) => {
+    if (client.isAlive === false) return client.terminate();
+    client.isAlive = false;
+    try { client.ping(); } catch {}
+  });
+}, 25000);
+wss.on('close', () => clearInterval(wsHeartbeat));
+
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('Sumo party server listening on', PORT));
+
+async function startServer() {
+  await connectMongo();
+  server.listen(PORT, () => console.log('Sumo party server listening on', PORT));
+}
+
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, server, startServer, rooms };

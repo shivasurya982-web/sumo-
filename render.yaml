@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: sumo-party
+    env: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: sumo_party
+      - key: JWT_SECRET
+        generateValue: true
