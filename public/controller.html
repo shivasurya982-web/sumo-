@@ -389,7 +389,7 @@
       justify-content: center;
       gap: 10px;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
     }
 
     .push-btn:active,
@@ -446,7 +446,7 @@
       font-size: 12.5px;
       font-weight: bold;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
     }
 
     .spec-cmd-btn:active {
@@ -807,13 +807,52 @@
     const interpTargets = [];
     let interpLoopRunning = false;
     let lastInterpTime = 0;
+    let lastStateSeq = 0;
     let lastLocalPushAt = 0;
     let rttInterval = null;
+    let reconnectTimer = null;
+    let hasConnectedOnce = false;
     let currentRttMs = null;
     let pendingStatePacket = null;
     let queuedDust = [];
     let queuedCallout = null;
     let stateFlushScheduled = false;
+    const LUNGE_JSON = '{"type":"lunge"}';
+
+    const ctrlPerf = {
+      debugEnabled: new URLSearchParams(location.search).get('debug') === '1',
+      rttMs: 0, fps: 0, rxHz: 0, rxCount: 0, pushCount: 0,
+      staleDropped: 0, reconnectCount: 0, serverPerf: null,
+      _winStart: performance.now(), _winRx: 0, _winFrames: 0
+    };
+    window.SumoPerf = ctrlPerf;
+
+    function updatePerfHud() {
+      const now = performance.now();
+      if (now - ctrlPerf._winStart >= 1000) {
+        const sec = (now - ctrlPerf._winStart) / 1000;
+        ctrlPerf.rxHz = Math.round(ctrlPerf._winRx / sec);
+        ctrlPerf.fps = Math.round(ctrlPerf._winFrames / sec);
+        ctrlPerf._winStart = now;
+        ctrlPerf._winRx = 0;
+        ctrlPerf._winFrames = 0;
+      }
+      if (!ctrlPerf.debugEnabled) {
+        const existing = document.getElementById('ctrlPerfHud');
+        if (existing) existing.classList.add('hidden');
+        return;
+      }
+      let hud = document.getElementById('ctrlPerfHud');
+      if (!hud) {
+        hud = document.createElement('div');
+        hud.id = 'ctrlPerfHud';
+        hud.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:90;background:rgba(0,0,0,0.82);border:1px solid #f59e0b;border-radius:8px;padding:6px 9px;font:11px/1.4 monospace;color:#86efac;pointer-events:none;';
+        document.body.appendChild(hud);
+      }
+      hud.classList.remove('hidden');
+      const sp = ctrlPerf.serverPerf ? ` | srvSkip:${ctrlPerf.serverPerf.congestedSkipped}` : '';
+      hud.textContent = `FPS:${ctrlPerf.fps} | RX:${ctrlPerf.rxHz}Hz | RTT:${ctrlPerf.rttMs}ms | PUSH:${ctrlPerf.pushCount} | Stale:${ctrlPerf.staleDropped} | Reconn:${ctrlPerf.reconnectCount}${sp}`;
+    }
 
     function lerpAngle(cur, target, t) {
       const diff = ((((target - cur) % 360) + 540) % 360) - 180;
@@ -822,6 +861,7 @@
 
     function resetControllerRenderState() {
       interpTargets.length = 0;
+      lastStateSeq = 0;
       pendingStatePacket = null;
       queuedDust.length = 0;
       queuedCallout = null;
@@ -830,6 +870,7 @@
       lastNamesKey = '';
       lastStatusUiKey = '';
       lastRuleUiKey = '';
+      stopHoldPush();
     }
 
     function interpRenderLoop() {
@@ -838,7 +879,6 @@
         return;
       }
 
-      // Always flush latest coalesced WebSocket snapshot at frame start
       if (pendingStatePacket) {
         const pkt = pendingStatePacket;
         pendingStatePacket = null;
@@ -846,13 +886,13 @@
         applyGameState(pkt);
       }
 
-      // Use unified performance.now() clock matching applyGameState & triggerPush
       const now = performance.now();
+      ctrlPerf._winFrames++;
       const dt = lastInterpTime ? Math.min(50, Math.max(4, now - lastInterpTime)) : 16.67;
       lastInterpTime = now;
       const frames = dt / 16.67;
-      const posBlend = Math.min(1, 1 - Math.exp(-dt * 0.03));
-      const angBlend = Math.min(1, 1 - Math.exp(-dt * 0.04));
+      const posBlend = Math.min(1, 1 - Math.exp(-dt * 0.032));
+      const angBlend = Math.min(1, 1 - Math.exp(-dt * 0.045));
 
       for (let i = 0; i < roomConfig.maxPlayers; i++) {
         const st = interpTargets[i];
@@ -860,19 +900,27 @@
 
         if (!st.elim) {
           const speed = Math.hypot(st.vx || 0, st.vy || 0);
-          // Match Host physics: smooth rotation when standing/inching + friction-decayed glide when shoved/lunging
           if (matchStatus === 'playing' && speed < 0.8) {
+            // Smooth forward spin + soft phase reconciliation toward latency-compensated host angle
             st.ta = (st.ta + 3.4 * frames) % 360;
-          } else if (speed > 0.05) {
-            const damp = Math.pow(0.86, frames);
-            st.tx = Math.max(10, Math.min(490, st.tx + st.vx * frames * 0.85));
-            st.ty = Math.max(10, Math.min(410, st.ty + st.vy * frames * 0.85));
-            st.vx *= damp;
-            st.vy *= damp;
+            const angErr = ((((st.compA - st.ta) % 360) + 540) % 360) - 180;
+            if (Math.abs(angErr) > 12) {
+              st.ta = (st.ta + angErr * Math.min(0.25, 0.08 * frames) + 360) % 360;
+            }
+          } else {
+            st.ta = st.compA;
+            if (speed > 0.08) {
+              const damp = Math.pow(0.86, frames);
+              st.x = Math.max(10, Math.min(490, st.x + st.vx * frames * 0.55));
+              st.y = Math.max(10, Math.min(410, st.y + st.vy * frames * 0.55));
+              st.vx *= damp;
+              st.vy *= damp;
+            }
           }
+        } else {
+          st.ta = st.compA;
         }
 
-        // Smoothly decay local optimistic tap nudge back to authoritative state
         if (st.optX || st.optY) {
           const optDecay = Math.exp(-dt * 0.016);
           st.optX *= optDecay;
@@ -904,6 +952,7 @@
           SumoArena.updateWrestlerTransform(i, drawX, drawY, st.a, isPushing, st.elim);
         }
       }
+      updatePerfHud();
       requestAnimationFrame(interpRenderLoop);
     }
 
@@ -920,6 +969,17 @@
 
     function queueGameState(state) {
       if (!state) return;
+      ctrlPerf.rxCount++;
+      ctrlPerf._winRx++;
+      if (typeof state.seq === 'number') {
+        const isNewMatchReset = state.seq <= 3 && lastStateSeq > 20;
+        if (!isNewMatchReset && state.seq <= lastStateSeq) {
+          ctrlPerf.staleDropped++;
+          return;
+        }
+        lastStateSeq = state.seq;
+      }
+
       if (Array.isArray(state.dust) && state.dust.length) {
         for (let k = 0; k < state.dust.length && queuedDust.length < 8; k++) {
           queuedDust.push(state.dust[k]);
@@ -928,7 +988,6 @@
       if (state.callout) queuedCallout = state.callout;
       pendingStatePacket = state;
 
-      // Apply immediately if rAF loop isn't active yet or critical event arrived; otherwise coalesce to next animation frame
       if (!interpLoopRunning || state.status === 'finished' || state.winner || !arenaBuilt) {
         const pkt = pendingStatePacket;
         pendingStatePacket = null;
@@ -973,34 +1032,36 @@
       ensureInterpLoop();
 
       const now = performance.now();
+      const halfRttFrames = Math.min(4.5, ((currentRttMs || 40) * 0.5) / 16.67);
       let scoreChanged = false;
       if (Array.isArray(state.players)) {
         state.players.forEach((p) => {
           const isOut = !!p.elim;
           const vx = typeof p.vx === 'number' ? p.vx : 0;
           const vy = typeof p.vy === 'number' ? p.vy : 0;
+          const speed = Math.hypot(vx, vy);
+          const compX = isOut ? p.x : Math.max(10, Math.min(490, p.x + vx * halfRttFrames * 0.65));
+          const compY = isOut ? p.y : Math.max(10, Math.min(410, p.y + vy * halfRttFrames * 0.65));
+          const compA = (!isOut && matchStatus === 'playing' && speed < 0.8)
+            ? (p.a + 3.4 * halfRttFrames) % 360
+            : p.a;
+
           const prev = interpTargets[p.i];
-          const jumped = !prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 85 || (prev.elim && !isOut);
+          const jumped = !prev || Math.hypot(compX - prev.x, compY - prev.y) > 85 || (prev.elim && !isOut);
           if (jumped) {
             interpTargets[p.i] = {
-              x: p.x, y: p.y, a: p.a,
-              tx: p.x, ty: p.y, ta: p.a,
+              x: compX, y: compY, a: compA,
+              tx: compX, ty: compY, ta: compA, compA,
               vx, vy, optX: 0, optY: 0,
               push: !!p.push, elim: isOut,
               lastUpdateAt: now,
-              rx: p.x, ry: p.y, ra: p.a, rpush: !!p.push, relim: isOut
+              rx: compX, ry: compY, ra: compA, rpush: !!p.push, relim: isOut
             };
-            SumoArena.updateWrestlerTransform(p.i, p.x, p.y, p.a, !!p.push, isOut);
+            SumoArena.updateWrestlerTransform(p.i, compX, compY, compA, !!p.push, isOut);
           } else {
-            prev.tx = p.x;
-            prev.ty = p.y;
-            // Gentle phase correction on angle so predicted idle spin doesn't jitter backward
-            const angErr = ((((p.a - prev.ta) % 360) + 540) % 360) - 180;
-            if (Math.abs(angErr) > 35 || Math.hypot(vx, vy) >= 0.8 || matchStatus !== 'playing') {
-              prev.ta = p.a;
-            } else {
-              prev.ta = (prev.ta + angErr * 0.45 + 360) % 360;
-            }
+            prev.tx = compX;
+            prev.ty = compY;
+            prev.compA = compA;
             prev.vx = vx;
             prev.vy = vy;
             prev.push = !!p.push;
@@ -1039,30 +1100,38 @@
     }
 
     function connect() {
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      clearTimeout(reconnectTimer);
       try {
         ws = new WebSocket(getWsUrl());
         ws.addEventListener('open', () => {
           wsReady = true;
+          if (hasConnectedOnce) ctrlPerf.reconnectCount++;
+          hasConnectedOnce = true;
           setStatus(true, 'connected');
           const token = window.SumoAuth ? SumoAuth.getToken() : '';
           if (token) {
             ws.send(JSON.stringify({ type: 'authenticate', token }));
           }
           if (currentCode) attemptJoin(currentCode, myIndex);
-          ws.send(JSON.stringify({ type: 'ping_rtt', t: Date.now() }));
+          ws.send(JSON.stringify({ type: 'ping_rtt', t: Date.now(), debug: ctrlPerf.debugEnabled }));
           clearInterval(rttInterval);
           rttInterval = setInterval(() => {
             if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ type: 'ping_rtt', t: Date.now() }));
+              ws.send(JSON.stringify({ type: 'ping_rtt', t: Date.now(), debug: ctrlPerf.debugEnabled }));
             }
-          }, 4000);
+          }, 3000);
         });
         ws.addEventListener('close', () => {
           wsReady = false;
           clearInterval(rttInterval);
+          stopHoldPush();
           setStatus(false, 'disconnected');
           if (myIndex !== null) updateMatchStatusUI(matchStatus, null);
-          setTimeout(connect, 1000);
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connect, 900);
         });
         ws.addEventListener('error', () => {
           wsReady = false;
@@ -1073,6 +1142,8 @@
 
           if (msg.type === 'pong_rtt' && typeof msg.t === 'number') {
             currentRttMs = Math.max(1, Date.now() - msg.t);
+            ctrlPerf.rttMs = currentRttMs;
+            if (msg.perf) ctrlPerf.serverPerf = msg.perf;
             setStatus(currentRttMs <= 260, `connected • ${currentRttMs}ms`);
             return;
           }
@@ -1251,37 +1322,58 @@
 
     // ---- Individual PUSH button (strictly controls only this socket's assigned player) ----
     const pushBtn = document.getElementById('pushBtn');
-    function triggerPush(e) {
-      if (e) e.preventDefault();
-      if (myRole === 'spectator' || pushBtn.disabled || myIndex === null || myIndex < 0) return;
-
-      const now = performance.now();
-      pushBtn.classList.add('pressed');
-      if (navigator.vibrate) {
-        try { navigator.vibrate(22); } catch {}
+    let holdPushInterval = null;
+    function stopHoldPush() {
+      pushBtn.classList.remove('pressed');
+      if (holdPushInterval) {
+        clearInterval(holdPushInterval);
+        holdPushInterval = null;
       }
-
-      if (now - lastLocalPushAt < 120) return;
+    }
+    function sendSinglePush() {
+      if (myRole === 'spectator' || pushBtn.disabled || myIndex === null || myIndex < 0) return;
+      const now = performance.now();
+      if (now - lastLocalPushAt < 128) return;
       lastLocalPushAt = now;
+      ctrlPerf.pushCount++;
 
-      // Immediate optimistic local feedback so controls feel instant even over slower links
       const st = interpTargets[myIndex];
       if (st && !st.elim) {
         st.localPushUntil = now + 165;
-        const rad = ((st.ta ?? st.a ?? 0) * Math.PI) / 180;
+        const rad = ((st.a ?? st.ta ?? 0) * Math.PI) / 180;
         st.optX = Math.max(-10, Math.min(10, (st.optX || 0) + Math.cos(rad) * 5.5));
         st.optY = Math.max(-10, Math.min(10, (st.optY || 0) + Math.sin(rad) * 5.5));
         ensureInterpLoop();
       }
-
-      if (wsReady) ws.send(JSON.stringify({ type: 'lunge' }));
+      if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(LUNGE_JSON);
+      }
+    }
+    function triggerPush(e) {
+      if (e) e.preventDefault();
+      if (myRole === 'spectator' || pushBtn.disabled || myIndex === null || myIndex < 0) return;
+      pushBtn.classList.add('pressed');
+      if (navigator.vibrate) {
+        try { navigator.vibrate(20); } catch {}
+      }
+      sendSinglePush();
+      if (!holdPushInterval && (!e || e.type === 'pointerdown')) {
+        holdPushInterval = setInterval(sendSinglePush, 135);
+      }
     }
     pushBtn.addEventListener('pointerdown', triggerPush);
-    pushBtn.addEventListener('pointerup', () => pushBtn.classList.remove('pressed'));
-    pushBtn.addEventListener('pointercancel', () => pushBtn.classList.remove('pressed'));
-    pushBtn.addEventListener('pointerleave', () => pushBtn.classList.remove('pressed'));
+    pushBtn.addEventListener('pointerup', stopHoldPush);
+    pushBtn.addEventListener('pointercancel', stopHoldPush);
+    pushBtn.addEventListener('pointerleave', stopHoldPush);
+    window.addEventListener('blur', stopHoldPush);
 
     document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        ctrlPerf.debugEnabled = !ctrlPerf.debugEnabled;
+        updatePerfHud();
+        return;
+      }
       if (document.getElementById('playScreen').classList.contains('hidden')) return;
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
@@ -1291,7 +1383,7 @@
     });
     document.addEventListener('keyup', (e) => {
       if (e.code === 'Space' || e.code === 'Enter') {
-        pushBtn.classList.remove('pressed');
+        stopHoldPush();
       }
     });
   </script>

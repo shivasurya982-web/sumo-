@@ -202,13 +202,19 @@ function broadcastToControllers(room, obj, skipCongested = false) {
   const raw = JSON.stringify(obj);
   for (const [, pws] of room.players) {
     if (!pws || pws.readyState !== pws.OPEN) continue;
-    if (skipCongested && pws.bufferedAmount > 2048) continue;
+    if (skipCongested && pws.bufferedAmount > 4096) {
+      if (room.perf) room.perf.congestedSkipped++;
+      continue;
+    }
     pws.send(raw);
   }
   if (room.spectators) {
     for (const sws of room.spectators) {
       if (!sws || sws.readyState !== sws.OPEN) continue;
-      if (skipCongested && sws.bufferedAmount > 2048) continue;
+      if (skipCongested && sws.bufferedAmount > 4096) {
+        if (room.perf) room.perf.congestedSkipped++;
+        continue;
+      }
       sws.send(raw);
     }
   }
@@ -343,20 +349,23 @@ wss.on('connection', (ws) => {
     if (ws.role !== 'host' || !ws.roomCode) return;
     const room = rooms.get(ws.roomCode);
     if (!room) return;
+    if (!room.perf) room.perf = { lungeCount: 0, stateCount: 0, congestedSkipped: 0 };
+    room.perf.stateCount++;
+
     const prevStatus = room.matchStatus;
     const playersList = Array.isArray(msg.players) ? msg.players : [];
     const statePayload = {
       type: 'game_state',
       status: msg.status || room.matchStatus,
-      players: playersList,
-      timeRemaining: typeof msg.timeRemaining === 'number' ? msg.timeRemaining : null,
-      teamL: typeof msg.teamL === 'number' ? msg.teamL : null,
-      teamR: typeof msg.teamR === 'number' ? msg.teamR : null,
-      winner: msg.winner || null,
-      callout: msg.callout || null,
-      dust: Array.isArray(msg.dust) ? msg.dust : null
+      players: playersList
     };
     if (typeof msg.seq === 'number') statePayload.seq = msg.seq;
+    if (typeof msg.timeRemaining === 'number') statePayload.timeRemaining = msg.timeRemaining;
+    if (typeof msg.teamL === 'number') statePayload.teamL = msg.teamL;
+    if (typeof msg.teamR === 'number') statePayload.teamR = msg.teamR;
+    if (msg.winner) statePayload.winner = msg.winner;
+    if (msg.callout) statePayload.callout = msg.callout;
+    if (Array.isArray(msg.dust) && msg.dust.length) statePayload.dust = msg.dust;
     if (Array.isArray(msg.playerNames)) statePayload.playerNames = msg.playerNames;
     if (Array.isArray(msg.colors)) statePayload.colors = msg.colors;
     if (msg.matchConfig) statePayload.matchConfig = msg.matchConfig;
@@ -380,6 +389,10 @@ wss.on('connection', (ws) => {
 
     room.lastGameState = {
       ...statePayload,
+      timeRemaining: typeof statePayload.timeRemaining === 'number' ? statePayload.timeRemaining : null,
+      teamL: typeof statePayload.teamL === 'number' ? statePayload.teamL : null,
+      teamR: typeof statePayload.teamR === 'number' ? statePayload.teamR : null,
+      winner: statePayload.winner || null,
       playerNames: statePayload.playerNames || room.playerNames,
       colors: statePayload.colors || room.colors,
       matchConfig: statePayload.matchConfig || room.matchConfig,
@@ -409,6 +422,8 @@ wss.on('connection', (ws) => {
       if (ws.role !== 'controller' || !ws.roomCode || ws.playerIndex === null) return;
       const room = rooms.get(ws.roomCode);
       if (!room || room.players.get(ws.playerIndex) !== ws) return;
+      if (!room.perf) room.perf = { lungeCount: 0, stateCount: 0, congestedSkipped: 0 };
+      room.perf.lungeCount++;
       send(room.hostWs, { type: 'lunge', index: ws.playerIndex });
       return;
     }
@@ -423,7 +438,12 @@ wss.on('connection', (ws) => {
       return;
     }
     if (parsed.type === 'ping_rtt') {
-      send(ws, { type: 'pong_rtt', t: parsed.t || Date.now() });
+      const pong = { type: 'pong_rtt', t: parsed.t || Date.now() };
+      if (parsed.debug && ws.roomCode) {
+        const room = rooms.get(ws.roomCode);
+        if (room && room.perf) pong.perf = room.perf;
+      }
+      send(ws, pong);
       return;
     }
 

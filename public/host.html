@@ -3620,6 +3620,14 @@
     let stateSeq = 0;
     let lastCalloutBroadcast = null;
     let lastWinnerInfo = null;
+    let lastRafStepAt = 0;
+    let bgPhysicsTimer = null;
+    const hostPerf = {
+      txCount: 0, txBytes: 0, txHz: 0, bytesPerSec: 0,
+      lungeRxCount: 0, fps: 0, reconnectCount: 0,
+      _winStart: performance.now(), _winTx: 0, _winBytes: 0, _winFrames: 0
+    };
+    window.SumoPerf = hostPerf;
 
     // ---------- WEBSOCKET RESILIENCE ----------
     function getWsUrl() {
@@ -3820,6 +3828,7 @@
             return;
           }
           if (msg.type === 'lunge') {
+            hostPerf.lungeRxCount++;
             lungePlayer(msg.index, true);
             return;
           }
@@ -4503,8 +4512,9 @@
       if (!roomCode || !wsReady || players.length === 0) return;
       const now = performance.now();
       const wsBuffered = ws ? (ws.bufferedAmount || 0) : 0;
-      const minIntervalMs = wsBuffered > 4096 ? 90 : (force && !includeMeta ? 22 : 42);
-      if ((!force || !includeMeta) && now - lastStateBroadcast < minIntervalMs) return;
+      const minIntervalMs = wsBuffered > 4096 ? 85 : 40;
+      // Never throttle forced updates (PUSH responses, eliminations, resets, match finish)
+      if (!force && now - lastStateBroadcast < minIntervalMs) return;
 
       const compactPlayers = players.map((p) => {
         const pushing = !!(p.pushUntil && now < p.pushUntil);
@@ -4513,10 +4523,10 @@
           x: Math.round(p.x),
           y: Math.round(p.y),
           a: Math.round(p.angle),
-          s: p.score,
-          push: pushing,
-          elim: !!p.eliminated
+          s: p.score
         };
+        if (pushing) obj.push = true;
+        if (p.eliminated) obj.elim = true;
         if (Math.abs(p.vx) > 0.1 || Math.abs(p.vy) > 0.1) {
           obj.vx = Math.round(p.vx * 10) / 10;
           obj.vy = Math.round(p.vy * 10) / 10;
@@ -4558,7 +4568,26 @@
         payload.colors = chosenColors.slice(0, numPlayers);
         payload.matchConfig = { maxPlayers: numPlayers, teamMode, matchRule, targetWins, matchDuration };
       }
-      wsSend(payload);
+      if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          const raw = JSON.stringify(payload);
+          ws.send(raw);
+          hostPerf.txCount++;
+          hostPerf.txBytes += raw.length;
+          hostPerf._winTx++;
+          hostPerf._winBytes += raw.length;
+          if (now - hostPerf._winStart >= 1000) {
+            const elapsedSec = (now - hostPerf._winStart) / 1000;
+            hostPerf.txHz = Math.round(hostPerf._winTx / elapsedSec);
+            hostPerf.bytesPerSec = Math.round(hostPerf._winBytes / elapsedSec);
+            hostPerf.fps = Math.round(hostPerf._winFrames / elapsedSec);
+            hostPerf._winStart = now;
+            hostPerf._winTx = 0;
+            hostPerf._winBytes = 0;
+            hostPerf._winFrames = 0;
+          }
+        } catch (e) { console.error(e); }
+      }
       lastCalloutBroadcast = null;
     }
 
@@ -4671,7 +4700,29 @@
         if (panelTimerEl) panelTimerEl.classList.add('hidden');
       }
 
-      if (!loopRunning) { loopRunning = true; requestAnimationFrame(physicsLoop); }
+      if (!loopRunning) {
+        loopRunning = true;
+        lastRafStepAt = performance.now();
+        requestAnimationFrame(physicsLoop);
+        if (!bgPhysicsTimer) {
+          bgPhysicsTimer = setInterval(() => {
+            if (!loopRunning || players.length === 0) return;
+            const now = performance.now();
+            // Keep authoritative room physics running for joined players even if Host tab is throttled/backgrounded
+            if (countdownActive || (!document.hidden && now - lastRafStepAt <= 60)) return;
+            const dt = lastPhysicsTime ? Math.min(80, Math.max(0, now - lastPhysicsTime)) : FIXED_STEP_MS;
+            lastPhysicsTime = now;
+            physicsAccum += dt;
+            let steps = 0;
+            while (physicsAccum >= FIXED_STEP_MS && steps < 3) {
+              stepPhysics(now);
+              physicsAccum -= FIXED_STEP_MS;
+              steps++;
+            }
+            if (steps > 0 && !matchOver) broadcastGameState(false);
+          }, 33);
+        }
+      }
       syncChatVisibility();
       broadcastGameState(true, true);
 
@@ -4905,7 +4956,7 @@
       }
     }
 
-    function physicsLoop(frameNow) {
+    function physicsLoop() {
       if (players.length === 0) {
         loopRunning = false;
         lastPhysicsTime = 0;
@@ -4913,6 +4964,8 @@
         return;
       }
       const now = performance.now();
+      lastRafStepAt = now;
+      hostPerf._winFrames++;
       if (countdownActive) {
         lastPhysicsTime = now;
         physicsAccum = 0;

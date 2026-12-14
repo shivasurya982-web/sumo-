@@ -147,13 +147,15 @@ function startTestServer() {
     assert.strictEqual(gs1.players[0].x, 200);
     assert.strictEqual(gs1.players[0].vx, 3.5);
     assert.strictEqual(gs1.seq, 10);
+    assert.strictEqual(gs1.timeRemaining, undefined, 'Wire game_state omits null fields for lower bandwidth');
     assert.strictEqual(gs2.players[0].s, 2);
 
-    // Fast RTT ping check
+    // Fast RTT ping check + developer debug telemetry
     const pingSent = Date.now();
-    g1.send(JSON.stringify({ type: 'ping_rtt', t: pingSent }));
+    g1.send(JSON.stringify({ type: 'ping_rtt', t: pingSent, debug: true }));
     const pongMsg = await waitMsg(g1, 'pong_rtt');
     assert.strictEqual(pongMsg.t, pingSent);
+    assert.ok(pongMsg.perf && pongMsg.perf.stateCount >= 1);
 
     // Individual PUSH control enforcement
     g2.send(JSON.stringify({ type: 'lunge', index: 0 }));

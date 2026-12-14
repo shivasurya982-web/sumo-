@@ -27,7 +27,7 @@ async function ensureIndexes(database) {
 
 async function tryConnectClient(uri) {
   const c = new MongoClient(uri, {
-    serverSelectionTimeoutMS: 6000,
+    serverSelectionTimeoutMS: 10000,
     maxPoolSize: 20
   });
   await c.connect();
@@ -85,10 +85,12 @@ async function connectMongo() {
         }
       }
       db = client.db(dbName);
-      await ensureIndexes(db);
       dbReady = true;
       lastDbError = '';
       console.log(`[MongoDB] Connected to database "${dbName}"`);
+      ensureIndexes(db).catch((idxErr) => {
+        console.warn('[MongoDB] Index ensure warning:', idxErr && idxErr.message ? idxErr.message : idxErr);
+      });
       return db;
     } catch (err) {
       dbReady = false;
