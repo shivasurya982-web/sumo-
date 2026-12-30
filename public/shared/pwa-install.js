@@ -100,16 +100,16 @@
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.setAttribute('aria-labelledby', 'pwaInstallGuideTitle');
-    backdrop.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(7,10,22,0.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;';
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(44,23,9,0.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;';
 
     backdrop.innerHTML = `
-      <div style="width:100%;max-width:410px;background:#1f1f28;border:2px solid #f59e0b;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.65);color:#f8fafc;font-family:Arial,Helvetica,sans-serif;text-align:left;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-          <div id="pwaInstallGuideTitle" style="font-family:'Arial Black',Gadget,sans-serif;font-size:16px;color:#fbbf24;">Install Sumo Party</div>
-          <button type="button" id="pwaInstallGuideClose" aria-label="Close" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;width:30px;height:30px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;">&times;</button>
+      <div class="tactile-panel tactile-pop-in" style="width:100%;max-width:420px;padding:22px;text-align:left;font-family:var(--font-body,'Nunito',Arial,sans-serif);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:2.5px dashed #d4b07e;">
+          <div id="pwaInstallGuideTitle" style="font-family:var(--font-display,'Fredoka',Arial,sans-serif);font-size:18px;font-weight:700;color:#3b2010;">Install Sumo Party</div>
+          <button type="button" id="pwaInstallGuideClose" aria-label="Close" class="btn-3d btn-3d-red" style="width:34px;height:34px;padding:0;font-size:18px;line-height:1;">&times;</button>
         </div>
-        <ol id="pwaInstallGuideSteps" style="padding-left:20px;margin:0 0 16px;font-size:13.5px;line-height:1.55;color:#cbd5e1;display:flex;flex-direction:column;gap:8px;"></ol>
-        <button type="button" id="pwaInstallGuideOk" style="width:100%;padding:10px 16px;border:none;border-radius:10px;background:#f59e0b;color:#111;font-weight:bold;font-size:13.5px;cursor:pointer;">Got it</button>
+        <ol id="pwaInstallGuideSteps" style="padding-left:22px;margin:0 0 18px;font-size:13.5px;font-weight:700;line-height:1.55;color:#5d3a21;display:flex;flex-direction:column;gap:8px;"></ol>
+        <button type="button" id="pwaInstallGuideOk" class="btn-3d btn-3d-orange" style="width:100%;padding:12px 18px;font-size:15px;">Got it</button>
       </div>
     `;
 

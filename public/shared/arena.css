@@ -3,12 +3,49 @@
   position: relative;
   width: 100%;
   flex: 1 1 auto;
-  background: #17110e;
+  background-color: #7c4d27;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 234, 188, 0.30) 0%, rgba(44, 20, 6, 0.56) 86%),
+    radial-gradient(circle at 6% 8%, rgba(255, 198, 92, 0.22) 0%, transparent 24%),
+    radial-gradient(circle at 94% 8%, rgba(255, 198, 92, 0.22) 0%, transparent 24%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 228, 188, 0.06) 0px,
+      rgba(255, 228, 188, 0.06) 38px,
+      rgba(44, 20, 6, 0.22) 38px,
+      rgba(44, 20, 6, 0.22) 41px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 222, 175, 0.04) 0px,
+      rgba(255, 222, 175, 0.04) 96px,
+      rgba(44, 20, 6, 0.14) 96px,
+      rgba(44, 20, 6, 0.14) 99px
+    ),
+    linear-gradient(180deg, #966338 0%, #6f4421 55%, #553115 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  box-shadow: inset 0 10px 26px rgba(30, 12, 3, 0.42);
 }
+
+/* Subtle corner dojo wooden frame trim around the uncluttered arena */
+.relative-ring-container::before,
+.relative-ring-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(8px, 1.5vw, 18px);
+  background: linear-gradient(90deg, #2e1608, #703e1c 50%, #2e1608);
+  box-shadow: 0 0 14px rgba(24, 10, 2, 0.55);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.relative-ring-container::before { left: 0; }
+.relative-ring-container::after { right: 0; }
 
 .arena-scaler {
   width: 500px;
@@ -16,7 +53,7 @@
   position: relative;
   flex-shrink: 0;
   transform-origin: center center;
-  background: #1e1610;
+  background: transparent;
   contain: layout style;
 }
 
@@ -26,90 +63,95 @@
   top: 15px;
   width: 390px;
   height: 390px;
-  background: radial-gradient(circle at 50% 50%, #c88949 0%, #ad6d2f 70%, #874b17 100%);
-  border-radius: 12px;
-  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.85);
-  border: 3px solid #703c11;
+  background: radial-gradient(circle at 46% 40%, #d89b5a 0%, #b87535 68%, #8c4d19 100%);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 4px 12px rgba(255, 232, 188, 0.35),
+    inset 0 -8px 26px rgba(56, 26, 6, 0.5),
+    0 10px 0 #582d0e,
+    0 18px 34px rgba(24, 10, 2, 0.72);
+  border: 4px solid #6b3812;
+  outline: 3px solid #2b1506;
   pointer-events: none;
 }
 
 .sand-texture {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
-  opacity: 0.18;
-  background-image: radial-gradient(#000 1px, transparent 1px), radial-gradient(#fff 1px, transparent 1px);
-  background-size: 8px 8px;
-  background-position: 0 0, 4px 4px;
+  border-radius: 18px;
+  opacity: 0.2;
+  background-image: radial-gradient(#381c08 1px, transparent 1px), radial-gradient(#fff6e5 1px, transparent 1px);
+  background-size: 9px 9px;
+  background-position: 0 0, 4.5px 4.5px;
 }
 
 .fusa {
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 3px 6px rgba(20, 8, 0, 0.55), inset 0 2px 2px rgba(255, 255, 255, 0.5);
   z-index: 5;
 }
 
 .fusa-nw {
-  top: 8px;
-  left: 8px;
-  background: #1f2937;
-  border: 2px solid #111;
+  top: 10px;
+  left: 10px;
+  background: #27303f;
+  border: 2.5px solid #0f172a;
 }
 
 .fusa-ne {
-  top: 8px;
-  right: 8px;
-  background: #10b981;
-  border: 2px solid #047857;
+  top: 10px;
+  right: 10px;
+  background: #32c27b;
+  border: 2.5px solid #0f5d39;
 }
 
 .fusa-se {
-  bottom: 8px;
-  right: 8px;
+  bottom: 10px;
+  right: 10px;
   background: #ef4444;
-  border: 2px solid #b91c1c;
+  border: 2.5px solid #7f1d1d;
 }
 
 .fusa-sw {
-  bottom: 8px;
-  left: 8px;
-  background: #f3f4f6;
-  border: 2px solid #9ca3af;
+  bottom: 10px;
+  left: 10px;
+  background: #fffdf5;
+  border: 2.5px solid #b49a74;
 }
 
 .shio-box {
   position: absolute;
-  width: 18px;
-  height: 18px;
-  background: #5c3a21;
-  border: 2px solid #382110;
-  border-radius: 3px;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(180deg, #744a27 0%, #4e2f15 100%);
+  border: 2px solid #2e1a0a;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 3px 6px rgba(20, 8, 0, 0.5);
   z-index: 5;
 }
 
 .shio-salt {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   background: #ffffff;
   border-radius: 50%;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
 }
 
 .shio-west {
-  top: 186px;
-  left: 6px;
+  top: 185px;
+  left: 7px;
 }
 
 .shio-east {
-  top: 186px;
-  right: 6px;
+  top: 185px;
+  right: 7px;
 }
 
 .sumo-ring {
@@ -119,10 +161,13 @@
   width: 360px;
   height: 360px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, #d89b5c 0%, #be7e3e 70%, #9e5f24 100%);
-  box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.45);
-  border: 10px dashed #61340b;
-  outline: 4px solid #ebd39f;
+  background: radial-gradient(circle at 46% 42%, #e6aa69 0%, #c68443 68%, #9f5f24 100%);
+  box-shadow:
+    inset 0 0 24px rgba(72, 34, 8, 0.42),
+    inset 0 4px 10px rgba(255, 240, 200, 0.35),
+    0 4px 12px rgba(45, 20, 5, 0.45);
+  border: 10px dashed #69380c;
+  outline: 4px solid #f7e1ad;
   outline-offset: -2px;
 }
 
@@ -130,10 +175,10 @@
   position: absolute;
   width: 8px;
   height: 44px;
-  background: #ffffff;
-  border-radius: 3px;
+  background: #fffdf5;
+  border-radius: 4px;
   top: 158px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 4px rgba(45, 20, 5, 0.4);
   pointer-events: none;
   z-index: 4;
 }
@@ -201,28 +246,29 @@
   left: 0;
   top: 0;
   will-change: transform;
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(12, 12, 18, 0.86);
-  border: 1.5px solid #f59e0b;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  font-size: 10.5px;
+  background: linear-gradient(180deg, #fffdf5 0%, #f3e1bd 100%);
+  border: 2px solid #f59e0b;
+  color: #3b2010;
+  font-family: var(--font-display, 'Fredoka', 'Nunito', Arial, sans-serif);
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  max-width: 96px;
+  max-width: 104px;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
   z-index: 20;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 3px 0 rgba(59, 32, 16, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
 .wrestler-nameplate.is-self {
-  background: rgba(245, 158, 11, 0.95);
-  color: #111;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+  background: linear-gradient(180deg, #fff546 0%, #ffb703 55%, #ff7b00 100%);
+  color: #ffffff;
+  text-shadow: 0 1.5px 0 #5a1214;
+  box-shadow: 0 3px 0 #5a1214, 0 0 12px rgba(255, 183, 3, 0.75);
 }
 
 .wrestler.eliminated,
@@ -237,7 +283,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 215, 160, 0.85) 0%, rgba(200, 137, 73, 0) 75%);
+  background: radial-gradient(circle, rgba(255, 244, 214, 0.92) 0%, rgba(216, 155, 92, 0) 75%);
   pointer-events: none;
   z-index: 15;
   animation: dustPuff 0.32s ease-out forwards;

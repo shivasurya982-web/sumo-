@@ -1,0 +1,870 @@
+/* ==========================================================================
+   SUMO PARTY — TACTILE 3D CARTOON GAMING DESIGN SYSTEM
+   Inspired by warm wood surfaces, cream enamel panels, mint-green raised
+   bevels, glossy sunny-orange/candy-amber buttons, and mint-lime 3D orbs.
+   ========================================================================== */
+
+:root {
+  /* Fonts */
+  --font-display: 'Fredoka', 'Nunito', 'Trebuchet MS', Arial, sans-serif;
+  --font-body: 'Nunito', 'Trebuchet MS', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+  /* Warm Wood Surfaces */
+  --wood-light: #b98b5e;
+  --wood-mid: #966a42;
+  --wood-dark: #6f4826;
+  --wood-deep: #462812;
+  --wood-ink: #2c1709;
+
+  /* Cream Enamel Panels */
+  --cream-top: #fffdf5;
+  --cream-mid: #fbf1da;
+  --cream-warm: #f2dfc0;
+  --cream-well: #ebd2aa;
+  --cream-border: #d4b07e;
+
+  /* Mint-Green Raised Borders & Accents */
+  --mint-highlight: #a7f3c8;
+  --mint-top: #65e39f;
+  --mint-mid: #32c27b;
+  --mint-dark: #198d56;
+  --mint-rim: #0f5d39;
+
+  /* Glossy Sunny-Orange & Candy-Amber Buttons */
+  --sun-yellow: #fff546;
+  --sun-gold: #ffb703;
+  --sun-orange: #ff6b00;
+  --sun-rim: #5a1214;
+  --sun-lip: #7b1416;
+
+  --candy-top: #ffb25c;
+  --candy-mid: #ee791d;
+  --candy-bottom: #cc5308;
+  --candy-rim: #4e2108;
+
+  /* Crimson Danger / Close */
+  --crimson-top: #ff7c7c;
+  --crimson-mid: #ef4444;
+  --crimson-bottom: #b91c1c;
+  --crimson-rim: #651010;
+
+  /* Text */
+  --text-dark: #3b2010;
+  --text-muted: #765035;
+  --text-soft: #967052;
+  --text-light: #fffaf0;
+
+  /* Timing */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---- Warm Wooden Textured Base & Full 3D Sumo Dojo Environment ---- */
+.wood-bg {
+  background-color: #6b4122;
+  background-image: linear-gradient(180deg, #98693e 0%, #754a26 60%, #523015 100%);
+}
+
+.dojo-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  background: linear-gradient(180deg, #744926 0%, #9b6b40 48%, #5e381a 100%);
+}
+
+/* Upper Wooden Dojo Wall & Backlit Shoji Screens */
+.dojo-wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 62%;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 224, 178, 0.04) 0px,
+      rgba(255, 224, 178, 0.04) 28px,
+      rgba(44, 21, 7, 0.14) 28px,
+      rgba(44, 21, 7, 0.14) 31px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 215, 160, 0.03) 0px,
+      rgba(255, 215, 160, 0.03) 3px,
+      rgba(38, 17, 5, 0.04) 3px,
+      rgba(38, 17, 5, 0.04) 12px
+    ),
+    linear-gradient(180deg, #6b3f1e 0%, #8f5c34 56%, #744622 100%);
+  box-shadow: inset 0 -18px 40px rgba(32, 14, 4, 0.45);
+}
+
+.dojo-shoji {
+  position: absolute;
+  top: 10%;
+  bottom: 22%;
+  border: 6px solid #4a260f;
+  outline: 2px solid #2b1407;
+  border-radius: 6px;
+  background-color: #f6dfad;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 44px,
+      rgba(88, 46, 18, 0.72) 44px,
+      rgba(88, 46, 18, 0.72) 49px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 34px,
+      rgba(88, 46, 18, 0.72) 34px,
+      rgba(88, 46, 18, 0.72) 39px
+    ),
+    radial-gradient(circle at 50% 42%, rgba(255, 252, 235, 0.92) 0%, rgba(255, 224, 158, 0.72) 60%, rgba(217, 154, 78, 0.58) 100%);
+  box-shadow:
+    inset 0 6px 16px rgba(68, 32, 10, 0.42),
+    0 0 36px rgba(255, 220, 145, 0.25);
+  opacity: 0.62;
+}
+
+.dojo-shoji-left {
+  left: 7%;
+  width: 24%;
+}
+
+.dojo-shoji-center {
+  left: 34%;
+  right: 34%;
+  opacity: 0.42;
+}
+
+.dojo-shoji-right {
+  right: 7%;
+  width: 24%;
+}
+
+.dojo-wainscot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 160, 0.06) 0px,
+      rgba(255, 210, 160, 0.06) 64px,
+      rgba(34, 15, 4, 0.28) 64px,
+      rgba(34, 15, 4, 0.28) 68px
+    ),
+    linear-gradient(180deg, #5d3518 0%, #46250f 65%, #321909 100%);
+  border-top: 5px solid #3c1f0c;
+  box-shadow: inset 0 3px 0 rgba(255, 214, 162, 0.2);
+}
+
+/* 3D Perspective Wooden Dojo Floorboards */
+.dojo-floor-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40%;
+  overflow: hidden;
+  perspective: 520px;
+}
+
+.dojo-floor-horizon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: linear-gradient(180deg, rgba(28, 12, 3, 0.72) 0%, rgba(28, 12, 3, 0) 100%);
+  z-index: 2;
+}
+
+.dojo-floor-plane {
+  position: absolute;
+  left: -35%;
+  right: -35%;
+  bottom: -6%;
+  height: 148%;
+  transform-origin: bottom center;
+  transform: rotateX(58deg);
+  background-color: #9e6a3b;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 232, 195, 0.09) 0px,
+      rgba(255, 232, 195, 0.09) 56px,
+      rgba(48, 22, 6, 0.34) 56px,
+      rgba(48, 22, 6, 0.34) 60px,
+      rgba(224, 166, 108, 0.08) 60px,
+      rgba(224, 166, 108, 0.08) 116px,
+      rgba(48, 22, 6, 0.34) 116px,
+      rgba(48, 22, 6, 0.34) 120px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 68px,
+      rgba(48, 22, 6, 0.22) 68px,
+      rgba(48, 22, 6, 0.22) 71px
+    ),
+    linear-gradient(180deg, #744722 0%, #a57040 48%, #bc844f 100%);
+}
+
+.dojo-floor-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 228, 170, 0.28) 0%, rgba(36, 16, 4, 0.42) 78%);
+  z-index: 1;
+}
+
+/* Structural 3D Wooden Pillars */
+.dojo-pillar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(24px, 4.6vw, 68px);
+  background: linear-gradient(
+    90deg,
+    #2e1608 0%,
+    #683919 24%,
+    #9f6334 46%,
+    #77441f 74%,
+    #2d1507 100%
+  );
+  border-left: 2px solid #221005;
+  border-right: 2px solid #221005;
+  box-shadow: 0 0 28px rgba(24, 10, 2, 0.62);
+  z-index: 3;
+}
+
+.dojo-pillar::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: 36%;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #eab308 0%, #92400e 100%);
+  border: 2px solid #3c1b08;
+  box-shadow: 0 3px 6px rgba(20, 8, 2, 0.45);
+}
+
+.dojo-pillar-left {
+  left: clamp(4px, 1.8vw, 24px);
+}
+
+.dojo-pillar-right {
+  right: clamp(4px, 1.8vw, 24px);
+}
+
+/* Top Wooden Crossbeam & Shimenawa Trim */
+.dojo-top-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(20px, 3.6vh, 34px);
+  background: linear-gradient(180deg, #4b2810 0%, #683919 45%, #371b09 100%);
+  border-bottom: 3px solid #231004;
+  box-shadow: 0 8px 18px rgba(24, 10, 2, 0.55);
+  z-index: 4;
+}
+
+.dojo-shimenawa {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  width: min(56vw, 480px);
+  height: 12px;
+  border-radius: 0 0 50% 50%;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f3d59b 0px,
+    #f3d59b 8px,
+    #cfa054 8px,
+    #cfa054 14px
+  );
+  border: 2px solid #6b4118;
+  border-top: none;
+  box-shadow: 0 4px 10px rgba(28, 12, 3, 0.45);
+}
+
+/* Glowing Traditional Paper Lanterns */
+.dojo-lantern {
+  position: absolute;
+  top: clamp(14px, 2.6vh, 26px);
+  width: clamp(54px, 7.2vw, 94px);
+  transform-origin: top center;
+  animation: lanternSway 5.5s ease-in-out infinite;
+  z-index: 5;
+}
+
+.dojo-lantern-l1 {
+  left: clamp(32px, 6.8vw, 96px);
+}
+
+.dojo-lantern-r1 {
+  right: clamp(32px, 6.8vw, 96px);
+  animation-delay: -2.4s;
+}
+
+.dojo-lantern-l2 {
+  left: clamp(110px, 18vw, 240px);
+  width: clamp(40px, 4.8vw, 62px);
+  opacity: 0.85;
+  animation-delay: -1.2s;
+}
+
+.dojo-lantern-r2 {
+  right: clamp(110px, 18vw, 240px);
+  width: clamp(40px, 4.8vw, 62px);
+  opacity: 0.85;
+  animation-delay: -3.6s;
+}
+
+@media (max-width: 760px) {
+  .dojo-lantern-l2,
+  .dojo-lantern-r2 {
+    display: none;
+  }
+  .dojo-shoji-center {
+    display: none;
+  }
+  .dojo-shoji-left {
+    left: 8%;
+    width: 38%;
+  }
+  .dojo-shoji-right {
+    right: 8%;
+    width: 38%;
+  }
+}
+
+.dojo-lantern-halo {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 240%;
+  height: 190%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 208, 92, 0.42) 0%, rgba(255, 145, 36, 0.16) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.dojo-lantern-svg {
+  position: relative;
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(32, 12, 2, 0.55));
+}
+
+@keyframes lanternSway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+/* Sakura Branches & Subtle Petals */
+.dojo-sakura {
+  position: absolute;
+  top: clamp(16px, 3vh, 28px);
+  width: clamp(120px, 18vw, 230px);
+  z-index: 4;
+  opacity: 0.92;
+}
+
+.dojo-sakura-left {
+  left: 0;
+}
+
+.dojo-sakura-right {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.dojo-sakura-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 4px 8px rgba(30, 12, 4, 0.35));
+}
+
+.dojo-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.dojo-petal {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 8px;
+  border-radius: 80% 10% 80% 10%;
+  background: linear-gradient(135deg, #ffe4ef 0%, #ff9ec2 100%);
+  box-shadow: 0 1px 3px rgba(70, 20, 40, 0.25);
+  opacity: 0;
+  animation: petalDrift 14s linear infinite;
+}
+
+.dojo-petal.p1 { left: 12%; animation-delay: 0s; animation-duration: 13s; }
+.dojo-petal.p2 { left: 28%; animation-delay: -3.5s; animation-duration: 16s; }
+.dojo-petal.p3 { left: 46%; animation-delay: -7s; animation-duration: 14s; }
+.dojo-petal.p4 { left: 64%; animation-delay: -2s; animation-duration: 15s; }
+.dojo-petal.p5 { left: 80%; animation-delay: -9s; animation-duration: 12.5s; }
+.dojo-petal.p6 { left: 90%; animation-delay: -5.5s; animation-duration: 15.5s; }
+
+@keyframes petalDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 0.78;
+  }
+  85% {
+    opacity: 0.68;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-90px, 92vh, 0) rotate(260deg);
+  }
+}
+
+/* Warm Sunbeams & Depth Vignette */
+.dojo-lighting {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 24%, rgba(255, 240, 198, 0.22) 0%, transparent 56%),
+    linear-gradient(125deg, rgba(255, 232, 178, 0.14) 0%, transparent 38%),
+    linear-gradient(235deg, rgba(255, 232, 178, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 50% 50%, transparent 52%, rgba(28, 12, 3, 0.48) 100%);
+  z-index: 6;
+}
+
+.wood-frame-dark {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 215, 165, 0.03) 0px,
+      rgba(255, 215, 165, 0.03) 2px,
+      rgba(0, 0, 0, 0.08) 2px,
+      rgba(0, 0, 0, 0.08) 10px
+    ),
+    linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+  border: 3px solid #2b1608;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 176, 0.2),
+    inset 0 -3px 0 rgba(20, 9, 2, 0.45),
+    0 8px 20px rgba(24, 10, 2, 0.45);
+}
+
+/* ---- Cream Enamel Panel with Mint-Green Raised Bevel ---- */
+.tactile-panel {
+  position: relative;
+  background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-mid) 100%);
+  color: var(--text-dark);
+  border: 4px solid var(--mint-mid);
+  border-radius: 24px;
+  outline: 3px solid var(--mint-rim);
+  box-shadow:
+    0 8px 0 var(--mint-dark),
+    0 11px 0 var(--mint-rim),
+    0 18px 34px rgba(34, 15, 4, 0.45),
+    inset 0 3px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -4px 0 rgba(196, 164, 118, 0.35);
+}
+
+.tactile-well {
+  background: linear-gradient(180deg, #f3e2c2 0%, #ebd4ae 100%);
+  border: 2.5px solid #cfab77;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 2px 5px rgba(72, 40, 16, 0.14),
+    0 2px 0 rgba(255, 255, 255, 0.7);
+  color: var(--text-dark);
+}
+
+/* ---- Cartoon Display Outlined Typography ---- */
+.cartoon-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+  text-shadow:
+    -2px -2px 0 var(--sun-rim),
+     2px -2px 0 var(--sun-rim),
+    -2px  2px 0 var(--sun-rim),
+     2px  2px 0 var(--sun-rim),
+     0px  4px 0 var(--sun-rim),
+     0px  6px 10px rgba(35, 12, 4, 0.45);
+}
+
+/* ---- Physical 3D Tactile Buttons ---- */
+.btn-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.16s var(--spring),
+    box-shadow 0.16s var(--ease-press),
+    filter 0.16s ease;
+}
+
+.btn-3d::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 10%;
+  right: 10%;
+  height: 36%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.04) 100%);
+  pointer-events: none;
+}
+
+.btn-3d:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+.btn-3d:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  filter: saturate(0.45) brightness(0.9);
+  transform: translateY(2px);
+}
+
+/* Glossy Sunny-Orange Pill (Primary CTA like "Play!") */
+.btn-3d-orange {
+  background: linear-gradient(180deg, var(--sun-yellow) 0%, var(--sun-gold) 48%, var(--sun-orange) 100%);
+  color: #ffffff;
+  border: 3px solid var(--sun-rim);
+  text-shadow:
+    -1.5px -1.5px 0 var(--sun-rim),
+     1.5px -1.5px 0 var(--sun-rim),
+    -1.5px  1.5px 0 var(--sun-rim),
+     1.5px  1.5px 0 var(--sun-rim),
+     0px    2.5px 0 var(--sun-rim);
+  box-shadow:
+    0 6px 0 var(--sun-lip),
+    0 9px 18px rgba(45, 16, 6, 0.42),
+    inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+.btn-3d-orange:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 0 var(--sun-lip),
+    0 0 20px rgba(255, 175, 42, 0.72),
+    0 12px 22px rgba(45, 16, 6, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.btn-3d-orange:active:not(:disabled),
+.btn-3d-orange.pressed:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 var(--sun-lip),
+    0 4px 8px rgba(45, 16, 6, 0.4),
+    inset 0 3px 6px rgba(90, 18, 20, 0.35);
+}
+
+/* Candy Striped Amber-Orange (like "Start" / Square Icon Buttons in Reference 2) */
+.btn-3d-candy {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 8px,
+      transparent 8px,
+      transparent 16px
+    ),
+    linear-gradient(180deg, var(--candy-top) 0%, var(--candy-mid) 56%, var(--candy-bottom) 100%);
+  color: #ffffff;
+  border: 3px solid var(--candy-rim);
+  text-shadow: 0 2px 0 rgba(78, 33, 8, 0.85);
+  box-shadow:
+    0 5px 0 var(--candy-rim),
+    0 8px 16px rgba(32, 14, 4, 0.38),
+    inset 0 2px 0 rgba(255, 240, 214, 0.65);
+}
+
+.btn-3d-candy:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 var(--candy-rim),
+    0 0 18px rgba(255, 149, 43, 0.68),
+    0 10px 18px rgba(32, 14, 4, 0.42),
+    inset 0 2px 0 rgba(255, 245, 224, 0.78);
+}
+
+.btn-3d-candy:active:not(:disabled),
+.btn-3d-candy.pressed:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 var(--candy-rim),
+    0 3px 8px rgba(32, 14, 4, 0.35),
+    inset 0 3px 6px rgba(78, 33, 8, 0.42);
+}
+
+/* Mint-Lime 3D Jelly Button (like the 3 round icons & green CTAs) */
+.btn-3d-mint {
+  background: linear-gradient(180deg, #dcff6e 0%, #52d14a 45%, #1d9a5b 100%);
+  color: #094532;
+  border: 3px solid #0e593f;
+  text-shadow: 0 1px 0 rgba(236, 255, 184, 0.75);
+  box-shadow:
+    0 5px 0 #0e593f,
+    0 8px 16px rgba(10, 44, 30, 0.36),
+    inset 0 2px 0 rgba(255, 255, 230, 0.8);
+}
+
+.btn-3d-mint:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 #0e593f,
+    0 0 16px rgba(82, 209, 74, 0.55),
+    0 10px 18px rgba(10, 44, 30, 0.38),
+    inset 0 2px 0 rgba(255, 255, 238, 0.9);
+}
+
+.btn-3d-mint:active:not(:disabled),
+.btn-3d-mint.pressed:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #0e593f,
+    0 3px 8px rgba(10, 44, 30, 0.32),
+    inset 0 3px 6px rgba(14, 89, 63, 0.36);
+}
+
+/* Rich Emerald Mint Button with White Outlined Text (for green start / accept buttons) */
+.btn-3d-emerald {
+  background: linear-gradient(180deg, #68eb9f 0%, #26be72 48%, #128a51 100%);
+  color: #ffffff;
+  border: 3px solid #0b5130;
+  text-shadow:
+    -1px -1px 0 #0b5130,
+     1px -1px 0 #0b5130,
+    -1px  1px 0 #0b5130,
+     1px  1px 0 #0b5130,
+     0px  2px 0 #0b5130;
+  box-shadow:
+    0 6px 0 #0b5130,
+    0 9px 18px rgba(10, 44, 28, 0.38),
+    inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn-3d-emerald:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 0 #0b5130,
+    0 0 18px rgba(50, 194, 123, 0.65),
+    0 11px 20px rgba(10, 44, 28, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.78);
+}
+
+.btn-3d-emerald:active:not(:disabled),
+.btn-3d-emerald.pressed:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 #0b5130,
+    0 3px 8px rgba(10, 44, 28, 0.35),
+    inset 0 3px 6px rgba(11, 81, 48, 0.4);
+}
+
+/* Cream / Ivory Secondary Tactile Button */
+.btn-3d-cream {
+  background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
+  color: var(--text-dark);
+  border: 2.5px solid #9e6b3d;
+  box-shadow:
+    0 4px 0 #7b4d27,
+    0 7px 14px rgba(34, 16, 4, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+.btn-3d-cream:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  background: linear-gradient(180deg, #ffffff 0%, #faedd4 100%);
+  box-shadow:
+    0 5.5px 0 #7b4d27,
+    0 9px 16px rgba(34, 16, 4, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 1);
+}
+
+.btn-3d-cream:active:not(:disabled),
+.btn-3d-cream.pressed:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #7b4d27,
+    0 3px 6px rgba(34, 16, 4, 0.2),
+    inset 0 2px 4px rgba(123, 77, 39, 0.25);
+}
+
+/* Crimson Glossy 3D Button (Close X / Delete / Danger) */
+.btn-3d-red {
+  background: linear-gradient(180deg, var(--crimson-top) 0%, var(--crimson-mid) 52%, var(--crimson-bottom) 100%);
+  color: #ffffff;
+  border: 3px solid var(--crimson-rim);
+  text-shadow: 0 2px 0 var(--crimson-rim);
+  box-shadow:
+    0 5px 0 var(--crimson-rim),
+    0 8px 16px rgba(60, 8, 8, 0.38),
+    inset 0 2px 0 rgba(255, 220, 220, 0.65);
+}
+
+.btn-3d-red:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 var(--crimson-rim),
+    0 0 16px rgba(239, 68, 68, 0.6),
+    0 10px 18px rgba(60, 8, 8, 0.4),
+    inset 0 2px 0 rgba(255, 230, 230, 0.8);
+}
+
+.btn-3d-red:active:not(:disabled),
+.btn-3d-red.pressed:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 var(--crimson-rim),
+    0 3px 8px rgba(60, 8, 8, 0.35),
+    inset 0 3px 5px rgba(80, 10, 10, 0.42);
+}
+
+/* ---- Physical Sliding Toggle Switch (Reference 2 ON/OFF Style) ---- */
+.tactile-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 62px !important;
+  height: 32px !important;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2.5px solid #3c1e0c;
+  background: linear-gradient(180deg, #2b180e 0%, #442817 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.65),
+    0 2px 0 rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  vertical-align: middle;
+}
+
+.tactile-switch::before {
+  content: 'OFF';
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 232, 204, 0.72);
+  letter-spacing: 0.4px;
+}
+
+.tactile-switch::after {
+  content: '|||';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 26px;
+  height: 23px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #98552a 0%, #6d3614 100%);
+  border: 2px solid #3c1b08;
+  box-shadow:
+    0 2px 0 #3c1b08,
+    inset 0 2px 0 rgba(255, 205, 160, 0.45);
+  color: rgba(255, 226, 190, 0.7);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: -1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s var(--spring);
+}
+
+.tactile-switch:checked {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 5px,
+      transparent 5px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #ffbe6b 0%, #ee7a1d 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(100, 40, 8, 0.3),
+    0 0 12px rgba(255, 152, 48, 0.55),
+    0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.tactile-switch:checked::before {
+  content: 'ON';
+  left: 9px;
+  right: auto;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(78, 33, 8, 0.8);
+}
+
+.tactile-switch:checked::after {
+  transform: translateX(28px);
+}
+
+/* ---- Animations ---- */
+@keyframes tactilePopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tactile-pop-in {
+  animation: tactilePopIn 0.26s var(--spring) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

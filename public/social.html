@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f59e0b">
+  <meta name="theme-color" content="#ff8a00">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,17 +12,21 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/theme.css">
   <title>Sumo Party — Social &amp; Friends Dashboard</title>
   <style>
     :root {
-      --amber: #f59e0b;
-      --bg: #14141b;
-      --panel: #1f1f28;
-      --card: #15151c;
-      --border: #2e2e3a;
-      --green: #10b981;
+      --amber: #ff8c1a;
+      --bg: #8f633c;
+      --panel: #fbf1da;
+      --card: #f3e2c2;
+      --border: #32c27b;
+      --green: #1d9a5b;
       --red: #ef4444;
-      --blue: #38bdf8;
+      --blue: #0ea5e9;
     }
 
     * {
@@ -32,11 +36,11 @@
     }
 
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #262634, var(--bg) 65%);
-      color: #f8fafc;
+      font-family: var(--font-body);
+      color: var(--text-dark);
       min-height: 100vh;
       padding: 16px;
+      overflow-x: hidden;
     }
 
     .hidden {
@@ -44,6 +48,8 @@
     }
 
     .container {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 1120px;
       margin: 0 auto;
@@ -56,11 +62,8 @@
       flex-wrap: wrap;
       gap: 12px;
       padding: 12px 16px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-bottom: 3px solid var(--amber);
-      border-radius: 14px;
-      margin-bottom: 18px;
+      border-radius: 22px;
+      margin-bottom: 20px;
     }
 
     .brand {
@@ -70,15 +73,18 @@
     }
 
     .brand-logo {
-      width: 42px;
-      height: 42px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      background: #fff;
-      border: 2px solid var(--amber);
-      padding: 4px;
+      background: linear-gradient(180deg, #fffdf8 0%, #f9ebd0 100%);
+      border: 3px solid var(--mint-mid);
+      outline: 2px solid var(--mint-rim);
+      padding: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 3px 0 var(--mint-dark), 0 5px 10px rgba(24, 10, 2, 0.35);
+      flex-shrink: 0;
     }
 
     .brand-logo img {
@@ -88,14 +94,24 @@
     }
 
     .brand-title {
-      font-family: 'Arial Black', Gadget, sans-serif;
-      font-size: 18px;
-      letter-spacing: 0.5px;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      text-shadow:
+        -1.5px -1.5px 0 var(--sun-rim),
+         1.5px -1.5px 0 var(--sun-rim),
+        -1.5px  1.5px 0 var(--sun-rim),
+         1.5px  1.5px 0 var(--sun-rim),
+         0px    3px 0 var(--sun-rim);
     }
 
     .brand-sub {
-      font-size: 12px;
-      color: #94a3b8;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fde8c8;
     }
 
     .nav-actions {
@@ -106,178 +122,250 @@
     }
 
     .btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 14px;
-      border-radius: 9px;
-      border: 1.5px solid transparent;
-      font-weight: bold;
-      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13.5px;
       cursor: pointer;
       text-decoration: none;
-      transition: transform 0.08s ease, filter 0.15s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: var(--amber);
-      color: #111;
-    }
-
-    .btn-green {
-      background: var(--green);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: rgba(245, 158, 11, 0.12);
-      color: var(--amber);
-      border-color: var(--amber);
-    }
-
-    .btn-ghost {
-      background: #262632;
-      color: #e2e8f0;
-      border-color: #3a3a4a;
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.45);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 7px;
+      user-select: none;
+      transition: transform 0.14s var(--spring), box-shadow 0.14s ease, filter 0.14s ease;
     }
 
     .btn:disabled {
-      opacity: 0.5;
+      opacity: 0.55;
       cursor: not-allowed;
+      filter: saturate(0.45);
+      transform: translateY(2px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--sun-yellow) 0%, var(--sun-gold) 48%, var(--sun-orange) 100%);
+      color: #ffffff;
+      border: 2.5px solid var(--sun-rim);
+      text-shadow: -1px -1px 0 var(--sun-rim), 1px -1px 0 var(--sun-rim), -1px 1px 0 var(--sun-rim), 1px 1px 0 var(--sun-rim), 0 2px 0 var(--sun-rim);
+      box-shadow: 0 5px 0 var(--sun-lip), 0 8px 16px rgba(45, 16, 6, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 var(--sun-lip), 0 0 16px rgba(255, 175, 42, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--sun-lip);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #68eb9f 0%, #26be72 48%, #128a51 100%);
+      color: #ffffff;
+      border: 2.5px solid #0b5130;
+      text-shadow: -1px -1px 0 #0b5130, 1px -1px 0 #0b5130, -1px 1px 0 #0b5130, 1px 1px 0 #0b5130, 0 2px 0 #0b5130;
+      box-shadow: 0 4.5px 0 #0b5130, 0 7px 14px rgba(10, 44, 28, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-green:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6.5px 0 #0b5130, 0 0 14px rgba(50, 194, 123, 0.55);
+    }
+
+    .btn-green:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1.5px 0 #0b5130;
+    }
+
+    .btn-secondary {
+      background:
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 6px, transparent 6px, transparent 12px),
+        linear-gradient(180deg, var(--candy-top) 0%, var(--candy-mid) 56%, var(--candy-bottom) 100%);
+      color: #ffffff;
+      border: 2.5px solid var(--candy-rim);
+      text-shadow: 0 1.5px 0 rgba(78, 33, 8, 0.85);
+      box-shadow: 0 4.5px 0 var(--candy-rim), 0 7px 14px rgba(32, 14, 4, 0.32), inset 0 2px 0 rgba(255, 240, 214, 0.6);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6.5px 0 var(--candy-rim), 0 0 14px rgba(255, 149, 43, 0.55);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1.5px 0 var(--candy-rim);
+    }
+
+    .btn-ghost {
+      background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
+      color: var(--text-dark);
+      border: 2.5px solid #9e6b3d;
+      box-shadow: 0 4px 0 #7b4d27, 0 6px 12px rgba(34, 16, 4, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      box-shadow: 0 5.5px 0 #7b4d27, 0 8px 14px rgba(34, 16, 4, 0.26);
+    }
+
+    .btn-ghost:active:not(:disabled) {
+      transform: translateY(2.5px);
+      box-shadow: 0 1px 0 #7b4d27;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, var(--crimson-top) 0%, var(--crimson-mid) 52%, var(--crimson-bottom) 100%);
+      color: #ffffff;
+      border: 2.5px solid var(--crimson-rim);
+      text-shadow: 0 1.5px 0 var(--crimson-rim);
+      box-shadow: 0 4.5px 0 var(--crimson-rim), 0 7px 14px rgba(60, 8, 8, 0.32), inset 0 2px 0 rgba(255, 220, 220, 0.6);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6.5px 0 var(--crimson-rim), 0 0 14px rgba(239, 68, 68, 0.5);
+    }
+
+    .btn-danger:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1.5px 0 var(--crimson-rim);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12.5px;
     }
 
     /* ---- AUTH VIEW ---- */
     .auth-wrap {
-      max-width: 440px;
+      max-width: 450px;
       margin: 28px auto;
-      background: var(--panel);
-      border: 2px solid var(--amber);
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      padding: 24px 22px;
     }
 
     .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      background: #111;
-      border-radius: 999px;
-      padding: 4px;
+      gap: 6px;
+      background: linear-gradient(180deg, #e5cca3 0%, #edd7b4 100%);
+      border-radius: 18px;
+      padding: 5px;
       margin-bottom: 18px;
-      border: 1px solid #333;
+      border: 2.5px solid #b58954;
+      box-shadow: inset 0 2px 5px rgba(72, 40, 16, 0.18);
     }
 
     .auth-tab {
-      padding: 9px;
-      border: none;
-      border-radius: 999px;
+      padding: 10px;
+      border: 2px solid transparent;
+      border-radius: 14px;
       background: transparent;
-      color: #94a3b8;
-      font-weight: bold;
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
     .auth-tab.active {
-      background: var(--amber);
-      color: #111;
+      background:
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 6px, transparent 6px, transparent 12px),
+        linear-gradient(180deg, var(--candy-top) 0%, var(--candy-mid) 60%, var(--candy-bottom) 100%);
+      color: #ffffff;
+      border-color: var(--candy-rim);
+      text-shadow: 0 1.5px 0 rgba(78, 33, 8, 0.85);
+      box-shadow: 0 3px 0 var(--candy-rim), inset 0 2px 0 rgba(255, 240, 214, 0.6);
     }
 
     .field {
-      margin-bottom: 13px;
+      margin-bottom: 14px;
     }
 
     .field label {
       display: block;
-      font-size: 12px;
-      color: #cbd5e1;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text-dark);
       margin-bottom: 5px;
-      font-weight: bold;
+      font-weight: 700;
     }
 
     .field input {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1.5px solid #353545;
-      background: #0e0e14;
-      color: #fff;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 2.5px solid #b68c5c;
+      background: #fffdf8;
+      color: var(--text-dark);
+      font-family: var(--font-body);
+      font-weight: 800;
       font-size: 14px;
+      box-shadow: inset 0 2px 4px rgba(72, 40, 16, 0.14);
     }
 
     .field input:focus {
       outline: none;
-      border-color: var(--amber);
+      border-color: var(--mint-mid);
     }
 
     .form-msg {
-      margin-top: 10px;
+      margin-top: 12px;
       font-size: 13px;
+      font-weight: 800;
       min-height: 18px;
     }
 
     .form-msg.err {
-      color: #f87171;
+      color: #b91c1c;
     }
 
     .form-msg.ok {
-      color: #4ade80;
+      color: #15803d;
     }
 
     /* ---- DASHBOARD GRID ---- */
     .dash-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
+      gap: 18px;
     }
 
     @media (min-width: 900px) {
       .dash-grid {
-        grid-template-columns: 340px 1fr;
+        grid-template-columns: 350px 1fr;
         align-items: start;
       }
     }
 
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      padding: 18px;
+      margin-bottom: 20px;
     }
 
     .card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 13px;
+      padding-bottom: 9px;
+      border-bottom: 2.5px dashed #d4b07e;
     }
 
     .card-title {
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 0.8px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
-      color: var(--amber);
+      color: var(--mint-dark);
     }
 
     .profile-head {
@@ -288,18 +376,20 @@
     }
 
     .avatar-circle {
-      width: 56px;
-      height: 56px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
-      border: 3px solid #fff;
+      border: 3.5px solid var(--mint-mid);
+      outline: 2.5px solid var(--mint-rim);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Arial Black', sans-serif;
-      font-size: 20px;
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
       color: #fff;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 0 var(--mint-dark), 0 8px 14px rgba(34, 15, 4, 0.32);
     }
 
     .status-dot {
@@ -308,67 +398,78 @@
       height: 9px;
       border-radius: 50%;
       margin-right: 5px;
+      border: 1.5px solid rgba(59, 32, 16, 0.35);
     }
 
     .status-dot.online {
-      background: #4ade80;
-      box-shadow: 0 0 8px #4ade80;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
     }
 
     .status-dot.offline {
-      background: #64748b;
+      background: #94a3b8;
     }
 
     .avatar-picker {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 15px;
     }
 
     .avatar-swatch {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
-      border: 2px solid transparent;
+      border: 2.5px solid rgba(59, 32, 16, 0.45);
+      box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.5), 0 2px 0 rgba(59, 32, 16, 0.35);
       cursor: pointer;
+      transition: transform 0.14s var(--spring);
+    }
+
+    .avatar-swatch:hover {
+      transform: scale(1.12);
     }
 
     .avatar-swatch.active {
       border-color: #fff;
-      transform: scale(1.12);
+      outline: 2.5px solid var(--text-dark);
+      transform: scale(1.15);
     }
 
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 9px;
     }
 
     .stat-box {
-      background: var(--card);
-      border: 1px solid #292935;
-      border-radius: 10px;
+      background: linear-gradient(180deg, #f3e2c2 0%, #ebd4ae 100%);
+      border: 2px solid #cfa870;
+      border-radius: 14px;
       padding: 10px;
       text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 0 rgba(120, 78, 36, 0.2);
     }
 
     .stat-val {
-      font-family: 'Arial Black', sans-serif;
-      font-size: 20px;
-      color: #fff;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-dark);
     }
 
     .stat-lbl {
-      font-size: 11px;
-      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
       margin-top: 2px;
     }
 
     .list-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
 
     .list-row {
@@ -377,10 +478,11 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      background: var(--card);
-      border: 1px solid #2a2a36;
-      border-radius: 10px;
+      background: linear-gradient(180deg, #f5e5c7 0%, #ebd3ab 100%);
+      border: 2px solid #cfa870;
+      border-radius: 14px;
       padding: 10px 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2.5px 0 rgba(120, 78, 36, 0.22);
     }
 
     .user-mini {
@@ -390,27 +492,32 @@
     }
 
     .avatar-sm {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.7);
+      border: 2.5px solid #fffdf5;
+      outline: 2px solid rgba(59, 32, 16, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: bold;
-      font-size: 13px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
       color: #fff;
       flex-shrink: 0;
     }
 
     .user-name {
-      font-weight: bold;
-      font-size: 14px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-dark);
     }
 
     .user-meta {
-      font-size: 11.5px;
-      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
     }
 
     .row-actions {
@@ -428,227 +535,85 @@
 
     .search-bar input {
       flex: 1;
-      padding: 9px 12px;
-      border-radius: 9px;
-      border: 1.5px solid #353545;
-      background: #0e0e14;
-      color: #fff;
+      min-width: 0;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 2.5px solid #b68c5c;
+      background: #fffdf8;
+      color: var(--text-dark);
+      font-family: var(--font-body);
+      font-weight: 800;
       font-size: 14px;
+      box-shadow: inset 0 2px 4px rgba(72, 40, 16, 0.14);
+    }
+
+    .search-bar input:focus {
+      outline: none;
+      border-color: var(--mint-mid);
     }
 
     .empty-note {
-      color: #64748b;
+      color: var(--text-soft);
       font-size: 13px;
-      padding: 8px 0;
+      font-weight: 800;
+      padding: 6px 2px;
     }
 
     .toast {
       position: fixed;
       bottom: 18px;
       right: 18px;
-      background: #181822;
-      border: 1.5px solid var(--amber);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
+      padding: 11px 16px;
+      font-family: var(--font-body);
       font-size: 13px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      font-weight: 800;
       z-index: 90;
     }
 
     .sync-loading-card {
-      max-width: 380px;
+      max-width: 390px;
       margin: 48px auto;
-      background: var(--panel);
-      border: 1.5px solid rgba(245, 158, 11, 0.45);
-      border-radius: 16px;
       padding: 28px 22px;
       text-align: center;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
     }
 
     .sync-spinner {
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
-      border: 3.5px solid rgba(245, 158, 11, 0.22);
-      border-top-color: #f59e0b;
+      border: 4px solid rgba(50, 194, 123, 0.25);
+      border-top-color: var(--sun-orange);
       margin: 0 auto 14px;
       animation: sumoSpin 0.8s linear infinite;
     }
 
     @keyframes sumoSpin {
-      to {
-        transform: rotate(360deg);
-      }
+      to { transform: rotate(360deg); }
     }
 
     .active-room-banner {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #a7f3d0;
-      padding: 8px 12px;
-      border-radius: 9px;
-      font-size: 12.5px;
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+      border: 2.5px solid var(--mint-mid);
+      color: #065f46;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
       margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
-    }
-
-    .avatar-upload-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .profile-danger-zone {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(6, 7, 15, 0.82);
-      backdrop-filter: blur(5px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 120;
-    }
-
-    .delete-modal-card {
-      width: 100%;
-      max-width: 400px;
-      background: #171722;
-      border: 2px solid rgba(245, 158, 11, 0.55);
-      border-radius: 18px;
-      padding: 22px 20px 18px;
-      text-align: center;
-      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
-    }
-
-    .sumo-mascot-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .sumo-mascot-svg {
-      width: 146px;
-      height: 138px;
-      overflow: visible;
-      transition: transform 0.25s ease;
-    }
-
-    .sumo-mascot-speech {
-      font-size: 12.5px;
-      font-weight: bold;
-      color: #fde68a;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-top: 4px;
-      min-height: 28px;
-      display: inline-flex;
-      align-items: center;
-      transition: all 0.2s ease;
-    }
-
-    .sumo-face-neutral,
-    .sumo-face-sad,
-    .sumo-face-happy,
-    .sumo-arm-cheer,
-    .sumo-sparkles {
-      display: none;
-    }
-
-    .sumo-mascot-stage.mood-neutral .sumo-face-neutral,
-    .sumo-mascot-stage.mood-neutral .sumo-arms-rest {
-      display: block;
-    }
-
-    .sumo-mascot-stage.mood-sad .sumo-face-sad,
-    .sumo-mascot-stage.mood-sad .sumo-arms-rest {
-      display: block;
-    }
-
-    .sumo-mascot-stage.mood-sad .sumo-arms-rest {
-      transform: translateY(5px);
-    }
-
-    .sumo-mascot-stage.mood-sad .sumo-mascot-speech {
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.45);
-    }
-
-    .sumo-mascot-stage.mood-happy .sumo-face-happy,
-    .sumo-mascot-stage.mood-happy .sumo-arm-cheer,
-    .sumo-mascot-stage.mood-happy .sumo-sparkles {
-      display: block;
-    }
-
-    .sumo-mascot-stage.mood-happy .sumo-arms-rest {
-      display: none;
-    }
-
-    .sumo-mascot-stage.mood-happy .sumo-mascot-svg {
-      transform: translateY(-4px) scale(1.04);
-    }
-
-    .sumo-mascot-stage.mood-happy .sumo-mascot-speech {
-      color: #86efac;
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(16, 185, 129, 0.45);
-    }
-
-    @keyframes tearFall {
-
-      0%,
-      100% {
-        transform: translateY(0);
-        opacity: 0.95;
-      }
-
-      50% {
-        transform: translateY(5px);
-        opacity: 0.6;
-      }
-    }
-
-    .sumo-tear {
-      animation: tearFall 1.1s infinite ease-in-out;
-    }
-
-    .delete-modal-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .delete-modal-actions .btn {
-      flex: 1;
-      padding: 11px 12px;
+      box-shadow: 0 3px 0 var(--mint-dark);
     }
   </style>
 </head>
 
-<body>
+<body class="wood-bg">
   <div class="container">
     <!-- TOP BAR -->
-    <div class="topbar">
+    <div class="topbar wood-frame-dark">
       <div class="brand">
         <div class="brand-logo"><img src="logo.png" alt="Sumo Party"></div>
         <div>
@@ -658,7 +623,7 @@
       </div>
       <div class="nav-actions">
         <button type="button" id="installAppSocialBtn" data-pwa-install class="btn btn-secondary btn-sm">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
@@ -672,14 +637,14 @@
     </div>
 
     <!-- LOADING VIEW (shown while syncing logged-in dashboard data) -->
-    <div id="socialLoadingView" class="sync-loading-card hidden">
+    <div id="socialLoadingView" class="tactile-panel tactile-pop-in sync-loading-card hidden">
       <div class="sync-spinner"></div>
-      <div style="font-size:16px; font-weight:bold; color:#fde68a; margin-bottom:6px;">Syncing Dashboard Data…</div>
-      <div style="font-size:12.5px; color:#94a3b8;">Loading your profile, stats, friends &amp; live rooms</div>
+      <div style="font-family:var(--font-display); font-size:18px; font-weight:700; color:var(--text-dark); margin-bottom:6px;">Syncing Dashboard Data…</div>
+      <div style="font-size:13px; font-weight:700; color:var(--text-muted);">Loading your profile, stats, friends &amp; live rooms</div>
     </div>
 
     <!-- AUTH VIEW -->
-    <div id="authView" class="auth-wrap hidden">
+    <div id="authView" class="tactile-panel tactile-pop-in auth-wrap hidden">
       <div class="auth-tabs">
         <button class="auth-tab active" id="tabLogin" type="button">Login</button>
         <button class="auth-tab" id="tabRegister" type="button">Register</button>
@@ -688,8 +653,7 @@
       <form id="loginForm">
         <div class="field">
           <label for="loginIdentifier">Email or Username</label>
-          <input id="loginIdentifier" type="text" required autocomplete="username"
-            placeholder="rikishi@example.com or username">
+          <input id="loginIdentifier" type="text" required autocomplete="username" placeholder="rikishi@example.com or username">
         </div>
         <div class="field">
           <label for="loginPassword">Password</label>
@@ -725,21 +689,20 @@
     <div id="dashView" class="dash-grid hidden">
       <!-- LEFT COLUMN: PROFILE & STATS -->
       <div>
-        <div class="card">
+        <div class="tactile-panel card">
           <div class="card-head">
             <span class="card-title">Player Profile</span>
-            <span id="wsPresenceBadge" style="font-size:12px; color:#4ade80;"><span
-                class="status-dot online"></span>Online</span>
+            <span id="wsPresenceBadge" style="font-size:12px; font-weight:800; color:#15803d;"><span class="status-dot online"></span>Online</span>
           </div>
           <div class="profile-head">
             <div class="avatar-circle" id="profileAvatar">S</div>
             <div>
-              <div style="font-size:18px; font-weight:bold;" id="profileUsername">—</div>
-              <div style="font-size:12px; color:#94a3b8;" id="profilePlayerId">ID: —</div>
+              <div style="font-family:var(--font-display); font-size:20px; font-weight:700; color:var(--text-dark);" id="profileUsername">—</div>
+              <div style="font-size:12.5px; font-weight:800; color:var(--text-muted);" id="profilePlayerId">ID: —</div>
             </div>
           </div>
 
-          <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Choose Avatar Color</div>
+          <div style="font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--mint-dark); margin-bottom:7px;">Choose Avatar Color</div>
           <div class="avatar-picker" id="avatarPicker"></div>
 
           <div class="stats-grid">
@@ -752,21 +715,21 @@
               <div class="stat-lbl">Win Rate</div>
             </div>
             <div class="stat-box">
-              <div class="stat-val" id="statWon" style="color:#4ade80;">0</div>
+              <div class="stat-val" id="statWon" style="color:#15803d;">0</div>
               <div class="stat-lbl">Wins</div>
             </div>
             <div class="stat-box">
-              <div class="stat-val" id="statLost" style="color:#f87171;">0</div>
+              <div class="stat-val" id="statLost" style="color:#b91c1c;">0</div>
               <div class="stat-lbl">Losses</div>
             </div>
           </div>
         </div>
 
         <!-- INCOMING GAME INVITATIONS -->
-        <div class="card">
+        <div class="tactile-panel card">
           <div class="card-head">
             <span class="card-title">Game Invitations</span>
-            <span id="inviteCount" style="font-size:12px; color:#94a3b8;">0</span>
+            <span id="inviteCount" style="font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--text-muted);">0</span>
           </div>
           <div id="invitesList" class="list-stack">
             <div class="empty-note">No incoming game invitations.</div>
@@ -776,18 +739,17 @@
 
       <!-- RIGHT COLUMN: FIND FRIENDS, REQUESTS, FRIENDS LIST -->
       <div>
-        <div class="card" id="liveRoomsCard">
+        <div class="tactile-panel card" id="liveRoomsCard">
           <div class="card-head">
             <span class="card-title">Live Rooms</span>
             <button id="refreshRoomsBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
           </div>
           <div id="liveRoomsList" class="list-stack">
-            <div class="empty-note">No active rooms right now. Create a room or wait for another group to open one!
-            </div>
+            <div class="empty-note">No active rooms right now. Create a room or wait for another group to open one!</div>
           </div>
         </div>
 
-        <div class="card">
+        <div class="tactile-panel card">
           <div class="card-head">
             <span class="card-title">Friends</span>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -796,8 +758,7 @@
             </div>
           </div>
           <div id="activeRoomBanner" class="active-room-banner hidden">
-            <span>Active Room Detected: <strong id="activeRoomCodeText">----</strong> — invite online friends
-              directly!</span>
+            <span>Active Room Detected: <strong id="activeRoomCodeText">----</strong> — invite online friends directly!</span>
             <a id="activeRoomLink" href="/" class="btn btn-sm btn-green">Open</a>
           </div>
           <div id="friendsList" class="list-stack">
@@ -805,27 +766,26 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="tactile-panel card">
           <div class="card-head">
             <span class="card-title">Friend Requests</span>
           </div>
-          <div style="font-size:12px; color:#cbd5e1; font-weight:bold; margin-bottom:6px;">Incoming</div>
+          <div style="font-family:var(--font-display); font-size:13px; color:var(--text-dark); font-weight:700; margin-bottom:6px;">Incoming</div>
           <div id="incomingReqList" class="list-stack" style="margin-bottom:14px;">
             <div class="empty-note">No incoming requests.</div>
           </div>
-          <div style="font-size:12px; color:#cbd5e1; font-weight:bold; margin-bottom:6px;">Outgoing</div>
+          <div style="font-family:var(--font-display); font-size:13px; color:var(--text-dark); font-weight:700; margin-bottom:6px;">Outgoing</div>
           <div id="outgoingReqList" class="list-stack">
             <div class="empty-note">No outgoing requests.</div>
           </div>
         </div>
 
-        <div class="card">
+        <div class="tactile-panel card">
           <div class="card-head">
             <span class="card-title">Find Friends</span>
           </div>
           <form id="searchForm" class="search-bar">
-            <input id="searchInput" type="text" placeholder="Search by username or ID (e.g. SUMO-85AC7D)…"
-              autocomplete="off">
+            <input id="searchInput" type="text" placeholder="Search by username or ID (e.g. SUMO-85AC7D)…" autocomplete="off">
             <button type="submit" class="btn btn-primary btn-sm">Search</button>
           </form>
           <div id="searchResults" class="list-stack">
@@ -836,7 +796,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="tactile-panel toast hidden"></div>
 
   <script src="shared/auth-client.js"></script>
   <script>
@@ -1235,7 +1195,7 @@
         row.innerHTML = `
           <div>
             <div class="user-name">${escapeHtml(inv.fromUsername)} invited you!</div>
-            <div class="user-meta">Room Code: <strong style="color:#f59e0b;">${escapeHtml(inv.roomCode)}</strong></div>
+            <div class="user-meta">Room Code: <strong style="color:#d97706;">${escapeHtml(inv.roomCode)}</strong></div>
           </div>
           <div class="row-actions"></div>
         `;
@@ -1311,12 +1271,12 @@
           const actions = row.querySelector('.row-actions');
           if (u.relation === 'friends') {
             const span = document.createElement('span');
-            span.style.cssText = 'font-size:12px; color:#4ade80; font-weight:bold;';
+            span.style.cssText = 'font-size:12px; color:#15803d; font-weight:800;';
             span.textContent = 'Friends ✓';
             actions.appendChild(span);
           } else if (u.relation === 'outgoing') {
             const span = document.createElement('span');
-            span.style.cssText = 'font-size:12px; color:#fbbf24;';
+            span.style.cssText = 'font-size:12px; color:#b45309; font-weight:800;';
             span.textContent = 'Request Sent';
             actions.appendChild(span);
           } else if (u.relation === 'incoming') {
@@ -1506,6 +1466,7 @@
       if (authView) authView.classList.remove('hidden');
     })();
   </script>
+  <script src="/shared/dojo-env.js"></script>
   <script src="/shared/pwa-install.js"></script>
 </body>
 

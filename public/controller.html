@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#f59e0b">
+  <meta name="theme-color" content="#ff8a00">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,8 +12,12 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <title>Sumo Party — Live Arena &amp; Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared/theme.css">
   <link rel="stylesheet" href="shared/arena.css">
+  <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
       box-sizing: border-box;
@@ -32,9 +36,8 @@
     }
 
     body {
-      font-family: 'Arial Black', Gadget, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #2a2a32, #1a1a20 70%);
-      color: #fff;
+      font-family: var(--font-body);
+      color: var(--text-dark);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -44,16 +47,42 @@
     }
 
     .screen {
+      position: relative;
+      z-index: 1;
       width: 100%;
-      max-width: 480px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 18px;
       text-align: center;
       margin: auto 0;
       flex-shrink: 0;
+    }
+
+    .join-card {
+      width: 100%;
+      padding: 26px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .join-card-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #dcff6e 0%, #52d14a 50%, #1d9a5b 100%);
+      border: 2.5px solid #0e593f;
+      color: #094532;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #0e593f;
+      margin-bottom: 14px;
     }
 
     .hidden {
@@ -61,85 +90,110 @@
     }
 
     .title {
-      font-size: 20px;
-      margin-bottom: 8px;
+      font-family: var(--font-display);
+      font-size: 24px;
+      margin-bottom: 6px;
+      color: var(--text-dark);
     }
 
     .sub {
-      font-family: Arial, sans-serif;
-      font-weight: normal;
-      font-size: 13px;
-      color: #aaa;
-      margin-bottom: 22px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
     }
 
     input#codeInput {
-      font-family: inherit;
-      font-size: 26px;
-      letter-spacing: 6px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 30px;
+      letter-spacing: 8px;
       text-align: center;
       text-transform: uppercase;
-      width: 180px;
-      padding: 12px;
-      border-radius: 10px;
-      border: 3px solid #f59e0b;
-      background: #111;
-      color: #fff;
-      margin-bottom: 16px;
+      width: 210px;
+      padding: 13px 12px;
+      border-radius: 16px;
+      border: 3px solid #9e6b3d;
+      background: #fffdf8;
+      color: var(--text-dark);
+      box-shadow: inset 0 3px 6px rgba(72, 40, 16, 0.18), 0 2px 0 rgba(255, 255, 255, 0.8);
+      margin-bottom: 18px;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+
+    input#codeInput:focus {
+      outline: none;
+      border-color: var(--mint-mid);
     }
 
     button.action {
-      font-family: inherit;
-      font-weight: bold;
-      font-size: 15px;
-      padding: 14px 26px;
+      width: 100%;
+      max-width: 240px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      padding: 14px 28px;
       border-radius: 999px;
-      border: none;
-      background: #f59e0b;
-      color: #111;
       cursor: pointer;
     }
 
     .error-msg {
-      color: #f87171;
-      font-family: Arial, sans-serif;
+      color: #b91c1c;
+      font-family: var(--font-body);
+      font-weight: 800;
       font-size: 13px;
       margin-top: 14px;
-      min-height: 16px;
+      min-height: 18px;
     }
 
     .status-pill {
       position: fixed;
-      top: 8px;
+      top: 9px;
       right: 10px;
-      font-size: 10px;
-      font-family: Arial, sans-serif;
-      padding: 3px 8px;
+      font-size: 10.5px;
+      font-family: var(--font-body);
+      font-weight: 800;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(0, 0, 0, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #2b1608;
+      border: 2px solid #6b4122;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
       z-index: 40;
     }
 
     .status-pill.ok {
-      color: #4ade80;
+      color: #86efac;
+      border-color: #26be72;
     }
 
     .status-pill.bad {
-      color: #f87171;
+      color: #fca5a5;
+      border-color: #ef4444;
     }
 
     /* ---- LIVE SYNCHRONIZED CONTROLLER PLAY SCREEN ---- */
     .play-shell {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 960px;
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: #18181f;
-      border-left: 1px solid rgba(255, 255, 255, 0.08);
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      background: #3d2210;
+      border-left: 3px solid #2b1507;
+      border-right: 3px solid #2b1507;
+      box-shadow: 0 0 40px rgba(24, 10, 2, 0.55);
       overflow: hidden;
+    }
+
+    @media (max-width: 960px) {
+      .play-shell {
+        border-left: none;
+        border-right: none;
+      }
     }
 
     .ctrl-header {
@@ -147,67 +201,78 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 84px 8px 12px;
-      background: #111117;
-      border-bottom: 1px solid #2b2b36;
+      padding: 8px 118px 8px 12px;
+      background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+      border-bottom: 2.5px solid #261408;
       flex-shrink: 0;
     }
 
     .ctrl-room-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .room-badge {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #f59e0b;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      letter-spacing: 1px;
+      background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-mid) 100%);
+      border: 2px solid var(--mint-mid);
+      color: var(--text-dark);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 0 var(--mint-rim);
+    }
+
+    .room-badge.rule-pill {
+      background: linear-gradient(180deg, #f5e5c7 0%, #ebd3ab 100%);
+      border-color: #9e6b3d;
+      box-shadow: 0 2px 0 #7b4d27;
     }
 
     .match-status-badge {
-      font-family: Arial, sans-serif;
-      font-weight: bold;
+      font-family: var(--font-display);
+      font-weight: 700;
       font-size: 11px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      background: rgba(148, 163, 184, 0.15);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #4e2d18;
+      color: #fde8c8;
+      border: 2px solid #8a5832;
     }
 
     .match-status-badge.playing {
-      background: rgba(16, 185, 129, 0.18);
-      color: #4ade80;
-      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(180deg, #68eb9f 0%, #1d9a5b 100%);
+      color: #ffffff;
+      border-color: #0b5130;
+      text-shadow: 0 1px 0 #0b5130;
     }
 
     .match-status-badge.finished {
-      background: rgba(245, 158, 11, 0.22);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(180deg, #fff546 0%, #ff7b00 100%);
+      color: #ffffff;
+      border-color: #5a1214;
+      text-shadow: 0 1px 0 #5a1214;
     }
 
     .ctrl-timer {
-      font-family: 'Courier New', monospace;
+      font-family: var(--font-mono);
       font-size: 14px;
-      font-weight: 900;
-      color: #4ade80;
-      background: #000;
-      padding: 2px 8px;
-      border-radius: 6px;
-      border: 1px solid #333;
+      font-weight: 800;
+      color: #86efac;
+      background: #1d0e05;
+      padding: 3px 9px;
+      border-radius: 9px;
+      border: 2px solid #6b4122;
     }
 
     .ctrl-timer.urgent {
-      color: #f87171;
+      color: #fca5a5;
       border-color: #ef4444;
     }
 
@@ -216,10 +281,11 @@
       justify-content: space-around;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
-      background: #0d0d12;
+      gap: 6px;
+      background: linear-gradient(180deg, #fdf3de 0%, #f2dfc0 100%);
       padding: 6px 8px;
-      border-bottom: 3px solid #f59e0b;
+      border-bottom: 4px solid var(--mint-mid);
+      box-shadow: 0 2px 0 var(--mint-rim);
       flex-shrink: 0;
     }
 
@@ -227,40 +293,46 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 8px;
-      border-radius: 8px;
-      background: #171720;
-      border: 1px solid #2b2b36;
-      font-size: 11px;
-      font-family: Arial, sans-serif;
-      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #54321a 0%, #3b2010 100%);
+      border: 2px solid #7d4e29;
+      box-shadow: 0 2.5px 0 #261408;
+      font-size: 11.5px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: #fffdf5;
     }
 
     .ctrl-score-chip.is-me {
-      border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.12);
+      border-color: #ffb703;
+      box-shadow: 0 2.5px 0 #7b1416, 0 0 10px rgba(255, 183, 3, 0.55);
     }
 
     .ctrl-score-dot {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
       flex-shrink: 0;
     }
 
     .ctrl-score-num {
-      font-family: 'Arial Black', sans-serif;
-      font-size: 14px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: #fffdf5;
       margin-left: 2px;
     }
 
     .ctrl-team-bar {
       display: flex;
       justify-content: space-between;
-      padding: 4px 14px;
-      background: #09090d;
-      font-size: 11px;
-      border-bottom: 1px solid #222;
+      padding: 5px 14px;
+      background: #331c0d;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 2px solid #241207;
       flex-shrink: 0;
     }
 
@@ -269,23 +341,25 @@
       flex: 1 1 auto;
       min-height: 170px;
       display: flex;
-      background: #17110e;
+      background: #6b4322;
       overflow: hidden;
     }
 
     .arena-callout {
       position: absolute;
-      top: 10px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.86);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fff;
-      padding: 6px 14px;
+      background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-mid) 100%);
+      border: 3px solid var(--mint-mid);
+      outline: 2px solid var(--mint-rim);
+      color: var(--text-dark);
+      padding: 6px 16px;
       border-radius: 999px;
-      font-family: Arial, sans-serif;
-      font-size: 12px;
-      font-weight: bold;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 0 var(--mint-dark), 0 8px 18px rgba(24, 10, 2, 0.45);
       z-index: 30;
       pointer-events: none;
       white-space: nowrap;
@@ -295,8 +369,8 @@
     .winner-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(12, 12, 18, 0.85);
-      backdrop-filter: blur(3px);
+      background: rgba(38, 18, 6, 0.72);
+      backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -307,35 +381,34 @@
     }
 
     .winner-card {
-      background: #23232c;
-      border: 2.5px solid #f59e0b;
-      border-radius: 14px;
-      padding: 14px 18px;
+      padding: 18px 20px;
       max-width: 340px;
       width: 100%;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
     }
 
     .winner-card-title {
-      font-size: 18px;
-      color: #fbbf24;
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-dark);
       margin-bottom: 4px;
     }
 
     .winner-card-sub {
-      font-family: Arial, sans-serif;
-      font-size: 12px;
-      color: #cbd5e1;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
     }
 
     .ctrl-bottom-dock {
-      background: #121218;
-      border-top: 2px solid #2b2b36;
-      padding: 10px 14px 12px;
+      background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+      border-top: 3px solid #261408;
+      padding: 10px 14px 13px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       flex-shrink: 0;
     }
 
@@ -345,23 +418,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-family: Arial, sans-serif;
-      font-size: 12px;
-      color: #d1d5db;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff5df;
     }
 
     .self-identity {
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-weight: bold;
+      gap: 8px;
+      font-weight: 800;
     }
 
     .self-color-dot {
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      border: 2px solid #fff;
+      border: 2px solid #fffdf5;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
     }
 
     .push-controls-row {
@@ -373,17 +448,28 @@
     }
 
     .push-btn {
+      position: relative;
       flex: 1;
-      max-width: 360px;
+      max-width: 380px;
       height: clamp(74px, 14vh, 112px);
-      border-radius: 20px;
-      border: 3px solid rgba(255, 255, 255, 0.25);
-      color: #fff;
-      font-family: inherit;
-      font-size: clamp(20px, 5vw, 26px);
-      font-weight: bold;
-      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.45), 0 10px 20px rgba(0, 0, 0, 0.45);
-      transition: transform 0.05s ease, box-shadow 0.05s ease, opacity 0.15s ease;
+      border-radius: 26px;
+      border: 3.5px solid rgba(40, 16, 6, 0.78);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: clamp(21px, 5vw, 27px);
+      font-weight: 700;
+      text-shadow:
+        -1.5px -1.5px 0 rgba(40, 16, 6, 0.8),
+         1.5px -1.5px 0 rgba(40, 16, 6, 0.8),
+        -1.5px  1.5px 0 rgba(40, 16, 6, 0.8),
+         1.5px  1.5px 0 rgba(40, 16, 6, 0.8),
+         0px    2.5px 0 rgba(40, 16, 6, 0.8);
+      box-shadow:
+        0 8px 0 rgba(40, 16, 6, 0.78),
+        0 12px 22px rgba(20, 8, 2, 0.5),
+        inset 0 4px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -4px 0 rgba(0, 0, 0, 0.22);
+      transition: transform 0.08s var(--spring), box-shadow 0.08s ease, opacity 0.15s ease;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -392,15 +478,20 @@
       touch-action: none;
     }
 
-    .push-btn:active,
-    .push-btn.pressed {
-      transform: translateY(5px);
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.45);
+    .push-btn:active:not(:disabled),
+    .push-btn.pressed:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow:
+        0 2px 0 rgba(40, 16, 6, 0.78),
+        0 4px 10px rgba(20, 8, 2, 0.4),
+        inset 0 4px 8px rgba(0, 0, 0, 0.35);
     }
 
     .push-btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+      filter: grayscale(0.55);
+      transform: translateY(2px);
     }
 
     .chat-dock-slot {
@@ -418,76 +509,77 @@
     }
 
     .spectator-banner {
-      font-family: Arial, sans-serif;
-      font-size: 12px;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      color: var(--text-dark);
+      background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-mid) 100%);
+      border: 2.5px solid var(--mint-mid);
       border-radius: 999px;
-      padding: 4px 12px;
-      font-weight: bold;
+      padding: 4px 14px;
+      font-weight: 700;
+      box-shadow: 0 2.5px 0 var(--mint-dark);
     }
 
     .spectator-cmds {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       width: 100%;
     }
 
     .spec-cmd-btn {
-      background: #23232f;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fde68a;
+      background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
+      border: 2.5px solid #9e6b3d;
+      color: var(--text-dark);
       border-radius: 999px;
-      padding: 8px 12px;
-      font-family: Arial, sans-serif;
+      padding: 7px 13px;
+      font-family: var(--font-display);
       font-size: 12.5px;
-      font-weight: bold;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #7b4d27;
       cursor: pointer;
       touch-action: none;
+      transition: transform 0.1s var(--spring);
     }
 
     .spec-cmd-btn:active {
-      transform: scale(0.95);
+      transform: translateY(2.5px);
+      box-shadow: 0 0.5px 0 #7b4d27;
     }
   </style>
 </head>
 
-<body>
+<body class="wood-bg">
 
   <div class="status-pill bad hidden" id="statusPill">connecting…</div>
 
   <!-- JOIN SCREEN -->
   <div class="screen" id="joinScreen">
-    <div class="hidden" style="display:flex; justify-content:center; margin-bottom:14px;">
-      <div
-        style="width:78px; height:78px; border-radius:50%; background:#ffffff; border:3px solid #f59e0b; box-shadow:0 0 20px rgba(245, 158, 11, 0.45); display:flex; align-items:center; justify-content:center; padding:7px; box-sizing:border-box;">
-        <img src="logo.png" alt="Sumo Party Logo" style="width:100%; height:100%; object-fit:contain;">
+    <div class="tactile-panel tactile-pop-in join-card">
+      <div class="join-card-badge">SUMO PARTY &bull; JOIN ROOM</div>
+      <div class="hidden" style="display:flex; justify-content:center; margin-bottom:14px;">
+        <div style="width:78px; height:78px; border-radius:50%; background:#ffffff; border:3px solid #f59e0b; box-shadow:0 0 20px rgba(245, 158, 11, 0.45); display:flex; align-items:center; justify-content:center; padding:7px; box-sizing:border-box;">
+          <img src="logo.png" alt="Sumo Party Logo" style="width:100%; height:100%; object-fit:contain;">
+        </div>
       </div>
+      <div class="title hidden" style="font-size:24px; margin-bottom:4px;">Sumo Party</div>
+      <div class="hidden" style="font-size:15px; color:#f59e0b; font-weight:bold; margin-bottom:8px;">Join the Bout</div>
+      <div class="sub hidden">Enter the room code shown on the host screen.</div>
+      <input id="codeInput" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+      <button class="btn-3d btn-3d-orange action" id="joinBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align:-2px; margin-right:4px; display:inline-block;">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>Join!
+      </button>
+      <div class="error-msg" id="errorMsg"></div>
+      <div class="hidden" style="margin-top: 24px; font-size: 13px;">
+        <a href="/" style="color: #f59e0b; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">← Host a Game instead</a>
+        <span style="color:#555; margin:0 8px;">|</span>
+        <a href="/social" id="ctrlSocialLink" style="color: #38bdf8; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">Social &amp; Friends</a>
+      </div>
+      <div id="ctrlAuthStatus" class="hidden" style="margin-top:10px; font-family:Arial,sans-serif; font-size:12px; color:#94a3b8;"></div>
     </div>
-    <div class="title hidden" style="font-size:24px; margin-bottom:4px;">Sumo Party</div>
-    <div class="hidden" style="font-size:15px; color:#f59e0b; font-weight:bold; margin-bottom:8px;">Join the Bout</div>
-    <div class="sub hidden">Enter the room code shown on the host screen.</div>
-    <input id="codeInput" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
-    <button class="action" id="joinBtn">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        style="vertical-align:-2px; margin-right:6px; display:inline-block;">
-        <polyline points="9 18 15 12 9 6" />
-      </svg>Join
-    </button>
-    <div class="error-msg" id="errorMsg"></div>
-    <div class="hidden" style="margin-top: 24px; font-size: 13px;">
-      <a href="/" style="color: #f59e0b; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">←
-        Host a Game instead</a>
-      <span style="color:#555; margin:0 8px;">|</span>
-      <a href="/social" id="ctrlSocialLink"
-        style="color: #38bdf8; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">Social &amp;
-        Friends</a>
-    </div>
-    <div id="ctrlAuthStatus" class="hidden"
-      style="margin-top:10px; font-family:Arial,sans-serif; font-size:12px; color:#94a3b8;"></div>
   </div>
 
   <!-- LIVE SYNCHRONIZED ARENA + INDIVIDUAL CONTROLLER SCREEN -->
@@ -497,9 +589,7 @@
       <div class="ctrl-room-group">
         <span class="room-badge" id="roomCodeBadge">ROOM ----</span>
         <span class="match-status-badge" id="matchStatusBadge">Waiting</span>
-        <span class="room-badge" id="matchRuleBadge"
-          style="background:rgba(255,255,255,0.07); color:#e2e8f0; border-color:rgba(255,255,255,0.16);">First to
-          5</span>
+        <span class="room-badge rule-pill" id="matchRuleBadge">First to 5</span>
       </div>
       <span class="ctrl-timer hidden" id="ctrlTimer">01:00</span>
     </div>
@@ -507,8 +597,8 @@
     <!-- 3. Live Scoreboard -->
     <div class="ctrl-scoreboard" id="ctrlScoreboard"></div>
     <div class="ctrl-team-bar hidden" id="ctrlTeamBar">
-      <span id="ctrlTeamL" style="color:#ef4444; font-weight:bold;">Team Left: 0</span>
-      <span id="ctrlTeamR" style="color:#3b82f6; font-weight:bold;">Team Right: 0</span>
+      <span id="ctrlTeamL" style="color:#f87171; font-weight:bold;">Team Left: 0</span>
+      <span id="ctrlTeamR" style="color:#60a5fa; font-weight:bold;">Team Right: 0</span>
     </div>
 
     <!-- 2. Synchronized Live Sumo Game Arena -->
@@ -518,8 +608,8 @@
       </div>
       <div class="arena-callout hidden" id="arenaCallout"></div>
       <div class="winner-overlay hidden" id="winnerOverlay">
-        <div class="winner-card">
-          <div style="font-size:30px; margin-bottom:4px;">🏆</div>
+        <div class="tactile-panel tactile-pop-in winner-card">
+          <div style="font-size:36px; margin-bottom:4px;">🏆</div>
           <div class="winner-card-title" id="winnerTitle">Match Finished!</div>
           <div class="winner-card-sub" id="winnerSub">Waiting for host rematch…</div>
         </div>
@@ -532,19 +622,17 @@
         <div class="self-identity">
           <span class="self-color-dot" id="selfColorDot"></span>
           <span id="playerLabel">Player 1</span>
-          <span id="selfSlotStatus" style="color:#4ade80; font-weight:normal;">• Ready</span>
+          <span id="selfSlotStatus" style="color:#86efac; font-weight:700;">• Ready</span>
         </div>
         <div class="chat-dock-slot" id="ctrlChatAnchor"></div>
       </div>
       <div class="push-controls-row" id="pushControlsRow">
         <button class="push-btn" id="pushBtn" type="button">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v5"></path>
             <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
             <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
-            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15">
-            </path>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
           </svg>
           <span id="pushBtnText">PUSH</span>
         </button>
@@ -1178,8 +1266,8 @@
           if (msg.type === 'game_invite_received') {
             const errEl = document.getElementById('errorMsg');
             if (errEl && !currentCode) {
-              errEl.style.color = '#4ade80';
-              errEl.innerHTML = `${msg.fromUsername} invited you to room <strong>${msg.roomCode}</strong>! <a href="/controller?code=${encodeURIComponent(msg.roomCode)}" style="color:#f59e0b; text-decoration:underline; margin-left:6px;">Join Now</a>`;
+              errEl.style.color = '#15803d';
+              errEl.innerHTML = `${msg.fromUsername} invited you to room <strong>${msg.roomCode}</strong>! <a href="/controller?code=${encodeURIComponent(msg.roomCode)}" style="color:#d97706; text-decoration:underline; margin-left:6px;">Join Now</a>`;
             }
             return;
           }
@@ -1257,7 +1345,9 @@
     }
 
     function showError(text) {
-      document.getElementById('errorMsg').textContent = text;
+      const errEl = document.getElementById('errorMsg');
+      errEl.style.color = '#b91c1c';
+      errEl.textContent = text;
     }
 
     function showPlayScreen(joinMsg) {
@@ -1387,6 +1477,7 @@
       }
     });
   </script>
+  <script src="/shared/dojo-env.js"></script>
   <script src="/shared/pwa-install.js"></script>
 </body>
 

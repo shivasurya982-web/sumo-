@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
@@ -9,10 +9,12 @@ const STATIC_ASSETS = [
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
+  '/shared/theme.css',
   '/shared/arena.css',
   '/shared/arena-renderer.js',
   '/shared/auth-client.js',
   '/shared/chat-widget.js',
+  '/shared/dojo-env.js',
   '/shared/pwa-install.js'
 ];
 
@@ -79,7 +81,7 @@ self.addEventListener('fetch', (event) => {
           const cachedHome = await caches.match('/');
           if (cachedHome) return cachedHome;
           return new Response(
-            '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sumo Party — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1e1e24;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:24px;}h1{color:#f59e0b;margin-bottom:10px;}p{color:#cbd5e1;max-width:360px;line-height:1.5;}</style></head><body><div><h1>Sumo Party is Offline</h1><p>Online multiplayer rooms, chat, and friends require an active internet connection. Reconnect and refresh to continue.</p></div></body></html>',
+            '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sumo Party — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#a87c52 0%,#754c29 100%);color:#3b2010;font-family:"Trebuchet MS",Arial,sans-serif;text-align:center;padding:24px;}.card{background:linear-gradient(180deg,#fffdf5,#fbf1da);border:4px solid #32c27b;outline:3px solid #0f5d39;border-radius:24px;padding:26px 22px;max-width:360px;box-shadow:0 8px 0 #198d56,0 16px 32px rgba(34,15,4,0.45);}h1{color:#ff6b00;margin:0 0 10px;font-size:24px;}p{color:#69442a;line-height:1.5;font-weight:bold;margin:0;}</style></head><body><div class="card"><h1>Sumo Party is Offline</h1><p>Online multiplayer rooms, chat, and friends require an active internet connection. Reconnect and refresh to continue.</p></div></body></html>',
             { status: 503, headers: { 'Content-Type': 'text/html; charset=UTF-8' } }
           );
         })

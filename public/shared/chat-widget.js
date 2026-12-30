@@ -13,31 +13,46 @@
     style.id = 'sumoChatStyles';
     style.textContent = `
       .sumo-chat-toggle-btn {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 5px 11px;
+        padding: 6px 13px;
         border-radius: 999px;
-        border: 1.5px solid #f59e0b;
-        background: rgba(245, 158, 11, 0.14);
-        color: #f59e0b;
-        font-family: Arial, sans-serif;
-        font-size: 12px;
-        font-weight: bold;
+        border: 2.5px solid #4e2108;
+        background:
+          repeating-linear-gradient(-45deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 6px, transparent 6px, transparent 12px),
+          linear-gradient(180deg, #ffb25c 0%, #ee791d 60%, #cc5308 100%);
+        color: #ffffff;
+        text-shadow: 0 1.5px 0 rgba(78, 33, 8, 0.85);
+        font-family: var(--font-display, 'Fredoka', 'Nunito', Arial, sans-serif);
+        font-size: 12.5px;
+        font-weight: 700;
         cursor: pointer;
-        position: relative;
+        box-shadow: 0 4px 0 #4e2108, 0 6px 12px rgba(32, 14, 4, 0.35), inset 0 2px 0 rgba(255, 240, 214, 0.6);
+        transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      }
+      .sumo-chat-toggle-btn:hover {
+        transform: translateY(-1.5px);
+        box-shadow: 0 5.5px 0 #4e2108, 0 0 14px rgba(255, 149, 43, 0.55), inset 0 2px 0 rgba(255, 245, 224, 0.75);
+      }
+      .sumo-chat-toggle-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #4e2108, inset 0 2px 4px rgba(78, 33, 8, 0.4);
       }
       .sumo-chat-badge {
-        background: #ef4444;
+        background: linear-gradient(180deg, #ff7c7c 0%, #ef4444 55%, #b91c1c 100%);
+        border: 1.5px solid #651010;
         color: #fff;
         font-size: 10px;
-        min-width: 16px;
-        height: 16px;
-        padding: 0 4px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
         border-radius: 999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        box-shadow: 0 2px 0 #651010;
       }
       .sumo-chat-badge.hidden { display: none !important; }
       .sumo-chat-drawer {
@@ -45,49 +60,65 @@
         right: 12px;
         bottom: 152px;
         width: min(350px, calc(100vw - 24px));
-        height: min(300px, 42vh);
-        background: rgba(18, 18, 25, 0.97);
-        border: 2px solid #f59e0b;
-        border-radius: 14px;
-        box-shadow: 0 14px 35px rgba(0,0,0,0.75);
+        height: min(310px, 44vh);
+        background: linear-gradient(180deg, #fffdf5 0%, #fbf1da 100%);
+        color: #3b2010;
+        border: 4px solid #32c27b;
+        outline: 2.5px solid #0f5d39;
+        border-radius: 20px;
+        box-shadow: 0 7px 0 #198d56, 0 10px 0 #0f5d39, 0 18px 34px rgba(28, 12, 4, 0.55), inset 0 2px 0 rgba(255,255,255,0.95);
         display: flex;
         flex-direction: column;
         z-index: 80;
         overflow: hidden;
-        font-family: Arial, sans-serif;
+        font-family: var(--font-body, 'Nunito', Arial, sans-serif);
       }
       .sumo-chat-drawer.hidden { display: none !important; }
       .sumo-chat-embedded {
         display: flex;
         flex-direction: column;
-        background: #0d0d13;
-        border: 1px solid #2b2b36;
-        border-radius: 10px;
-        height: 210px;
+        background: linear-gradient(180deg, #f6e7ca 0%, #eed7b2 100%);
+        border: 2.5px solid #c99f68;
+        border-radius: 16px;
+        height: 215px;
         overflow: hidden;
-        font-family: Arial, sans-serif;
+        color: #3b2010;
+        box-shadow: inset 0 2px 5px rgba(72, 40, 16, 0.14), 0 2px 0 rgba(255,255,255,0.65);
+        font-family: var(--font-body, 'Nunito', Arial, sans-serif);
       }
       .sumo-chat-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 7px 10px;
-        background: #14141d;
-        border-bottom: 1px solid #2b2b36;
-        font-size: 11px;
-        font-weight: bold;
-        color: #f59e0b;
+        padding: 8px 12px;
+        background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+        border-bottom: 2.5px solid #2b1608;
+        font-family: var(--font-display, 'Fredoka', Arial, sans-serif);
+        font-size: 12px;
+        font-weight: 700;
+        color: #ffe39b;
         text-transform: uppercase;
-        letter-spacing: 0.6px;
+        letter-spacing: 0.7px;
       }
       .sumo-chat-close {
-        background: transparent;
-        border: none;
-        color: #cbd5e1;
-        font-size: 16px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: linear-gradient(180deg, #ff7c7c 0%, #ef4444 55%, #b91c1c 100%);
+        border: 2px solid #651010;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 900;
         line-height: 1;
         cursor: pointer;
-        padding: 2px 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2.5px 0 #651010;
+      }
+      .sumo-chat-close:active {
+        transform: translateY(2px);
+        box-shadow: 0 0.5px 0 #651010;
       }
       .sumo-chat-messages {
         flex: 1;
@@ -96,91 +127,108 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        font-size: 12px;
+        font-size: 12.5px;
       }
       .sumo-chat-empty {
-        color: #64748b;
-        font-size: 11px;
+        color: #845e40;
+        font-size: 12px;
+        font-weight: 700;
         text-align: center;
         margin: auto 0;
       }
       .sumo-chat-msg {
-        background: #171722;
-        border: 1px solid #252532;
-        border-radius: 8px;
-        padding: 5px 8px;
+        background: #fffdf6;
+        border: 2px solid #dec194;
+        border-radius: 12px;
+        padding: 6px 9px;
         word-break: break-word;
+        box-shadow: 0 2px 0 rgba(130, 88, 42, 0.18);
       }
       .sumo-chat-msg-meta {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        font-size: 10px;
+        font-size: 10.5px;
         margin-bottom: 2px;
       }
-      .sumo-chat-sender { font-weight: bold; }
-      .sumo-chat-time { color: #64748b; }
-      .sumo-chat-text { color: #f1f5f9; font-size: 12.5px; line-height: 1.35; }
+      .sumo-chat-sender { font-weight: 800; }
+      .sumo-chat-time { color: #936f4f; font-weight: 700; }
+      .sumo-chat-text { color: #3b2010; font-size: 12.5px; font-weight: 700; line-height: 1.35; }
       .sumo-emoji-tray {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
-        padding: 6px 8px;
-        background: #12121a;
-        border-top: 1px solid #272734;
+        gap: 5px;
+        padding: 7px 9px;
+        background: #f2dfb9;
+        border-top: 2px solid #d4b07e;
       }
       .sumo-emoji-tray.hidden { display: none !important; }
       .sumo-emoji-btn {
-        background: #1e1e2a;
-        border: 1px solid #303040;
-        border-radius: 6px;
+        background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
+        border: 2px solid #b58550;
+        border-radius: 10px;
         font-size: 16px;
-        padding: 3px 6px;
+        padding: 4px 7px;
         cursor: pointer;
         line-height: 1.1;
+        box-shadow: 0 2.5px 0 #8d5e31;
+        transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
-      .sumo-emoji-btn:hover { background: #2d2d3d; }
+      .sumo-emoji-btn:hover { transform: translateY(-1.5px); }
+      .sumo-emoji-btn:active { transform: translateY(2px); box-shadow: 0 0.5px 0 #8d5e31; }
       .sumo-chat-form {
         display: flex;
         align-items: center;
-        gap: 5px;
-        padding: 6px;
-        background: #14141d;
-        border-top: 1px solid #2b2b36;
+        gap: 6px;
+        padding: 7px 8px;
+        background: #ebd3ab;
+        border-top: 2px solid #cca26c;
       }
       .sumo-chat-emoji-toggle {
-        background: #232330;
-        border: 1px solid #3b3b4d;
-        border-radius: 8px;
+        background: linear-gradient(180deg, #dcff6e 0%, #52d14a 50%, #1d9a5b 100%);
+        border: 2px solid #0e593f;
+        border-radius: 10px;
         padding: 5px 8px;
         font-size: 15px;
         cursor: pointer;
         line-height: 1;
+        box-shadow: 0 3px 0 #0e593f;
       }
+      .sumo-chat-emoji-toggle:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e593f; }
       .sumo-chat-input {
         flex: 1;
         min-width: 0;
-        background: #0a0a0f;
-        border: 1px solid #333344;
-        border-radius: 8px;
-        color: #fff;
-        padding: 6px 8px;
-        font-size: 12px;
-        font-family: Arial, sans-serif;
+        background: #fffdf8;
+        border: 2px solid #b68c5c;
+        border-radius: 10px;
+        color: #3b2010;
+        padding: 6px 9px;
+        font-size: 12.5px;
+        font-weight: 700;
+        font-family: var(--font-body, 'Nunito', Arial, sans-serif);
+        box-shadow: inset 0 2px 4px rgba(72, 40, 16, 0.14);
         user-select: text !important;
         -webkit-user-select: text !important;
       }
-      .sumo-chat-send {
-        background: #f59e0b;
-        color: #111;
-        border: none;
-        border-radius: 8px;
-        padding: 6px 10px;
-        font-size: 12px;
-        font-weight: bold;
-        cursor: pointer;
+      .sumo-chat-input:focus {
+        outline: none;
+        border-color: #32c27b;
       }
+      .sumo-chat-send {
+        background: linear-gradient(180deg, #fff546 0%, #ffb703 48%, #ff6b00 100%);
+        color: #ffffff;
+        text-shadow: 0 1.5px 0 #5a1214;
+        border: 2px solid #5a1214;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-family: var(--font-display, 'Fredoka', Arial, sans-serif);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 3px 0 #7b1416;
+      }
+      .sumo-chat-send:active { transform: translateY(2px); box-shadow: 0 1px 0 #7b1416; }
       .sumo-float-layer {
         position: fixed;
         right: 16px;
@@ -197,27 +245,28 @@
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        padding: 7px 12px;
+        padding: 7px 14px;
         border-radius: 999px;
-        background: rgba(15, 15, 22, 0.92);
-        border: 1.5px solid #f59e0b;
-        color: #fff;
-        font-family: Arial, sans-serif;
+        background: linear-gradient(180deg, #fffdf5 0%, #f9ecd0 100%);
+        border: 3px solid #32c27b;
+        color: #3b2010;
+        font-family: var(--font-body, 'Nunito', Arial, sans-serif);
         font-size: 13px;
-        font-weight: bold;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+        font-weight: 800;
+        box-shadow: 0 4px 0 rgba(25, 100, 62, 0.75), 0 8px 18px rgba(24, 10, 2, 0.4);
         pointer-events: none;
         animation: sumoFloatUp 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         max-width: 100%;
         word-break: break-word;
       }
       .sumo-float-sender {
-        font-weight: 900;
+        font-family: var(--font-display, 'Fredoka', Arial, sans-serif);
+        font-weight: 700;
         flex-shrink: 0;
       }
       .sumo-float-text {
-        color: #f8fafc;
-        font-weight: normal;
+        color: #3b2010;
+        font-weight: 700;
       }
       .sumo-float-bubble.emoji-only .sumo-float-text {
         font-size: 24px;
