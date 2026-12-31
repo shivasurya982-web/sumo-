@@ -5,11 +5,29 @@
   function isStandaloneMode() {
     return (
       (window.matchMedia && (
+        window.matchMedia('(display-mode: fullscreen)').matches ||
         window.matchMedia('(display-mode: standalone)').matches ||
         window.matchMedia('(display-mode: window-controls-overlay)').matches
       )) ||
       window.navigator.standalone === true
     );
+  }
+
+  function enterFullscreenIfSupported() {
+    try {
+      if (isStandaloneMode()) return;
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (!isTouch) return;
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        Promise.resolve(el.requestFullscreen({ navigationUI: 'hide' })).catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    } catch {
+      // ignore unsupported browsers
+    }
   }
 
   function detectPlatformGuide() {
@@ -202,10 +220,12 @@
   });
 
   if (window.matchMedia) {
-    const mq = window.matchMedia('(display-mode: standalone)');
-    if (mq && typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', updateInstallButtons);
-    }
+    ['(display-mode: fullscreen)', '(display-mode: standalone)'].forEach((q) => {
+      const mq = window.matchMedia(q);
+      if (mq && typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', updateInstallButtons);
+      }
+    });
   }
 
   if ('serviceWorker' in navigator) {
@@ -225,6 +245,7 @@
   window.SumoPWA = {
     isStandalone: isStandaloneMode,
     canPrompt: () => !!deferredPrompt,
-    triggerInstall: handleInstallClick
+    triggerInstall: handleInstallClick,
+    enterFullscreenIfSupported
   };
 })();

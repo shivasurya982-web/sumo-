@@ -3,8 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#ff8a00">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4b2810">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -55,7 +55,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
       text-align: center;
       margin: auto 0;
       flex-shrink: 0;
@@ -150,8 +150,8 @@
 
     .status-pill {
       position: fixed;
-      top: 9px;
-      right: 10px;
+      top: calc(8px + env(safe-area-inset-top));
+      right: calc(10px + env(safe-area-inset-right));
       font-size: 10.5px;
       font-family: var(--font-body);
       font-weight: 800;
@@ -201,7 +201,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 118px 8px 12px;
+      padding: calc(7px + env(safe-area-inset-top)) calc(114px + env(safe-area-inset-right)) 7px calc(12px + env(safe-area-inset-left));
       background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
       border-bottom: 2.5px solid #261408;
       flex-shrink: 0;
@@ -401,15 +401,54 @@
       color: var(--text-muted);
     }
 
+    .winner-scores-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #f3e2c2 0%, #ebd4ae 100%);
+      border: 2px solid #cfab77;
+    }
+
+    .winner-score-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: #fffdf6;
+      border: 2px solid #d4b07e;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .winner-score-chip.is-winner {
+      border-color: var(--sun-orange);
+      background: linear-gradient(180deg, #fff8d6 0%, #ffe699 100%);
+      box-shadow: 0 2px 0 #c26108;
+    }
+
     .ctrl-bottom-dock {
       background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
       border-top: 3px solid #261408;
-      padding: 10px 14px 13px;
+      padding: 8px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       flex-shrink: 0;
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) {
+      .ctrl-scoreboard { padding: 4px 6px; gap: 4px; }
+      .ctrl-score-chip { padding: 2px 8px; font-size: 10.5px; }
+      .ctrl-bottom-dock { padding: 5px calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); gap: 5px; }
+      .push-btn { height: clamp(50px, 14vh, 72px); font-size: 18px; border-radius: 18px; }
     }
 
     .self-status-row {
@@ -579,6 +618,10 @@
         <a href="/social" id="ctrlSocialLink" style="color: #38bdf8; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">Social &amp; Friends</a>
       </div>
       <div id="ctrlAuthStatus" class="hidden" style="margin-top:10px; font-family:Arial,sans-serif; font-size:12px; color:#94a3b8;"></div>
+      <button type="button" data-audio-settings class="btn-3d btn-3d-cream" style="margin-top:14px; padding:7px 14px; font-size:12.5px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        Audio Settings
+      </button>
     </div>
   </div>
 
@@ -612,6 +655,7 @@
           <div style="font-size:36px; margin-bottom:4px;">🏆</div>
           <div class="winner-card-title" id="winnerTitle">Match Finished!</div>
           <div class="winner-card-sub" id="winnerSub">Waiting for host rematch…</div>
+          <div class="winner-scores-row" id="winnerScores"></div>
         </div>
       </div>
     </div>
@@ -624,7 +668,11 @@
           <span id="playerLabel">Player 1</span>
           <span id="selfSlotStatus" style="color:#86efac; font-weight:700;">• Ready</span>
         </div>
-        <div class="chat-dock-slot" id="ctrlChatAnchor"></div>
+        <div class="chat-dock-slot" id="ctrlChatAnchor">
+          <button type="button" id="ctrlAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="padding:5px 10px; font-size:12px;" title="Audio &amp; Notification Settings" aria-label="Audio Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+        </div>
       </div>
       <div class="push-controls-row" id="pushControlsRow">
         <button class="push-btn" id="pushBtn" type="button">
@@ -653,6 +701,9 @@
 
   <script src="shared/arena-renderer.js"></script>
   <script src="shared/auth-client.js"></script>
+  <script src="shared/audio-engine.js"></script>
+  <script src="shared/notifications.js"></script>
+  <script src="shared/audio-settings-ui.js"></script>
   <script src="shared/chat-widget.js"></script>
   <script>
     let ws = null;
@@ -671,6 +722,9 @@
     let myEliminated = false;
     let arenaBuilt = false;
     let chatWidget = null;
+    let lastFinishedNotifiedSeq = -1;
+    let prevConnectedCount = null;
+    if (window.SumoAudio) SumoAudio.setMusicState('home');
 
     if (window.SumoChat) {
       chatWidget = SumoChat.createChatWidget({
@@ -679,6 +733,11 @@
         onSend: (text) => {
           if (!wsReady || !currentCode) return false;
           ws.send(JSON.stringify({ type: 'chat_message', text }));
+          if (window.SumoAudio) {
+            const tTrim = String(text || '').trim();
+            const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
+            SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_sent');
+          }
           return true;
         }
       });
@@ -744,6 +803,15 @@
     }
     window.addEventListener('resize', updateArenaScale);
     window.addEventListener('orientationchange', () => setTimeout(updateArenaScale, 150));
+    document.addEventListener('fullscreenchange', () => setTimeout(updateArenaScale, 100));
+
+    function ctrlDisplayName(idx) {
+      const raw = (roomPlayerNames && roomPlayerNames[idx]) ? String(roomPlayerNames[idx]).trim() : '';
+      if (!raw || /^P\d+$/i.test(raw) || raw === `Host (P${idx + 1})`) {
+        return `Player ${idx + 1}`;
+      }
+      return raw;
+    }
 
     function formatTime(sec) {
       const s = Math.max(0, Math.floor(sec || 0));
@@ -793,7 +861,9 @@
       matchStatus = status || 'waiting';
       const wKey = winnerInfo ? `${winnerInfo.title || ''}|${winnerInfo.subtitle || ''}` : '';
       const selfNm = (myIndex !== null && myIndex >= 0) ? (roomPlayerNames[myIndex] || '') : '';
-      const uiKey = `${matchStatus}|${wsReady}|${myRole}|${myEliminated}|${spectatorCount}|${selfNm}|${wKey}`;
+      const scKey = roomScores.slice(0, roomConfig.maxPlayers).join(',');
+      const nmKey = roomPlayerNames.slice(0, roomConfig.maxPlayers).join('|');
+      const uiKey = `${matchStatus}|${wsReady}|${myRole}|${myEliminated}|${spectatorCount}|${selfNm}|${wKey}|${scKey}|${nmKey}`;
       if (uiKey === lastStatusUiKey) return;
       lastStatusUiKey = uiKey;
 
@@ -853,7 +923,61 @@
       if (matchStatus === 'finished' && winnerInfo) {
         document.getElementById('winnerTitle').textContent = winnerInfo.title || 'Match Finished!';
         document.getElementById('winnerSub').textContent = winnerInfo.subtitle || '';
+        const wsEl = document.getElementById('winnerScores');
+        if (wsEl) {
+          wsEl.innerHTML = '';
+          const count = roomConfig.maxPlayers || 2;
+          let maxSc = 0;
+          for (let i = 0; i < count; i++) {
+            if ((roomScores[i] || 0) > maxSc) maxSc = roomScores[i] || 0;
+          }
+          for (let i = 0; i < count; i++) {
+            const sc = roomScores[i] || 0;
+            const chip = document.createElement('div');
+            chip.className = 'winner-score-chip' + (sc === maxSc && maxSc > 0 ? ' is-winner' : '');
+            const dot = document.createElement('span');
+            dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${roomColors[i] || '#ef4444'};border:1.5px solid rgba(59,32,16,0.45);flex-shrink:0;`;
+            const lbl = document.createElement('span');
+            lbl.textContent = `${ctrlDisplayName(i)}: ${sc}`;
+            chip.appendChild(dot);
+            chip.appendChild(lbl);
+            wsEl.appendChild(chip);
+          }
+        }
         winnerOverlay.classList.remove('hidden');
+        if (window.SumoAudio && lastFinishedNotifiedSeq !== lastStateSeq) {
+          lastFinishedNotifiedSeq = lastStateSeq;
+          let iWon = false;
+          if (myRole === 'spectator') {
+            iWon = true;
+          } else if (myIndex !== null && myIndex >= 0) {
+            if (roomConfig.maxPlayers !== 2 && roomConfig.teamMode) {
+              let tL = 0, tR = 0;
+              for (let i = 0; i < (roomConfig.maxPlayers || 2); i++) {
+                if (i % 2 === 0) tL += (roomScores[i] || 0);
+                else tR += (roomScores[i] || 0);
+              }
+              iWon = (myIndex % 2 === 0) ? (tL > tR) : (tR > tL);
+            } else {
+              const maxSc = Math.max(...roomScores.slice(0, roomConfig.maxPlayers || 2));
+              const mySc = roomScores[myIndex] || 0;
+              iWon = maxSc > 0 && mySc === maxSc;
+            }
+          }
+          SumoAudio.playSfx(iWon ? 'match_victory' : 'match_defeat');
+          SumoAudio.playSfx(iWon ? 'char_cheer' : 'char_sigh');
+          if (iWon) SumoAudio.playSfx('crowd_cheer');
+          SumoAudio.setMusicState(iWon ? 'victory' : 'defeat');
+          if (window.SumoNotify) {
+            SumoNotify.notify({
+              title: winnerInfo.title || 'Match Finished!',
+              text: winnerInfo.subtitle || '',
+              icon: 'trophy',
+              variant: iWon ? 'orange' : 'danger',
+              dedupeKey: `ctrlwin:${winnerInfo.title}:${roomScores.join(',')}`
+            });
+          }
+        }
       } else {
         winnerOverlay.classList.add('hidden');
       }
@@ -1156,7 +1280,21 @@
             prev.elim = isOut;
             prev.lastUpdateAt = now;
           }
-          if (p.i === myIndex) myEliminated = isOut;
+          if (p.i === myIndex) {
+            if (!myEliminated && isOut && window.SumoAudio) {
+              SumoAudio.playSfx('ring_out');
+              setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_fall'); }, 150);
+              setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('round_lose'); }, 450);
+            }
+            myEliminated = isOut;
+          } else if (prev && !prev.elim && isOut && window.SumoAudio) {
+            SumoAudio.playSfx('elim_confirm');
+            setTimeout(() => {
+              if (!window.SumoAudio) return;
+              SumoAudio.playSfx('round_win');
+              SumoAudio.playSfx('crowd_cheer');
+            }, 340);
+          }
           if (typeof p.s === 'number' && roomScores[p.i] !== p.s) {
             roomScores[p.i] = p.s;
             scoreChanged = true;
@@ -1238,6 +1376,8 @@
 
           if (msg.type === 'joined') {
             resetControllerRenderState();
+            lastFinishedNotifiedSeq = -1;
+            prevConnectedCount = Array.isArray(msg.connectedSlots) ? msg.connectedSlots.length : 0;
             myRole = msg.role || (msg.index === -1 ? 'spectator' : 'controller');
             myIndex = msg.index;
             myColor = msg.color || (myRole === 'spectator' ? '#38bdf8' : '#ef4444');
@@ -1250,6 +1390,10 @@
             if (Array.isArray(msg.colors) && msg.colors.length) roomColors = msg.colors;
             if (Array.isArray(msg.playerNames) && msg.playerNames.length) roomPlayerNames = msg.playerNames;
             showPlayScreen(msg);
+            if (window.SumoAudio) {
+              SumoAudio.playSfx('player_join');
+              SumoAudio.setMusicState((msg.matchStatus === 'playing') ? 'gameplay' : 'matchmaking');
+            }
             if (chatWidget) {
               chatWidget.clearMessages();
               if (Array.isArray(msg.chatHistory)) {
@@ -1261,6 +1405,20 @@
           if (msg.type === 'chat_message_received') {
             if (chatWidget) chatWidget.appendMessage(msg);
             if (window.SumoChat && SumoChat.spawnFloatingBubble) SumoChat.spawnFloatingBubble(msg);
+            if (window.SumoAudio) {
+              const tTrim = String(msg.text || '').trim();
+              const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
+              SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_received');
+            }
+            if (window.SumoNotify) {
+              SumoNotify.notify({
+                title: msg.sender || 'Chat',
+                text: msg.text,
+                icon: 'chat',
+                dedupeKey: msg.id ? ('chat:' + msg.id) : '',
+                durationMs: 2800
+              });
+            }
             return;
           }
           if (msg.type === 'game_invite_received') {
@@ -1269,13 +1427,35 @@
               errEl.style.color = '#15803d';
               errEl.innerHTML = `${msg.fromUsername} invited you to room <strong>${msg.roomCode}</strong>! <a href="/controller?code=${encodeURIComponent(msg.roomCode)}" style="color:#d97706; text-decoration:underline; margin-left:6px;">Join Now</a>`;
             }
+            if (window.SumoNotify) {
+              SumoNotify.notify({
+                title: 'Game Invitation',
+                text: `${msg.fromUsername} invited you to Room ${msg.roomCode}`,
+                icon: 'invite',
+                variant: 'orange',
+                sfx: 'invite_received',
+                dedupeKey: 'inv:' + msg.inviteId,
+                actionLabel: 'Join',
+                actionHref: `/controller?code=${encodeURIComponent(msg.roomCode)}`
+              });
+            }
             return;
           }
           if (msg.type === 'join_error') {
             showError(msg.message);
+            if (window.SumoAudio) SumoAudio.playSfx('invalid_input');
             return;
           }
           if (msg.type === 'room_players_update') {
+            if (Array.isArray(msg.connectedSlots)) {
+              const nextCnt = msg.connectedSlots.length;
+              if (prevConnectedCount !== null && nextCnt > prevConnectedCount && window.SumoNotify) {
+                SumoNotify.notify({ title: 'Opponent Connected', text: `Players in room: ${nextCnt}/${roomConfig.maxPlayers}`, icon: 'join', sfx: 'opponent_connect', dedupeKey: `opp:+:${nextCnt}` });
+              } else if (prevConnectedCount !== null && nextCnt < prevConnectedCount && window.SumoNotify) {
+                SumoNotify.notify({ title: 'Opponent Disconnected', text: `Players in room: ${nextCnt}/${roomConfig.maxPlayers}`, icon: 'leave', variant: 'danger', sfx: 'opponent_disconnect', dedupeKey: `opp:-:${nextCnt}` });
+              }
+              prevConnectedCount = nextCnt;
+            }
             if (Array.isArray(msg.playerNames)) roomPlayerNames = msg.playerNames;
             if (typeof msg.spectatorCount === 'number') spectatorCount = msg.spectatorCount;
             if (myRole === 'spectator') {
@@ -1293,6 +1473,7 @@
           }
           if (msg.type === 'match_started') {
             resetControllerRenderState();
+            lastFinishedNotifiedSeq = -1;
             roomScores = [0, 0, 0, 0, 0, 0];
             myEliminated = false;
             if (msg.matchConfig) roomConfig = { ...roomConfig, ...msg.matchConfig };
@@ -1303,6 +1484,13 @@
             renderScoreboard();
             updateMatchStatusUI('playing', null);
             ensureInterpLoop();
+            if (window.SumoAudio) {
+              SumoAudio.playSfx('match_start');
+              SumoAudio.setMusicState('gameplay');
+            }
+            if (window.SumoNotify) {
+              SumoNotify.notify({ title: 'Match Starting!', text: 'Push rivals out of the Dohyo!', icon: 'match', variant: 'orange', dedupeKey: `mstart:${currentCode}` });
+            }
             return;
           }
           if (msg.type === 'game_state') {
@@ -1315,8 +1503,13 @@
             return;
           }
           if (msg.type === 'host_left' || msg.type === 'kicked') {
-            showError(msg.type === 'kicked' ? (msg.message || 'You were removed by the host.') : 'The host closed the room.');
+            const leftMsg = msg.type === 'kicked' ? (msg.message || 'You were removed by the host.') : 'The host closed the room.';
+            showError(leftMsg);
             resetControllerRenderState();
+            if (window.SumoAudio) SumoAudio.setMusicState('home');
+            if (window.SumoNotify) {
+              SumoNotify.notify({ title: 'Disconnected', text: leftMsg, icon: 'leave', variant: 'danger', sfx: 'opponent_disconnect', dedupeKey: 'kicked:' + msg.type });
+            }
             document.getElementById('playScreen').classList.add('hidden');
             document.getElementById('joinScreen').classList.remove('hidden');
             statusPill.classList.add('hidden');
@@ -1393,6 +1586,7 @@
     function doJoin() {
       const code = codeInput.value.trim().toUpperCase();
       if (code.length !== 4) { showError('Enter the 4-character room code.'); return; }
+      if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
       showError('');
       attemptJoin(code);
     }
@@ -1434,6 +1628,26 @@
         st.optX = Math.max(-10, Math.min(10, (st.optX || 0) + Math.cos(rad) * 5.5));
         st.optY = Math.max(-10, Math.min(10, (st.optY || 0) + Math.sin(rad) * 5.5));
         ensureInterpLoop();
+        if (window.SumoAudio) {
+          let nearOpp = false;
+          for (let j = 0; j < (roomConfig.maxPlayers || 2); j++) {
+            if (j === myIndex) continue;
+            const opp = interpTargets[j];
+            if (opp && !opp.elim && Math.hypot(opp.x - st.x, opp.y - st.y) < 58) {
+              nearOpp = true;
+              break;
+            }
+          }
+          if (nearOpp) {
+            SumoAudio.playSfx('push_impact');
+            if (Math.random() < 0.30) {
+              setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_effort'); }, 45);
+            }
+          } else {
+            st._stepSide = !st._stepSide;
+            SumoAudio.playSfx(st._stepSide ? 'step_left' : 'step_right');
+          }
+        }
       }
       if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
         ws.send(LUNGE_JSON);

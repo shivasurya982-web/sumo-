@@ -3,8 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#ff8a00">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4b2810">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,7 +39,8 @@
       font-family: var(--font-body);
       color: var(--text-dark);
       min-height: 100vh;
-      padding: 16px;
+      min-height: 100dvh;
+      padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
       overflow-x: hidden;
     }
 
@@ -630,6 +631,7 @@
           </svg>Install App
         </button>
         <a href="/" id="homeTopBtn" class="btn btn-ghost btn-sm">Home</a>
+        <button type="button" id="socialAudioBtn" data-audio-settings class="btn btn-ghost btn-sm">Audio</button>
         <a href="/?screen=setup" id="createRoomTopBtn" class="btn btn-green btn-sm hidden">+ Create Room</a>
         <a href="/controller" id="joinRoomTopBtn" class="btn btn-ghost btn-sm hidden">Join Room</a>
         <button id="logoutBtn" class="btn btn-danger btn-sm hidden" type="button">Logout</button>
@@ -799,6 +801,9 @@
   <div id="toast" class="tactile-panel toast hidden"></div>
 
   <script src="shared/auth-client.js"></script>
+  <script src="shared/audio-engine.js"></script>
+  <script src="shared/notifications.js"></script>
+  <script src="shared/audio-settings-ui.js"></script>
   <script>
     let currentUser = null;
     let friendsCache = [];
@@ -855,8 +860,10 @@
           })
         });
         SumoAuth.setSession(data.token, data.user);
+        if (window.SumoAudio) SumoAudio.playSfx('login_success');
         enterDashboard(data.user);
       } catch (err) {
+        if (window.SumoAudio) SumoAudio.playSfx('login_failure');
         authMsg.className = 'form-msg err';
         authMsg.textContent = err.message;
       }
@@ -876,8 +883,10 @@
           })
         });
         SumoAuth.setSession(data.token, data.user);
+        if (window.SumoAudio) SumoAudio.playSfx('register_success');
         enterDashboard(data.user);
       } catch (err) {
+        if (window.SumoAudio) SumoAudio.playSfx('login_failure');
         authMsg.className = 'form-msg err';
         authMsg.textContent = err.message;
       }
@@ -893,6 +902,7 @@
       document.getElementById('joinRoomTopBtn').classList.add('hidden');
       document.getElementById('brandSub').textContent = 'Login to Play With Friends';
       document.getElementById('authView').classList.remove('hidden');
+      if (window.SumoAudio) SumoAudio.setMusicState('home');
     });
 
     // ---- Profile Rendering ----
@@ -1136,6 +1146,7 @@
           acc.textContent = 'Accept';
           acc.addEventListener('click', async () => {
             await SumoAuth.apiFetch('/api/friends/accept', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
+            if (window.SumoAudio) SumoAudio.playSfx('friend_accepted');
             showToast(`You and ${req.user.username} are now friends!`);
             loadFriendsAndRequests();
           });
@@ -1209,8 +1220,10 @@
               method: 'POST',
               body: JSON.stringify({ inviteId: inv.inviteId, accept: true })
             });
+            if (window.SumoAudio) SumoAudio.playSfx('invite_accepted');
             location.href = `/controller?code=${encodeURIComponent(res.roomCode)}${res.asSpectator ? '&spectate=1' : ''}`;
           } catch (err) {
+            if (window.SumoAudio) SumoAudio.playSfx('invalid_input');
             showToast(err.message);
             loadFriendsAndRequests();
           }
@@ -1224,6 +1237,7 @@
               method: 'POST',
               body: JSON.stringify({ inviteId: inv.inviteId, accept: false })
             });
+            if (window.SumoAudio) SumoAudio.playSfx('invite_rejected');
             pendingInvites = pendingInvites.filter((x) => x.inviteId !== inv.inviteId);
             renderInvites();
           } catch (err) {
@@ -1338,18 +1352,50 @@
         if (msg.type === 'presence_update') {
           const f = friendsCache.find((x) => x.id === msg.userId);
           if (f) {
+            const wasOnline = !!f.online;
+            const wasOffline = !f.online;
             f.online = !!msg.online;
             renderFriends();
+            if (wasOffline && f.online && window.SumoNotify) {
+              SumoNotify.notify({
+                title: 'Friend Online',
+                text: `${f.username} is now online!`,
+                icon: 'friend',
+                sfx: 'friend_online',
+                dedupeKey: 'pres:' + f.id
+              });
+            } else if (wasOnline && !f.online && window.SumoAudio) {
+              SumoAudio.playSfx('friend_offline');
+            }
           }
           return;
         }
         if (msg.type === 'friend_request_received') {
           showToast(`New friend request from ${msg.fromUser.username}!`);
+          if (window.SumoNotify) {
+            SumoNotify.notify({
+              title: 'Friend Request',
+              text: `${msg.fromUser.username} sent you a friend request`,
+              icon: 'friend',
+              variant: 'orange',
+              sfx: 'friend_request',
+              dedupeKey: 'fr:' + msg.fromUser.id
+            });
+          }
           loadFriendsAndRequests();
           return;
         }
         if (msg.type === 'friend_request_accepted') {
           showToast(`${msg.friend.username} accepted your friend request!`);
+          if (window.SumoNotify) {
+            SumoNotify.notify({
+              title: 'Friend Added!',
+              text: `${msg.friend.username} accepted your request`,
+              icon: 'friend',
+              sfx: 'friend_accepted',
+              dedupeKey: 'fra:' + msg.friend.id
+            });
+          }
           loadFriendsAndRequests();
           return;
         }
@@ -1362,11 +1408,24 @@
           pendingInvites.unshift(msg);
           renderInvites();
           showToast(`${msg.fromUsername} invited you to room ${msg.roomCode}!`);
+          if (window.SumoNotify) {
+            SumoNotify.notify({
+              title: 'Room Invitation',
+              text: `${msg.fromUsername} invited you to Room ${msg.roomCode}`,
+              icon: 'invite',
+              variant: 'orange',
+              sfx: 'invite_received',
+              dedupeKey: 'inv:' + msg.inviteId,
+              actionLabel: 'Join',
+              actionHref: `/controller?code=${encodeURIComponent(msg.roomCode)}`
+            });
+          }
           return;
         }
         if (msg.type === 'game_invite_expired') {
           pendingInvites = pendingInvites.filter((x) => x.inviteId !== msg.inviteId);
           renderInvites();
+          if (window.SumoAudio) SumoAudio.playSfx('invite_expired');
           return;
         }
         if (msg.type === 'profile_updated' && msg.profile) {
@@ -1380,6 +1439,15 @@
         }
         if (msg.type === 'room_join_approved' && msg.roomCode) {
           showToast(`${msg.hostUsername || 'Host'} approved your request! Joining room ${msg.roomCode}…`);
+          if (window.SumoNotify) {
+            SumoNotify.notify({
+              title: 'Request Approved!',
+              text: `Joining Room ${msg.roomCode}…`,
+              icon: 'match',
+              sfx: 'matchmaking_done',
+              dedupeKey: 'rja:' + msg.roomCode
+            });
+          }
           setTimeout(() => {
             location.href = `/controller?code=${encodeURIComponent(msg.roomCode)}${msg.asSpectator ? '&spectate=1' : ''}`;
           }, 500);
@@ -1387,6 +1455,16 @@
         }
         if (msg.type === 'room_join_rejected' && msg.roomCode) {
           showToast(`Join request for room ${msg.roomCode} was declined.`);
+          if (window.SumoNotify) {
+            SumoNotify.notify({
+              title: 'Request Declined',
+              text: `Join request for Room ${msg.roomCode} was declined`,
+              icon: 'leave',
+              variant: 'danger',
+              sfx: 'invite_rejected',
+              dedupeKey: 'rjr:' + msg.roomCode
+            });
+          }
           loadFriendsAndRequests();
           return;
         }
@@ -1432,6 +1510,7 @@
       document.getElementById('createRoomTopBtn').classList.remove('hidden');
       document.getElementById('joinRoomTopBtn').classList.remove('hidden');
       document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
+      if (window.SumoAudio) SumoAudio.setMusicState('lobby');
       connectSocialWs();
     }
 
@@ -1464,6 +1543,7 @@
       }
       if (loader) loader.classList.add('hidden');
       if (authView) authView.classList.remove('hidden');
+      if (window.SumoAudio) SumoAudio.setMusicState('home');
     })();
   </script>
   <script src="/shared/dojo-env.js"></script>

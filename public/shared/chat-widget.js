@@ -399,6 +399,7 @@
       b.addEventListener('click', () => {
         inputEl.value += em;
         inputEl.focus();
+        if (global.SumoAudio) global.SumoAudio.playSfx('emoji_reaction');
       });
       emojiTray.appendChild(b);
     });

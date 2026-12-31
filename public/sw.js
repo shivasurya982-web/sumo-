@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v9';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
@@ -12,9 +12,12 @@ const STATIC_ASSETS = [
   '/shared/theme.css',
   '/shared/arena.css',
   '/shared/arena-renderer.js',
+  '/shared/audio-engine.js',
+  '/shared/audio-settings-ui.js',
   '/shared/auth-client.js',
   '/shared/chat-widget.js',
   '/shared/dojo-env.js',
+  '/shared/notifications.js',
   '/shared/pwa-install.js'
 ];
 
@@ -42,6 +45,7 @@ function isSafeStaticPath(pathname) {
   return (
     pathname.startsWith('/shared/') ||
     pathname.startsWith('/icons/') ||
+    pathname.startsWith('/assets/audio/') ||
     pathname === '/logo.png' ||
     pathname === '/manifest.webmanifest'
   );

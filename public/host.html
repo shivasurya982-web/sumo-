@@ -3,8 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#ff8a00">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4b2810">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -244,7 +244,7 @@
         overflow-y: auto !important;
         overflow-x: hidden !important;
         align-items: center !important;
-        padding: 16px 14px 36px 14px !important;
+        padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)) !important;
         gap: 18px !important;
       }
 
@@ -1015,7 +1015,7 @@
       justify-content: space-between;
       align-items: center;
       background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
-      padding: 7px 14px;
+      padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
       border-bottom: 2.5px solid #261408;
       font-size: clamp(11px, 2.7vw, 12.5px);
     }
@@ -1143,9 +1143,19 @@
       justify-content: center;
       gap: 10px;
       flex-wrap: wrap;
-      padding: 9px 10px;
+      padding: 8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
       background: #331c0d;
       border-top: 2px solid #241207;
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
+      .linear-scoreboard { padding: 4px 6px; }
+      .player-score { padding: 2px 7px; font-size: 10px; }
+      .score-val { font-size: 14px; }
+      .constraint-gamepad { padding: 6px 12px; gap: 8px; }
+      .sumo-btn { min-height: 46px; padding: 6px 10px; font-size: 13px; }
+      .rematch-bar { padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); }
+      .rematch-bar button { padding: 5px 12px; font-size: 11px; }
     }
 
     .rematch-bar button {
@@ -1310,7 +1320,7 @@
       flex-direction: column !important;
       align-items: center !important;
       justify-content: flex-start !important;
-      padding: clamp(14px, 2.4vh, 24px) clamp(14px, 3vw, 34px) !important;
+      padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)) !important;
       overflow-y: auto !important;
       overflow-x: hidden !important;
       width: 100vw !important;
@@ -1319,6 +1329,7 @@
     }
 
     .welcome-bg-rings {
+      display: none;
       position: absolute;
       inset: 0;
       pointer-events: none;
@@ -2143,6 +2154,9 @@
             <svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Install App
           </button>
           <a href="/controller" id="welcomeJoinLink" class="welcome-join-pill hidden">Join with Code</a>
+          <button type="button" id="welcomeAudioBtn" data-audio-settings class="btn-3d btn-3d-mint info-icon-btn" title="Audio &amp; Notification Settings" aria-label="Audio and Notification Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
           <button type="button" id="welcomeInfoBtn" class="btn-3d btn-3d-mint info-icon-btn" title="How to Play &amp; Rules" aria-label="How to Play and Rules">i</button>
         </div>
       </div>
@@ -2508,6 +2522,11 @@
               <button data-seconds="120">120s (2m)</button>
             </div>
           </div>
+
+          <button type="button" id="setupAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="width:100%; margin-top:auto; padding:9px 14px; font-size:13px;">
+            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            Audio &amp; Notifications
+          </button>
         </div>
       </div>
 
@@ -2787,6 +2806,7 @@
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg> Setup / New Room</button>
+          <button type="button" data-audio-settings><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Audio</button>
         </div>
       </div>
 
@@ -2812,6 +2832,7 @@
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg> Setup / New Room</button>
+          <button type="button" class="panel-btn" data-audio-settings><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Audio &amp; Alerts</button>
         </div>
       </div>
     </div>
@@ -2848,6 +2869,9 @@
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
   <script src="shared/auth-client.js"></script>
+  <script src="shared/audio-engine.js"></script>
+  <script src="shared/notifications.js"></script>
+  <script src="shared/audio-settings-ui.js"></script>
   <script src="shared/chat-widget.js"></script>
   <script>
     const ringRadius = 180, RING_OUT_RADIUS = 180, centerX = 250, centerY = 210;
@@ -3040,9 +3064,13 @@
             if (Array.isArray(msg.playerNames)) {
               msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
             }
+            if (hostPlaysAsP1 && hostUser && hostUser.username && !connectedSlots.has(0) && /^P1$|^Host \(P1\)$/i.test(playerNames[0] || '')) {
+              playerNames[0] = hostUser.username;
+            }
             if (lobbyChatWidget) lobbyChatWidget.clearMessages();
             if (panelChatWidget) panelChatWidget.clearMessages();
             if (mobileChatWidget) mobileChatWidget.clearMessages();
+            if (window.SumoAudio) SumoAudio.playSfx('room_created');
             showLobby();
             return;
           }
@@ -3052,6 +3080,9 @@
             if (chk) chk.checked = hostPlaysAsP1;
             if (Array.isArray(msg.playerNames)) {
               msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
+            }
+            if (hostPlaysAsP1 && hostUser && hostUser.username && !connectedSlots.has(0) && /^P1$|^Host \(P1\)$/i.test(playerNames[0] || '')) {
+              playerNames[0] = hostUser.username;
             }
             renderLobbySlots();
             return;
@@ -3086,17 +3117,36 @@
             if (panelChatWidget) panelChatWidget.appendMessage(msg);
             if (mobileChatWidget) mobileChatWidget.appendMessage(msg);
             if (window.SumoChat && roomCode) SumoChat.spawnFloatingBubble(msg);
+            if (window.SumoAudio) {
+              const tTrim = String(msg.text || '').trim();
+              const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
+              SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_received');
+            }
+            if (window.SumoNotify && !document.getElementById('gameScreen').classList.contains('hidden')) {
+              SumoNotify.notify({
+                title: msg.sender || 'Chat',
+                text: msg.text,
+                icon: 'chat',
+                dedupeKey: msg.id ? ('chat:' + msg.id) : '',
+                durationMs: 2800
+              });
+            }
             return;
           }
           if (msg.type === 'game_invite_sent') {
+            if (window.SumoAudio) SumoAudio.playSfx('invite_sent');
             showHostToast(`Invitation sent! Room ${msg.invite.roomCode}`);
             return;
           }
           if (msg.type === 'game_invite_accepted') {
             showHostToast(`${msg.byUsername} accepted your game invite!`);
+            if (window.SumoNotify) {
+              SumoNotify.notify({ title: 'Invite Accepted!', text: `${msg.byUsername} accepted your invite!`, icon: 'join', sfx: 'invite_accepted', dedupeKey: 'inva:' + msg.byUsername });
+            }
             return;
           }
           if (msg.type === 'game_invite_declined') {
+            if (window.SumoAudio) SumoAudio.playSfx('invite_rejected');
             showHostToast(`${msg.byUsername} declined your game invite.`);
             return;
           }
@@ -3106,6 +3156,18 @@
           }
           if (msg.type === 'game_invite_received') {
             showHostInviteBanner(msg);
+            if (window.SumoNotify) {
+              SumoNotify.notify({
+                title: 'Room Invitation',
+                text: `${msg.fromUsername} invited you to Room ${msg.roomCode}`,
+                icon: 'invite',
+                variant: 'orange',
+                sfx: 'invite_received',
+                dedupeKey: 'inv:' + msg.inviteId,
+                actionLabel: 'Join',
+                actionHref: `/controller?code=${encodeURIComponent(msg.roomCode)}`
+              });
+            }
             return;
           }
           if (msg.type === 'room_join_request_received' && msg.request) {
@@ -3113,6 +3175,16 @@
             lobbyJoinRequests.unshift(msg.request);
             renderLobbyJoinRequests();
             showHostJoinRequestBanner(msg.request);
+            if (window.SumoNotify) {
+              SumoNotify.notify({
+                title: 'Join Request',
+                text: `${msg.request.username} wants to join your room!`,
+                icon: 'friend',
+                variant: 'orange',
+                sfx: 'friend_request',
+                dedupeKey: 'jreq:' + msg.request.userId
+              });
+            }
             return;
           }
           if (msg.type === 'presence_update') {
@@ -3127,6 +3199,27 @@
             lobbyJoinRequests = lobbyJoinRequests.filter((r) => r.userId !== msg.userId);
             renderLobbyJoinRequests();
             renderLobbySlots();
+            if (window.SumoNotify) {
+              const pDisp = msg.username || `Player ${msg.index + 1}`;
+              SumoNotify.notify({
+                title: 'Player Joined!',
+                text: `${pDisp} entered slot P${msg.index + 1}`,
+                icon: 'join',
+                sfx: 'player_join',
+                dedupeKey: `pj:${msg.index}:${pDisp}`
+              });
+              const filled = connectedSlots.size + (hostPlaysAsP1 && !connectedSlots.has(0) ? 1 : 0);
+              if (filled >= numPlayers) {
+                SumoNotify.notify({
+                  title: 'All Players Ready!',
+                  text: `All ${numPlayers} slots filled — ready to start!`,
+                  icon: 'match',
+                  variant: 'orange',
+                  sfx: 'room_ready',
+                  dedupeKey: `ready:${roomCode}:${numPlayers}`
+                });
+              }
+            }
             if (players.length > 0) {
               updateNameplatesDOM();
               renderScoreboardAndPad();
@@ -3138,6 +3231,16 @@
             connectedSlots.delete(msg.index);
             playerNames[msg.index] = `P${msg.index + 1}`;
             renderLobbySlots();
+            if (window.SumoNotify) {
+              SumoNotify.notify({
+                title: 'Player Disconnected',
+                text: `Player left slot P${msg.index + 1}`,
+                icon: 'leave',
+                variant: 'danger',
+                sfx: 'player_leave',
+                dedupeKey: `pl:${msg.index}`
+              });
+            }
             if (players.length > 0) {
               updateNameplatesDOM();
               renderScoreboardAndPad();
@@ -3293,6 +3396,7 @@
     document.getElementById('createRoomBtn').addEventListener('click', () => {
       aiMode = false;
       useCountdown = false;
+      playerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
       const btn = document.getElementById('createRoomBtn');
       btn.textContent = 'Creating…';
       btn.disabled = true;
@@ -3350,6 +3454,7 @@
         location.href = '/social';
         return;
       }
+      if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
       roomCode = null;
       hostPlaysAsP1 = false;
       aiMode = true;
@@ -3367,18 +3472,28 @@
     const welcomeInfoBtn = document.getElementById('welcomeInfoBtn');
     const closeInfoBtn = document.getElementById('closeInfoBtn');
     if (welcomeInfoBtn && infoModalEl) {
-      welcomeInfoBtn.addEventListener('click', () => infoModalEl.classList.remove('hidden'));
+      welcomeInfoBtn.addEventListener('click', () => {
+        infoModalEl.classList.remove('hidden');
+        if (window.SumoAudio) SumoAudio.playSfx('menu_open');
+      });
     }
     if (closeInfoBtn && infoModalEl) {
-      closeInfoBtn.addEventListener('click', () => infoModalEl.classList.add('hidden'));
+      closeInfoBtn.addEventListener('click', () => {
+        infoModalEl.classList.add('hidden');
+        if (window.SumoAudio) SumoAudio.playSfx('menu_close');
+      });
     }
     if (infoModalEl) {
       infoModalEl.addEventListener('click', (e) => {
-        if (e.target === infoModalEl) infoModalEl.classList.add('hidden');
+        if (e.target === infoModalEl) {
+          infoModalEl.classList.add('hidden');
+          if (window.SumoAudio) SumoAudio.playSfx('menu_close');
+        }
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !infoModalEl.classList.contains('hidden')) {
           infoModalEl.classList.add('hidden');
+          if (window.SumoAudio) SumoAudio.playSfx('menu_close');
         }
       });
     }
@@ -3390,21 +3505,24 @@
         connectedSlots = new Set();
         lobbyJoinRequests = [];
         spectatorCount = 0;
+        playerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
       }
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('welcomeScreen').classList.remove('hidden');
+      if (window.SumoAudio) SumoAudio.setMusicState('home');
       if (window.location.search) {
         history.replaceState(null, '', '/');
       }
     });
 
     document.getElementById('instantStartBtn').addEventListener('click', () => {
+      if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
       roomCode = null;
       hostPlaysAsP1 = false;
       aiMode = setupAiSelected;
       useCountdown = setupAiSelected;
       playerNames = aiMode
-        ? ['You', 'AI Bot 2', 'AI Bot 3', 'AI Bot 4', 'AI Bot 5', 'AI Bot 6']
+        ? [(hostUser && hostUser.username) ? hostUser.username : 'You', 'AI Bot 2', 'AI Bot 3', 'AI Bot 4', 'AI Bot 5', 'AI Bot 6']
         : ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
       startGame();
     });
@@ -3415,6 +3533,7 @@
     function showLobby() {
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('lobbyScreen').classList.remove('hidden');
+      if (window.SumoAudio) SumoAudio.setMusicState('matchmaking');
       document.getElementById('roomCodeDisplay').textContent = roomCode;
       const origin = (location.origin && location.origin !== 'null' && !location.origin.startsWith('file'))
         ? location.origin
@@ -3617,17 +3736,23 @@
         connectedSlots = new Set();
         lobbyJoinRequests = [];
         spectatorCount = 0;
+        playerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
       }
       document.getElementById('victoryModal').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       if (hostUser) {
         document.getElementById('setupScreen').classList.remove('hidden');
+        if (window.SumoAudio) SumoAudio.setMusicState('lobby');
       } else {
         document.getElementById('welcomeScreen').classList.remove('hidden');
+        if (window.SumoAudio) SumoAudio.setMusicState('home');
       }
     }
 
-    document.getElementById('startMatchBtn').addEventListener('click', startGame);
+    document.getElementById('startMatchBtn').addEventListener('click', () => {
+      if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
+      startGame();
+    });
     document.getElementById('backToSetupBtn').addEventListener('click', () => location.reload());
     document.getElementById('setupBtn').addEventListener('click', returnFromGame);
     // Panel action buttons (wide screen)
@@ -3663,6 +3788,7 @@
 
     // Victory modal buttons
     document.getElementById('rematchBtn').addEventListener('click', () => {
+      if (window.SumoAudio) SumoAudio.playSfx('rematch');
       startGame();
     });
     document.getElementById('victorySetupBtn').addEventListener('click', returnFromGame);
@@ -3977,6 +4103,10 @@
         const t = setTimeout(() => {
           numEl.textContent = step.text;
           if (subEl) subEl.textContent = step.sub;
+          if (window.SumoAudio) {
+            SumoAudio.playSfx(idx === steps.length - 1 ? 'countdown_go' : 'countdown_num');
+            if (idx === steps.length - 1) SumoAudio.playSfx('round_start');
+          }
           // Restart pop animation cleanly
           numEl.style.animation = 'none';
           void numEl.offsetWidth;
@@ -4075,7 +4205,10 @@
         startCountdown(() => {
           if (matchRule === 'time') startMatchTimer();
         });
+      } else if (window.SumoAudio) {
+        SumoAudio.playSfx('match_start');
       }
+      if (window.SumoAudio) SumoAudio.setMusicState('gameplay');
     }
 
     // Realistic Sumo Touch-to-Push & Heavy Rikishi Parameters
@@ -4137,6 +4270,12 @@
       const touching = getTouchingOpponents(index);
 
       if (touching.length > 0) {
+        if (window.SumoAudio) {
+          SumoAudio.playSfx('push_impact');
+          if (Math.random() < 0.32) {
+            setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_effort'); }, 45);
+          }
+        }
         // ONLY WHEN TOUCHING: Deliver a strong, directional sumo palm thrust in the exact direction the sumoman is FACING!
         touching.forEach(t => {
           const opp = t.player;
@@ -4149,6 +4288,12 @@
           spawnDust((p.x + opp.x) / 2 + fx * 8, (p.y + opp.y) / 2 + fy * 8);
         });
       } else {
+        if (window.SumoAudio) {
+          const curSpd = Math.hypot(p.vx, p.vy);
+          p._stepSide = !p._stepSide;
+          if (curSpd < 0.35) SumoAudio.playSfx('move_start');
+          else SumoAudio.playSfx(p._stepSide ? 'step_left' : 'step_right');
+        }
         // NOT TOUCHING: Step forward in the exact direction the sumoman is FACING
         p.vx += fx * WALK_STEP;
         p.vy += fy * WALK_STEP;
@@ -4280,6 +4425,20 @@
 
           if (dist < CONTACT_DIST) {
             const nx = dx / dist, ny = dy / dist;
+            if (window.SumoAudio) {
+              const relSpeed = Math.hypot(p1.vx - p2.vx, p1.vy - p2.vy);
+              const lastColl = Math.max(p1._lastCollAt || 0, p2._lastCollAt || 0);
+              if (relSpeed > 1.25 && (now - lastColl) > 360) {
+                p1._lastCollAt = now;
+                p2._lastCollAt = now;
+                if (relSpeed > 3.6) {
+                  SumoAudio.playSfx('collision_heavy');
+                  setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_bump'); }, 55);
+                } else {
+                  SumoAudio.playSfx('collision');
+                }
+              }
+            }
             // Prevent passing through each other (chest-to-chest lock)
             const overlap = CONTACT_DIST - dist;
             p1.x -= nx * overlap * 0.5; p1.y -= ny * overlap * 0.5;
@@ -4292,10 +4451,22 @@
         for (const p of players) {
           if (p.eliminated) continue;
           const dx = p.x - centerX, dy = p.y - centerY;
-          if (Math.hypot(dx, dy) > RING_OUT_RADIUS) {
+          const distFromCenter = Math.hypot(dx, dy);
+          if (distFromCenter > RING_OUT_RADIUS) {
             roundLock = true;
             handleRingOut(p);
             break;
+          }
+          if (window.SumoAudio) {
+            const outDot = (dx * p.vx + dy * p.vy) / (distFromCenter || 1);
+            if (distFromCenter > RING_OUT_RADIUS * 0.87 && outDot > 0.55) {
+              p._inDanger = true;
+              SumoAudio.playSfx('lose_balance');
+              if (Math.random() < 0.5) SumoAudio.playSfx('char_surprise');
+            } else if (p._inDanger && distFromCenter < RING_OUT_RADIUS * 0.78) {
+              p._inDanger = false;
+              SumoAudio.playSfx('recover_bounce');
+            }
           }
         }
       }
@@ -4354,6 +4525,17 @@
       outPlayer.isLunging = false;
       outPlayer.pushUntil = 0;
       setPlayerEliminatedUI(outPlayer.index, true);
+      if (window.SumoAudio) {
+        const hostLostRound = (aiMode || (roomCode && hostPlaysAsP1)) && outPlayer.index === 0;
+        SumoAudio.playSfx('ring_out');
+        setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_fall'); }, 150);
+        setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('ground_land'); }, 320);
+        setTimeout(() => {
+          if (!window.SumoAudio) return;
+          SumoAudio.playSfx(hostLostRound ? 'round_lose' : 'round_win');
+          if (!hostLostRound) SumoAudio.playSfx('crowd_cheer');
+        }, 480);
+      }
 
       const outName = playerNames[outPlayer.index] || outPlayer.colorName;
 
@@ -4424,6 +4606,21 @@
       broadcastGameState(true, true);
     }
 
+    function escapeHtmlHost(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function getDisplayPlayerName(index) {
+      const raw = (playerNames && playerNames[index]) ? String(playerNames[index]).trim() : '';
+      if (!raw || /^P\d+$/i.test(raw) || raw === `Host (P${index + 1})`) {
+        if (index === 0 && roomCode && hostPlaysAsP1 && hostUser && hostUser.username && !connectedSlots.has(0)) {
+          return hostUser.username;
+        }
+        return `Player ${index + 1}`;
+      }
+      return raw;
+    }
+
     function checkRoundsWinCondition() {
       if (matchRule !== 'rounds' || matchOver) return false;
 
@@ -4431,18 +4628,19 @@
         const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
         const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
         if (teamL >= targetWins) {
-          declareVictory('Team Left (Red)', `First team to reach ${targetWins} round points!`);
+          declareVictory('Team Left Wins!', `First team to reach ${targetWins} round points!`);
           return true;
         }
         if (teamR >= targetWins) {
-          declareVictory('Team Right (Blue)', `First team to reach ${targetWins} round points!`);
+          declareVictory('Team Right Wins!', `First team to reach ${targetWins} round points!`);
           return true;
         }
       } else {
         for (const p of players) {
           if (p.score >= targetWins) {
-            const wName = playerNames[p.index] || `Player ${p.index + 1}`;
-            declareVictory(`${wName} (${p.colorName})`, `First to reach ${targetWins} round wins!`);
+            const wName = getDisplayPlayerName(p.index);
+            const winTitle = wName === 'You' ? 'You Win!' : `${wName} Wins!`;
+            declareVictory(winTitle, `First to reach ${targetWins} round wins!`);
             return true;
           }
         }
@@ -4456,9 +4654,9 @@
         const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
         const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
         if (teamL > teamR) {
-          declareVictory('Team Left (Red)', `Time expired! Won ${teamL} to ${teamR}`);
+          declareVictory('Team Left Wins!', `Time expired! Won ${teamL} to ${teamR}`);
         } else if (teamR > teamL) {
-          declareVictory('Team Right (Blue)', `Time expired! Won ${teamR} to ${teamL}`);
+          declareVictory('Team Right Wins!', `Time expired! Won ${teamR} to ${teamL}`);
         } else {
           declareVictory("It's a Tie!", `Time expired! Both teams scored ${teamL} points`);
         }
@@ -4475,12 +4673,13 @@
         });
         if (topPlayers.length === 1 && maxScore > 0) {
           const winner = topPlayers[0];
-          const wName = playerNames[winner.index] || `Player ${winner.index + 1}`;
-          declareVictory(`${wName} (${winner.colorName})`, `Time expired! Won with ${maxScore} points`);
+          const wName = getDisplayPlayerName(winner.index);
+          const winTitle = wName === 'You' ? 'You Win!' : `${wName} Wins!`;
+          declareVictory(winTitle, `Time expired! Won with ${maxScore} points`);
         } else if (maxScore <= 0) {
           declareVictory('No Winners!', 'Time ran out without any ring outs!');
         } else {
-          const names = topPlayers.map(p => playerNames[p.index] || `P${p.index + 1}`).join(' & ');
+          const names = topPlayers.map(p => getDisplayPlayerName(p.index)).join(' & ');
           declareVictory(`Tie: ${names}!`, `Time expired! Tied with ${maxScore} points each`);
         }
       }
@@ -4500,20 +4699,25 @@
       if (numPlayers !== 2 && teamMode) {
         const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
         const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+        const teamLNames = players.filter(p => p.team === 'L').map(p => getDisplayPlayerName(p.index)).join(', ');
+        const teamRNames = players.filter(p => p.team === 'R').map(p => getDisplayPlayerName(p.index)).join(', ');
         const divL = document.createElement('div');
         divL.className = 'victory-score-pill' + (teamL >= teamR ? ' winner' : '');
-        divL.innerHTML = `<span style="color:#ef4444;font-size:12px;">Team L</span><strong style="font-size:20px;">${teamL}</strong>`;
+        divL.innerHTML = `<span style="color:#ef4444;font-size:12px;">Team L: ${teamL}</span><span style="font-size:10.5px;color:var(--text-muted);">${escapeHtmlHost(teamLNames)}</span>`;
         const divR = document.createElement('div');
         divR.className = 'victory-score-pill' + (teamR >= teamL ? ' winner' : '');
-        divR.innerHTML = `<span style="color:#3b82f6;font-size:12px;">Team R</span><strong style="font-size:20px;">${teamR}</strong>`;
+        divR.innerHTML = `<span style="color:#3b82f6;font-size:12px;">Team R: ${teamR}</span><span style="font-size:10.5px;color:var(--text-muted);">${escapeHtmlHost(teamRNames)}</span>`;
         scoresList.appendChild(divL);
         scoresList.appendChild(divR);
       } else {
         const maxScore = Math.max(...players.map(p => p.score));
         players.forEach(p => {
+          const pName = getDisplayPlayerName(p.index);
           const div = document.createElement('div');
           div.className = 'victory-score-pill' + (p.score === maxScore && maxScore > 0 ? ' winner' : '');
-          div.innerHTML = `<span style="color:${p.color};font-size:12px;">${playerNames[p.index] || ('P' + (p.index + 1))}</span><strong style="font-size:20px;">${p.score}</strong>`;
+          div.style.flexDirection = 'row';
+          div.style.gap = '7px';
+          div.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};border:1.5px solid rgba(59,32,16,0.45);flex-shrink:0;"></span><span style="font-size:13.5px;color:var(--text-dark);">${escapeHtmlHost(pName)}: <strong>${p.score}</strong></span>`;
           scoresList.appendChild(div);
         });
       }
@@ -4521,6 +4725,34 @@
       modal.classList.remove('hidden');
       flashCallout('Match Finished!');
       broadcastGameState(true);
+
+      let hostLostMatch = false;
+      if (aiMode || (roomCode && hostPlaysAsP1)) {
+        if (numPlayers !== 2 && teamMode) {
+          const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
+          const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
+          hostLostMatch = teamR > teamL;
+        } else {
+          const maxScore = Math.max(...players.map(p => p.score));
+          const p0Score = players[0] ? players[0].score : 0;
+          hostLostMatch = p0Score < maxScore || maxScore <= 0;
+        }
+      }
+      if (window.SumoAudio) {
+        SumoAudio.playSfx(hostLostMatch ? 'match_defeat' : 'match_victory');
+        SumoAudio.playSfx(hostLostMatch ? 'char_sigh' : 'char_cheer');
+        if (!hostLostMatch) SumoAudio.playSfx('crowd_cheer');
+        SumoAudio.setMusicState(hostLostMatch ? 'defeat' : 'victory');
+      }
+      if (window.SumoNotify) {
+        SumoNotify.notify({
+          title: finalTitle,
+          text: subtitle,
+          icon: 'trophy',
+          variant: 'orange',
+          dedupeKey: `win:${finalTitle}:${players.map(p => p.score).join(',')}`
+        });
+      }
 
       // Record vs-AI match stats when logged in locally (without a multiplayer room)
       if (!roomCode && aiMode && !localStatsRecorded && window.SumoAuth && SumoAuth.getToken() && hostUser) {
@@ -4579,6 +4811,7 @@
     }
     window.addEventListener('resize', updateArenaScale);
     window.addEventListener('orientationchange', () => setTimeout(updateArenaScale, 150));
+    document.addEventListener('fullscreenchange', () => setTimeout(updateArenaScale, 100));
 
     function flashCallout(text) {
       let el = document.getElementById('callout');
@@ -4623,6 +4856,11 @@
     function sendHostChat(text) {
       if (!wsReady || !roomCode) return false;
       wsSend({ type: 'chat_message', text });
+      if (window.SumoAudio) {
+        const tTrim = String(text || '').trim();
+        const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
+        SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_sent');
+      }
       return true;
     }
 
@@ -4832,7 +5070,10 @@
     }
 
     function closeHomeProfileModal() {
-      if (homeProfileModal) homeProfileModal.classList.add('hidden');
+      if (homeProfileModal && !homeProfileModal.classList.contains('hidden')) {
+        homeProfileModal.classList.add('hidden');
+        if (window.SumoAudio) SumoAudio.playSfx('popup_close');
+      }
     }
 
     if (welcomeTopProfileBtn && homeProfileModal) {
@@ -4841,6 +5082,7 @@
         editUsernameMsg.textContent = '';
         renderHomeProfileModal(hostUser);
         homeProfileModal.classList.remove('hidden');
+        if (window.SumoAudio) SumoAudio.playSfx('popup_open');
         if (window.SumoAuth && SumoAuth.getToken()) {
           const fresh = await SumoAuth.fetchCurrentUser();
           if (fresh) {
@@ -5084,12 +5326,16 @@
         if (verifiedUser) {
           document.getElementById('welcomeScreen').classList.add('hidden');
           document.getElementById('setupScreen').classList.remove('hidden');
+          if (window.SumoAudio) SumoAudio.setMusicState('lobby');
           if (action === 'create') {
             document.getElementById('createRoomBtn').click();
           }
         } else {
           showHostToast('Please sign in on /social to access Setup & Create Room.');
+          if (window.SumoAudio) SumoAudio.setMusicState('home');
         }
+      } else if (window.SumoAudio) {
+        SumoAudio.setMusicState('home');
       }
       if (syncOverlay) syncOverlay.classList.add('hidden');
     })();

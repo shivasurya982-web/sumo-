@@ -6,9 +6,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#1e1e24",
-  "theme_color": "#f59e0b",
+  "background_color": "#6b4122",
+  "theme_color": "#4b2810",
   "categories": ["games", "entertainment", "social"],
   "icons": [
     {
