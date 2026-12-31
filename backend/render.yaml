@@ -2,6 +2,7 @@ services:
   - type: web
     name: sumo-party-backend
     env: node
+    region: singapore
     plan: free
     rootDir: backend
     buildCommand: npm ci

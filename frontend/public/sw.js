@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v18';
+const CACHE_VERSION = 'v21';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell assets precached so repeat visits & cold-backend offline play open instantaneously
@@ -22,6 +22,8 @@ const STATIC_ASSETS = [
   '/shared/config.js',
   '/shared/dojo-env.js',
   '/shared/loading-screen.js?v=18',
+  '/shared/sumo-physics.js?v=21',
+  '/shared/net-sync.js?v=21',
   '/shared/notifications.js',
   '/shared/pwa-install.js'
 ];

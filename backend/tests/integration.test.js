@@ -172,7 +172,107 @@ function startTestServer() {
     assert.strictEqual(j2Re.lastGameState.players[0].s, 2);
 
     g1.close(); g2Re.close(); hostWs.close();
-    console.log('3. Guest gameplay & Option A synchronization + reconnect verified');
+
+    // ---- Server-Authoritative Physics Simulation + Input Ack + Parity ----
+    const fsSync = require('fs');
+    const pathMod = require('path');
+    const backendPhysSrc = fsSync.readFileSync(pathMod.resolve(__dirname, '..', 'services', 'sumo-physics.js'), 'utf8');
+    const frontendPhysSrc = fsSync.readFileSync(pathMod.resolve(__dirname, '..', '..', 'frontend', 'public', 'shared', 'sumo-physics.js'), 'utf8');
+    assert.strictEqual(backendPhysSrc, frontendPhysSrc, 'Frontend & backend sumo-physics.js must stay identical');
+
+    const authHost = await openWs();
+    authHost.send(JSON.stringify({ type: 'create_room', serverAuth: true, hostPlaysAsP1: true, maxPlayers: 2, matchRule: 'rounds', targetWins: 3 }));
+    const authCreated = await waitMsg(authHost, 'room_created');
+    const authGuest = await openWs();
+    authGuest.send(JSON.stringify({ type: 'join_room', code: authCreated.code }));
+    const authJoined = await waitMsg(authGuest, 'joined');
+    assert.strictEqual(authJoined.index, 1, 'With hostPlaysAsP1=true, joined player gets slot 1');
+
+    authHost.send(JSON.stringify({ type: 'match_started', serverAuth: true, matchConfig: { maxPlayers: 2, matchRule: 'rounds', targetWins: 3 } }));
+    await waitMsg(authGuest, 'match_started');
+
+    // Send sequenced inputs from both Host (P1 slot 0) and Guest (P2 slot 1)
+    authHost.send(JSON.stringify({ type: 'lunge', seq: 1, index: 0, a: 0 }));
+    authGuest.send(JSON.stringify({ type: 'lunge', seq: 1, a: 180 }));
+    // Out-of-order / duplicate input should not regress ack
+    authGuest.send(JSON.stringify({ type: 'lunge', seq: 1, a: 180 }));
+
+    let hostSawAck = false;
+    let guestSawAck = false;
+    const deadlineAck = Date.now() + 3000;
+    await new Promise((resolve, reject) => {
+      function checkSnap(who, m) {
+        if (m.type !== 'game_state' || !Array.isArray(m.players)) return;
+        const p0 = m.players.find((p) => p.i === 0);
+        const p1 = m.players.find((p) => p.i === 1);
+        if (who === 'h' && p0 && p0.ak === 1) hostSawAck = true;
+        if (who === 'g' && p1 && p1.ak === 1) guestSawAck = true;
+        if (hostSawAck && guestSawAck) {
+          authHost.off('message', onH);
+          authGuest.off('message', onG);
+          resolve();
+        }
+      }
+      function onH(raw) { try { checkSnap('h', JSON.parse(raw.toString())); } catch {} }
+      function onG(raw) { try { checkSnap('g', JSON.parse(raw.toString())); } catch {} }
+      authHost.on('message', onH);
+      authGuest.on('message', onG);
+      const t = setInterval(() => {
+        if (hostSawAck && guestSawAck) { clearInterval(t); return; }
+        if (Date.now() > deadlineAck) {
+          clearInterval(t);
+          authHost.off('message', onH);
+          authGuest.off('message', onG);
+          reject(new Error(`Timeout waiting for serverAuth input acks (host=${hostSawAck}, guest=${guestSawAck})`));
+        }
+      }, 30);
+    });
+
+    authGuest.send(JSON.stringify({ type: 'ping_rtt', t: Date.now(), debug: true }));
+    const srvDebug = await waitMsg(authGuest, 'pong_rtt');
+    assert.ok(srvDebug.perf && srvDebug.perf.activeSimRooms >= 1, 'Expected activeSimRooms telemetry');
+
+    // Bunched pushes during cooldown must buffer and both execute (ak === 2)
+    authGuest.send(JSON.stringify({ type: 'lunge', seq: 2, a: 180 }));
+    await new Promise((resolve, reject) => {
+      const to = setTimeout(() => reject(new Error('Bunched push seq=2 never acknowledged')), 2000);
+      authGuest.on('message', function fn(raw) {
+        const m = JSON.parse(raw.toString());
+        if (m.type === 'game_state' && m.players && m.players[1] && m.players[1].ak === 2) {
+          clearTimeout(to);
+          authGuest.off('message', fn);
+          resolve();
+        }
+      });
+    });
+
+    // Mid-match guest reconnect resets seq expectation so fresh seq=1 works cleanly
+    authGuest.close();
+    await waitMsg(authHost, 'player_left');
+    const authGuestRe = await openWs();
+    authGuestRe.send(JSON.stringify({ type: 'join_room', code: authCreated.code, reconnectIndex: 1 }));
+    const rej = await waitMsg(authGuestRe, 'joined');
+    assert.strictEqual(rej.index, 1);
+    authGuestRe.send(JSON.stringify({ type: 'lunge', seq: 1, a: 180 }));
+    await new Promise((resolve, reject) => {
+      const to = setTimeout(() => reject(new Error('Post-reconnect seq=1 was ignored')), 2000);
+      authGuestRe.on('message', function fn(raw) {
+        const m = JSON.parse(raw.toString());
+        if (m.type === 'game_state' && m.players && m.players[1] && m.players[1].ak === 1) {
+          clearTimeout(to);
+          authGuestRe.off('message', fn);
+          resolve();
+        }
+      });
+    });
+
+    // Host accidental disconnect keeps serverAuth match alive for joined player!
+    authHost.close();
+    await waitMsg(authGuestRe, 'host_reconnecting');
+    const postHostDropSnap = await waitMsg(authGuestRe, 'game_state');
+    assert.strictEqual(postHostDropSnap.status, 'playing', 'Server sim must stay playing after accidental host disconnect');
+    authGuestRe.close();
+    console.log('3. Guest gameplay, serverAuth 60Hz sim + bunched push + mid-match reconnect + host-drop resilience verified');
 
     // ---- Accounts, Auth, Profiles ----
     const regA = await httpRequest('POST', '/api/auth/register', { ...userA, confirmPassword: userA.password });

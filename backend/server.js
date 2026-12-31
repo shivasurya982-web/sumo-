@@ -10,6 +10,7 @@ const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, toObject
 const { verifyAuthToken, requireAuth } = require('./middleware/auth');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
+const SumoPhysics = require('./services/sumo-physics');
 const createAuthRouter = require('./routes/auth');
 const createProfileRouter = require('./routes/profile');
 const createFriendsRouter = require('./routes/friends');
@@ -295,6 +296,8 @@ app.post('/api/invites/respond', requireAuth, (req, res) => {
 const server = http.createServer(app);
 const wss = new WebSocketServer({
   server,
+  perMessageDeflate: false,
+  maxPayload: 64 * 1024,
   verifyClient: (info, done) => {
     const origin = (info && info.origin) || (info && info.req && info.req.headers ? info.req.headers.origin : '');
     if (!origin || isOriginAllowed(origin)) return done(true);
@@ -339,20 +342,203 @@ function broadcastToControllers(room, obj, skipCongested = false) {
   }
 }
 
-function broadcastToRoom(room, obj) {
+function broadcastToRoom(room, obj, skipCongested = false) {
   const raw = JSON.stringify(obj);
-  if (room.hostWs && room.hostWs.readyState === room.hostWs.OPEN) room.hostWs.send(raw);
+  if (room.hostWs && room.hostWs.readyState === room.hostWs.OPEN) {
+    if (!(skipCongested && room.hostWs.bufferedAmount > 8192)) {
+      room.hostWs.send(raw);
+    } else if (room.perf) {
+      room.perf.congestedSkipped++;
+    }
+  }
   for (const [, pws] of room.players) {
-    if (pws && pws.readyState === pws.OPEN) pws.send(raw);
+    if (!pws || pws.readyState !== pws.OPEN) continue;
+    if (skipCongested && pws.bufferedAmount > 8192) {
+      if (room.perf) room.perf.congestedSkipped++;
+      continue;
+    }
+    pws.send(raw);
   }
   if (room.spectators) {
     for (const sws of room.spectators) {
-      if (sws && sws.readyState === sws.OPEN) sws.send(raw);
+      if (!sws || sws.readyState !== sws.OPEN) continue;
+      if (skipCongested && sws.bufferedAmount > 8192) {
+        if (room.perf) room.perf.congestedSkipped++;
+        continue;
+      }
+      sws.send(raw);
     }
   }
 }
 
+// ---------- UNIFIED 60 Hz SERVER-AUTHORITATIVE ROOM SIMULATION SCHEDULER ----------
+const SIM_STEP_MS = SumoPhysics.FIXED_STEP_MS;
+const SNAPSHOT_EVERY_TICKS = 2; // 30 Hz steady-state snapshots, immediate on critical events
+let simLoopTimer = null;
+let simLastHrMs = 0;
+let simAccumMs = 0;
+let simStatsWinStart = Date.now();
+let simStatsTicks = 0;
+let simStatsSnaps = 0;
+let simTickMsAccum = 0;
+let simTickMsMax = 0;
+const simGlobalPerf = {
+  tickHz: 60,
+  snapHz: 30,
+  avgTickMs: 0,
+  maxTickMs: 0,
+  activeSimRooms: 0
+};
+
+function syncSimRoster(room) {
+  if (!room || !room.sim) return;
+  room.sim.hostPlaysAsP1 = !!room.hostPlaysAsP1;
+  room.sim.hostUsername = room.hostUsername || 'Host';
+  room.sim.slot0Controller = room.players.has(0);
+  room.sim.playerNames = room.playerNames.slice(0, room.maxPlayers);
+  room.sim.colors = room.colors.slice(0, 6);
+}
+
+function emitSimSnapshot(room, nowMs, includeMeta, isCritical) {
+  const sim = room.sim;
+  if (!sim) return;
+  const payload = SumoPhysics.buildSnapshot(sim, nowMs, includeMeta);
+  simStatsSnaps++;
+  if (!room.perf) room.perf = { lungeCount: 0, stateCount: 0, congestedSkipped: 0 };
+  room.perf.stateCount++;
+
+  if (sim.matchOver) {
+    room.matchStatus = 'finished';
+    room.winnerInfo = sim.winner || null;
+    recordMatchStats(room, payload);
+    notifyRoomsDirectory();
+  }
+
+  room.lastGameState = {
+    ...payload,
+    timeRemaining: typeof payload.timeRemaining === 'number' ? payload.timeRemaining : null,
+    teamL: typeof payload.teamL === 'number' ? payload.teamL : null,
+    teamR: typeof payload.teamR === 'number' ? payload.teamR : null,
+    winner: payload.winner || null,
+    playerNames: room.playerNames.slice(0, room.maxPlayers),
+    colors: room.colors.slice(0, 6),
+    matchConfig: room.matchConfig,
+    dust: null,
+    callout: null,
+    sfx: null
+  };
+
+  broadcastToRoom(room, payload, !isCritical);
+}
+
+function stepServerSimTick() {
+  const tickStartNs = process.hrtime.bigint();
+  const nowPerf = performance.now();
+  const elapsed = simLastHrMs ? Math.min(80, Math.max(0, nowPerf - simLastHrMs)) : SIM_STEP_MS;
+  simLastHrMs = nowPerf;
+  simAccumMs += elapsed;
+
+  let activeCount = 0;
+  let steppedAny = false;
+  let catchup = 0;
+
+  while (simAccumMs >= SIM_STEP_MS && catchup < 3) {
+    simAccumMs -= SIM_STEP_MS;
+    catchup++;
+    steppedAny = true;
+    const stepNow = performance.now();
+    activeCount = 0;
+
+    for (const [, room] of rooms) {
+      if (!room.serverAuth || !room.sim || room.matchStatus !== 'playing') continue;
+      activeCount++;
+      const sim = room.sim;
+
+      // Drain queued inputs deterministically before stepping physics.
+      // Uneven networks deliver pushes bunched together: hold cooldown-early inputs (up to 2 per player)
+      // for a later tick instead of discarding them.
+      if (room.inputQueue && room.inputQueue.length) {
+        const q = room.inputQueue;
+        const waiting = [];
+        for (let i = 0; i < q.length; i++) {
+          const inp = q[i];
+          const p = sim.players[inp.index];
+          const queued = waiting.filter((w) => w.index === inp.index).length;
+          if (p && !p.eliminated && (queued || stepNow - p.lastLunge < SumoPhysics.LUNGE_COOLDOWN_MS)) {
+            if (queued < 2) waiting.push(inp);
+            continue;
+          }
+          SumoPhysics.applyLunge(sim, inp.index, stepNow, inp.angle, inp.seq);
+        }
+        room.inputQueue = waiting;
+      }
+
+      SumoPhysics.stepTick(sim, stepNow, SIM_STEP_MS);
+
+      const shouldCritical = !!sim.dirtyCritical || sim.matchOver;
+      const shouldRegular = (sim.tick % SNAPSHOT_EVERY_TICKS === 0);
+      if (shouldCritical || shouldRegular) {
+        const sig = `${sim.matchOver ? 1 : 0}|${sim.timeRemaining ?? ''}|` +
+          sim.players.map((p) => `${Math.round(p.x * 10)},${Math.round(p.y * 10)},${Math.round(p.angle * 10)},${p.score},${p.lastAckSeq},${p.eliminated ? 1 : 0},${p.pushUntil > stepNow ? 1 : 0}`).join(';');
+        const forceHeartbeat = (Date.now() - (room.lastSnapSentAt || 0)) >= 400;
+        if (shouldCritical || sig !== room.lastSimSig || forceHeartbeat) {
+          room.lastSimSig = sig;
+          room.lastSnapSentAt = Date.now();
+          const incMeta = !!sim.dirtyCritical;
+          sim.dirtyCritical = false;
+          emitSimSnapshot(room, stepNow, incMeta, shouldCritical);
+        }
+      }
+    }
+    simStatsTicks++;
+  }
+
+  if (steppedAny) {
+    const tickDurMs = Number(process.hrtime.bigint() - tickStartNs) / 1e6;
+    simTickMsAccum += tickDurMs;
+    if (tickDurMs > simTickMsMax) simTickMsMax = tickDurMs;
+    simGlobalPerf.activeSimRooms = activeCount;
+  }
+
+  const wallNow = Date.now();
+  if (wallNow - simStatsWinStart >= 1000) {
+    const sec = (wallNow - simStatsWinStart) / 1000;
+    simGlobalPerf.tickHz = Math.round(simStatsTicks / sec);
+    simGlobalPerf.snapHz = Math.round(simStatsSnaps / sec);
+    simGlobalPerf.avgTickMs = simStatsTicks ? Math.round((simTickMsAccum / simStatsTicks) * 100) / 100 : 0;
+    simGlobalPerf.maxTickMs = Math.round(simTickMsMax * 100) / 100;
+    simGlobalPerf.activeSimRooms = activeCount;
+    simStatsWinStart = wallNow;
+    simStatsTicks = 0;
+    simStatsSnaps = 0;
+    simTickMsAccum = 0;
+    simTickMsMax = 0;
+  }
+
+  // Stop scheduler completely when zero serverAuth matches are actively playing (0% idle CPU)
+  if (activeCount === 0 && catchup > 0) {
+    let stillAny = false;
+    for (const [, r] of rooms) {
+      if (r.serverAuth && r.sim && r.matchStatus === 'playing') { stillAny = true; break; }
+    }
+    if (!stillAny && simLoopTimer) {
+      clearInterval(simLoopTimer);
+      simLoopTimer = null;
+      simLastHrMs = 0;
+      simAccumMs = 0;
+    }
+  }
+}
+
+function ensureServerSimLoop() {
+  if (simLoopTimer) return;
+  simLastHrMs = performance.now();
+  simAccumMs = 0;
+  simLoopTimer = setInterval(stepServerSimTick, 15);
+}
+
 function broadcastRoomPlayers(room) {
+  syncSimRoster(room);
   const payload = {
     type: 'room_players_update',
     playerNames: room.playerNames,
@@ -538,29 +724,69 @@ wss.on('connection', (ws) => {
 
     // Synchronous zero-Promise-delay fast-path for latency-sensitive gameplay packets
     if (parsed.type === 'lunge') {
-      if (ws.role !== 'controller' || !ws.roomCode || ws.playerIndex === null) return;
+      if (!ws.roomCode) return;
       const room = rooms.get(ws.roomCode);
-      if (!room || room.players.get(ws.playerIndex) !== ws) return;
+      if (!room) return;
       if (!room.perf) room.perf = { lungeCount: 0, stateCount: 0, congestedSkipped: 0 };
+
+      let targetSlot = null;
+      if (ws.role === 'controller' && ws.playerIndex !== null && room.players.get(ws.playerIndex) === ws) {
+        targetSlot = ws.playerIndex;
+      } else if (ws.role === 'host' && room.hostWs === ws && room.serverAuth) {
+        const reqIdx = Number.isInteger(parsed.index) ? parsed.index : (room.hostPlaysAsP1 ? 0 : -1);
+        // Host may only control slots not occupied by a connected remote controller
+        if (reqIdx >= 0 && reqIdx < room.maxPlayers && !room.players.has(reqIdx)) {
+          targetSlot = reqIdx;
+        }
+      }
+      if (targetSlot === null) return;
+
       room.perf.lungeCount++;
-      send(room.hostWs, { type: 'lunge', index: ws.playerIndex });
+      if (room.serverAuth && room.sim && room.matchStatus === 'playing') {
+        const inSeq = Number.isInteger(parsed.seq) ? parsed.seq : 0;
+        if (!room.lastInputSeq) room.lastInputSeq = [];
+        if (inSeq > 0 && inSeq <= (room.lastInputSeq[targetSlot] || 0)) {
+          return; // Deduplicate / reject out-of-order stale input
+        }
+        if (inSeq > 0) room.lastInputSeq[targetSlot] = inSeq;
+        if (!room.inputQueue) room.inputQueue = [];
+        if (room.inputQueue.length < 32) {
+          room.inputQueue.push({
+            index: targetSlot,
+            seq: inSeq,
+            angle: typeof parsed.a === 'number' && Number.isFinite(parsed.a) ? parsed.a : null
+          });
+        }
+      } else {
+        // Legacy host-relay compatibility path
+        send(room.hostWs, { type: 'lunge', index: targetSlot });
+      }
       return;
     }
     if (parsed.type === 'game_state') {
+      const room = ws.roomCode ? rooms.get(ws.roomCode) : null;
+      if (room && room.serverAuth && parsed.status === 'playing') return;
       processGameStateSync(parsed);
       return;
     }
     if (parsed.type === 'score_update') {
       if (ws.role !== 'host' || !ws.roomCode) return;
       const room = rooms.get(ws.roomCode);
-      if (room) broadcastToControllers(room, { type: 'score_update', scores: parsed.scores });
+      if (room && !room.serverAuth) broadcastToControllers(room, { type: 'score_update', scores: parsed.scores });
       return;
     }
     if (parsed.type === 'ping_rtt') {
-      const pong = { type: 'pong_rtt', t: parsed.t || Date.now() };
-      if (parsed.debug && ws.roomCode) {
-        const room = rooms.get(ws.roomCode);
-        if (room && room.perf) pong.perf = room.perf;
+      const pong = { type: 'pong_rtt', t: parsed.t || Date.now(), st: Date.now() };
+      if (parsed.debug) {
+        const room = ws.roomCode ? rooms.get(ws.roomCode) : null;
+        pong.perf = {
+          ...(room && room.perf ? room.perf : { lungeCount: 0, stateCount: 0, congestedSkipped: 0 }),
+          tickHz: simGlobalPerf.tickHz,
+          snapHz: simGlobalPerf.snapHz,
+          avgTickMs: simGlobalPerf.avgTickMs,
+          maxTickMs: simGlobalPerf.maxTickMs,
+          activeSimRooms: simGlobalPerf.activeSimRooms
+        };
       }
       send(ws, pong);
       return;
@@ -638,6 +864,7 @@ wss.on('connection', (ws) => {
         hostUsername: ws.username || 'Host',
         hostAvatar: ws.avatar || 'sumo-red',
         hostPlaysAsP1: !!msg.hostPlaysAsP1,
+        serverAuth: Boolean(msg.serverAuth),
         maxPlayers,
         teamMode: !!msg.teamMode,
         colors,
@@ -658,8 +885,23 @@ wss.on('connection', (ws) => {
         winnerInfo: null,
         chatHistory: [],
         statsRecordedForMatch: false,
+        inputQueue: [],
+        lastInputSeq: [],
+        sim: null,
         players: new Map()
       };
+      if (room.serverAuth) {
+        const waitSim = SumoPhysics.createSim({
+          ...room.matchConfig,
+          colors: room.colors,
+          playerNames: room.playerNames,
+          hostPlaysAsP1: room.hostPlaysAsP1,
+          hostUsername: room.hostUsername,
+          status: 'waiting'
+        });
+        room.sim = waitSim;
+        room.lastGameState = SumoPhysics.buildSnapshot(waitSim, performance.now(), true);
+      }
       rooms.set(code, room);
       ws.role = 'host';
       ws.roomCode = code;
@@ -676,11 +918,45 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    // ---- HOST rejoins an in-progress serverAuth room after temporary disconnect ----
+    if (msg.type === 'rejoin_host') {
+      const code = String(msg.code || '').toUpperCase().trim();
+      const room = rooms.get(code);
+      if (!room || !room.serverAuth) {
+        send(ws, { type: 'join_error', message: 'Room no longer active.' });
+        return;
+      }
+      if (room.hostWs && room.hostWs !== ws && room.hostWs.readyState === room.hostWs.OPEN) {
+        return;
+      }
+      if (room.hostGraceTimer) {
+        clearTimeout(room.hostGraceTimer);
+        room.hostGraceTimer = null;
+      }
+      room.hostWs = ws;
+      ws.role = 'host';
+      ws.roomCode = code;
+      send(ws, {
+        type: 'room_created',
+        code,
+        maxPlayers: room.maxPlayers,
+        hostPlaysAsP1: room.hostPlaysAsP1,
+        colors: room.colors,
+        matchConfig: room.matchConfig,
+        playerNames: room.playerNames,
+        matchStatus: room.matchStatus,
+        lastGameState: room.lastGameState
+      });
+      broadcastRoomPlayers(room);
+      return;
+    }
+
     // ---- HOST explicitly closes their room (e.g., returning to Setup/Home) ----
     if (msg.type === 'close_room') {
       if (ws.role === 'host' && ws.roomCode) {
         const room = rooms.get(ws.roomCode);
         if (room && room.hostWs === ws) {
+          if (room.hostGraceTimer) { clearTimeout(room.hostGraceTimer); room.hostGraceTimer = null; }
           broadcastToControllers(room, { type: 'host_left' });
           rooms.delete(ws.roomCode);
           notifyRoomsDirectory();
@@ -771,6 +1047,7 @@ wss.on('connection', (ws) => {
       if (!room.players.has(0)) {
         room.playerNames[0] = wantHostP1 ? (ws.username || 'Host (P1)') : 'P1';
       }
+      syncSimRoster(room);
       send(ws, { type: 'host_slot_updated', hostPlaysAsP1: room.hostPlaysAsP1, playerNames: room.playerNames });
       broadcastRoomPlayers(room);
       notifyRoomsDirectory();
@@ -788,6 +1065,9 @@ wss.on('connection', (ws) => {
       }
 
       if (ws.role === 'controller' && ws.roomCode === code && ws.playerIndex !== null) {
+        // Re-joining client resets its input sequence counter from 1
+        if (room.lastInputSeq) room.lastInputSeq[ws.playerIndex] = 0;
+        if (room.sim && room.sim.players[ws.playerIndex]) room.sim.players[ws.playerIndex].lastAckSeq = 0;
         const color = room.colors[ws.playerIndex] || '#ef4444';
         send(ws, {
           type: 'joined',
@@ -883,6 +1163,9 @@ wss.on('connection', (ws) => {
       ws.role = 'controller';
       ws.roomCode = code;
       ws.playerIndex = freeIndex;
+      // A (re)joined phone numbers its pushes from 1 again
+      if (room.lastInputSeq) room.lastInputSeq[freeIndex] = 0;
+      if (room.sim && room.sim.players[freeIndex]) room.sim.players[freeIndex].lastAckSeq = 0;
 
       if (ws.username) {
         room.playerNames[freeIndex] = ws.username;
@@ -917,6 +1200,7 @@ wss.on('connection', (ws) => {
         username: room.playerNames[freeIndex],
         userId: ws.userId || null
       });
+      syncSimRoster(room);
       broadcastRoomPlayers(room);
       notifyRoomsDirectory();
       return;
@@ -930,6 +1214,7 @@ wss.on('connection', (ws) => {
       room.matchStatus = 'playing';
       room.winnerInfo = null;
       room.statsRecordedForMatch = false;
+      if (msg.serverAuth !== undefined) room.serverAuth = Boolean(msg.serverAuth);
       if (msg.matchConfig && typeof msg.matchConfig === 'object') {
         room.matchConfig = { ...room.matchConfig, ...msg.matchConfig };
         room.maxPlayers = Math.min(Math.max(parseInt(room.matchConfig.maxPlayers, 10) || room.maxPlayers, 2), 6);
@@ -939,13 +1224,59 @@ wss.on('connection', (ws) => {
       if (Array.isArray(msg.playerNames)) {
         room.playerNames = msg.playerNames.slice(0, room.maxPlayers);
       }
-      broadcastToControllers(room, {
-        type: 'match_started',
-        matchStatus: room.matchStatus,
-        matchConfig: room.matchConfig,
-        colors: room.colors,
-        playerNames: room.playerNames
-      });
+
+      if (room.serverAuth) {
+        room.inputQueue = [];
+        room.lastInputSeq = [];
+        const nowPerf = performance.now();
+        room.sim = SumoPhysics.createSim({
+          ...room.matchConfig,
+          maxPlayers: room.maxPlayers,
+          teamMode: room.teamMode,
+          colors: room.colors,
+          playerNames: room.playerNames,
+          hostPlaysAsP1: room.hostPlaysAsP1,
+          hostUsername: room.hostUsername,
+          slot0Controller: room.players.has(0),
+          status: 'playing',
+          nowMs: nowPerf
+        });
+        broadcastToControllers(room, {
+          type: 'match_started',
+          serverAuth: true,
+          matchStatus: room.matchStatus,
+          matchConfig: room.matchConfig,
+          colors: room.colors,
+          playerNames: room.playerNames
+        });
+        emitSimSnapshot(room, nowPerf, true, true);
+        ensureServerSimLoop();
+      } else {
+        broadcastToControllers(room, {
+          type: 'match_started',
+          matchStatus: room.matchStatus,
+          matchConfig: room.matchConfig,
+          colors: room.colors,
+          playerNames: room.playerNames
+        });
+      }
+      notifyRoomsDirectory();
+      return;
+    }
+
+    // ---- HOST resets scores/positions during a server-authoritative match ----
+    if (msg.type === 'reset_round') {
+      if (ws.role !== 'host' || !ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room || !room.serverAuth || !room.sim) return;
+      room.matchStatus = 'playing';
+      room.winnerInfo = null;
+      room.statsRecordedForMatch = false;
+      room.inputQueue = [];
+      const nowPerf = performance.now();
+      SumoPhysics.resetMatch(room.sim, nowPerf);
+      emitSimSnapshot(room, nowPerf, true, true);
+      ensureServerSimLoop();
       notifyRoomsDirectory();
       return;
     }
@@ -1037,9 +1368,25 @@ wss.on('connection', (ws) => {
     if (ws.role === 'host' && ws.roomCode) {
       const room = rooms.get(ws.roomCode);
       if (room && room.hostWs === ws) {
-        broadcastToControllers(room, { type: 'host_left' });
-        rooms.delete(ws.roomCode);
-        roomChanged = true;
+        if (room.serverAuth && room.matchStatus === 'playing' && room.players.size > 0) {
+          // Host disconnected unexpectedly mid-match: keep server-authoritative match alive for joined players!
+          room.hostWs = null;
+          broadcastToControllers(room, { type: 'host_reconnecting', message: 'Host connection interrupted — match continues!' });
+          if (room.hostGraceTimer) clearTimeout(room.hostGraceTimer);
+          room.hostGraceTimer = setTimeout(() => {
+            const cur = rooms.get(room.code);
+            if (cur && !cur.hostWs && cur.players.size === 0) {
+              rooms.delete(cur.code);
+              notifyRoomsDirectory();
+            }
+          }, 60000);
+          roomChanged = true;
+        } else {
+          if (room.hostGraceTimer) { clearTimeout(room.hostGraceTimer); room.hostGraceTimer = null; }
+          broadcastToControllers(room, { type: 'host_left' });
+          rooms.delete(ws.roomCode);
+          roomChanged = true;
+        }
       }
     }
     if (ws.role === 'controller' && ws.roomCode) {
@@ -1050,7 +1397,12 @@ wss.on('connection', (ws) => {
         room.playerUserIds.delete(leftIdx);
         room.playerNames[leftIdx] = `P${leftIdx + 1}`;
         send(room.hostWs, { type: 'player_left', index: leftIdx });
-        broadcastRoomPlayers(room);
+        if (!room.hostWs && room.players.size === 0) {
+          if (room.hostGraceTimer) { clearTimeout(room.hostGraceTimer); room.hostGraceTimer = null; }
+          rooms.delete(room.code);
+        } else {
+          broadcastRoomPlayers(room);
+        }
         roomChanged = true;
       }
     }
@@ -1073,7 +1425,13 @@ const wsHeartbeat = setInterval(() => {
     try { client.ping(); } catch { }
   });
 }, 25000);
-wss.on('close', () => clearInterval(wsHeartbeat));
+wss.on('close', () => {
+  clearInterval(wsHeartbeat);
+  if (simLoopTimer) {
+    clearInterval(simLoopTimer);
+    simLoopTimer = null;
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 

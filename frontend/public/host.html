@@ -2886,6 +2886,8 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
+  <script src="shared/sumo-physics.js?v=21"></script>
+  <script src="shared/net-sync.js?v=21"></script>
   <script src="shared/auth-client.js"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
@@ -3005,12 +3007,31 @@
     let lastWinnerInfo = null;
     let lastRafStepAt = 0;
     let bgPhysicsTimer = null;
-    const hostPerf = {
-      txCount: 0, txBytes: 0, txHz: 0, bytesPerSec: 0,
-      lungeRxCount: 0, fps: 0, reconnectCount: 0,
-      _winStart: performance.now(), _winTx: 0, _winBytes: 0, _winFrames: 0
-    };
-    window.SumoPerf = hostPerf;
+    let serverAuthActive = false;
+    let hostRttInterval = null;
+    const hostLastElim = [];
+
+    function isOnlineServerAuthMatch() {
+      return !!(serverAuthActive && roomCode && wsReady);
+    }
+
+    function getHostOwnedSlotSet() {
+      const owned = new Set();
+      if (hostPlaysAsP1 && !connectedSlots.has(0)) owned.add(0);
+      for (let i = 0; i < numPlayers; i++) {
+        if (!connectedSlots.has(i) && !hostPlaysAsP1) owned.add(i);
+      }
+      return owned;
+    }
+
+    const hostNetSync = SumoNetSync.createSession({
+      role: 'host',
+      getWs: () => ws,
+      getStatus: () => (matchOver ? 'finished' : 'playing'),
+      getMaxPlayers: () => numPlayers,
+      isServerAuth: () => isOnlineServerAuthMatch()
+    });
+    const hostPerf = hostNetSync.perf;
 
     // ---------- WEBSOCKET RESILIENCE ----------
     function getWsUrl() {
@@ -3065,6 +3086,13 @@
           if (token) {
             sock.send(JSON.stringify({ type: 'authenticate', token }));
           }
+          sock.send(JSON.stringify({ type: 'ping_rtt', t: Date.now(), debug: hostPerf.debugEnabled }));
+          clearInterval(hostRttInterval);
+          hostRttInterval = setInterval(() => {
+            if (wsReady && ws === sock && sock.readyState === WebSocket.OPEN) {
+              sock.send(JSON.stringify({ type: 'ping_rtt', t: Date.now(), debug: hostPerf.debugEnabled }));
+            }
+          }, 3000);
           if (wsPendingCreate) {
             wsPendingCreate = false;
             sendCreateRoom();
@@ -3074,6 +3102,7 @@
           if (ws !== sock) return;
           wsReady = false;
           ws = null;
+          clearInterval(hostRttInterval);
           if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           setConnPill(false, 'Local / Offline');
           if (wsReconnectAttempt < 8) {
@@ -3310,9 +3339,19 @@
             }
             return;
           }
+          if (msg.type === 'pong_rtt' && typeof msg.t === 'number') {
+            hostNetSync.onPongRtt(msg);
+            return;
+          }
+          if (msg.type === 'game_state') {
+            applyServerAuthSnapshot(msg);
+            return;
+          }
           if (msg.type === 'lunge') {
-            hostPerf.lungeRxCount++;
-            lungePlayer(msg.index, true);
+            if (!isOnlineServerAuthMatch()) {
+              hostPerf.lungeRxCount++;
+              lungePlayer(msg.index, true);
+            }
             return;
           }
         });
@@ -3334,8 +3373,10 @@
     function sendCreateRoom() {
       const chk = document.getElementById('hostPlaysP1Check');
       hostPlaysAsP1 = chk ? !!chk.checked : hostPlaysAsP1;
+      serverAuthActive = true;
       wsSend({
         type: 'create_room',
+        serverAuth: true,
         hostPlaysAsP1,
         maxPlayers: numPlayers,
         teamMode,
@@ -3796,6 +3837,14 @@
     document.getElementById('setupBtn').addEventListener('click', returnFromGame);
     // Panel action buttons (wide screen)
     document.getElementById('panelResetBtn').addEventListener('click', () => {
+      if (isOnlineServerAuthMatch()) {
+        matchOver = false;
+        lastWinnerInfo = null;
+        document.getElementById('victoryModal').classList.add('hidden');
+        hostNetSync.reset();
+        wsSend({ type: 'reset_round' });
+        return;
+      }
       players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
       updateTeamBanner();
       matchOver = false;
@@ -3811,6 +3860,14 @@
     });
     document.getElementById('panelSetupBtn').addEventListener('click', returnFromGame);
     document.getElementById('resetScoresBtn').addEventListener('click', () => {
+      if (isOnlineServerAuthMatch()) {
+        matchOver = false;
+        lastWinnerInfo = null;
+        document.getElementById('victoryModal').classList.add('hidden');
+        hostNetSync.reset();
+        wsSend({ type: 'reset_round' });
+        return;
+      }
       players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
       updateTeamBanner();
       matchOver = false;
@@ -4018,8 +4075,78 @@
       }
     }
 
+    function applyServerAuthSnapshot(msg) {
+      if (!msg || !isOnlineServerAuthMatch()) return;
+      const owned = getHostOwnedSlotSet();
+      const accepted = hostNetSync.onSnapshot(msg, owned);
+      if (!accepted) return;
+
+      if (Array.isArray(msg.players)) {
+        msg.players.forEach((sp) => {
+          const pl = players[sp.i];
+          if (pl) {
+            pl.x = sp.x;
+            pl.y = sp.y;
+            pl.angle = sp.a;
+            pl.vx = sp.vx || 0;
+            pl.vy = sp.vy || 0;
+            pl.score = sp.s || 0;
+            pl.eliminated = !!sp.elim;
+          }
+          const sEl = document.getElementById('s' + (sp.i + 1));
+          if (sEl) sEl.textContent = String(sp.s || 0);
+          const psEl = document.getElementById('ps' + (sp.i + 1));
+          if (psEl) psEl.textContent = String(sp.s || 0);
+
+          const wasOut = !!hostLastElim[sp.i];
+          const isOut = !!sp.elim;
+          if (wasOut !== isOut) {
+            setPlayerEliminatedUI(sp.i, isOut);
+            if (!wasOut && isOut && window.SumoAudio) {
+              const hostLostRound = hostPlaysAsP1 && sp.i === 0;
+              SumoAudio.playSfx('ring_out');
+              setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_fall'); }, 150);
+              setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('ground_land'); }, 320);
+              setTimeout(() => {
+                if (!window.SumoAudio) return;
+                SumoAudio.playSfx(hostLostRound ? 'round_lose' : 'round_win');
+                if (!hostLostRound) SumoAudio.playSfx('crowd_cheer');
+              }, 480);
+            }
+          }
+          hostLastElim[sp.i] = isOut;
+        });
+        if (numPlayers !== 2 && teamMode) updateTeamBanner();
+      }
+
+      if (typeof msg.timeRemaining === 'number' && matchRule === 'time') {
+        timeRemaining = msg.timeRemaining;
+        const tHtml = '<svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M12 2v3"/><path d="M9 2h6"/></svg> ' + formatTime(timeRemaining);
+        const timerEl = document.getElementById('matchTimer');
+        const panelTimerEl = document.getElementById('panelMatchTimer');
+        if (timerEl) { timerEl.innerHTML = tHtml; timerEl.classList.toggle('urgent', timeRemaining <= 10); }
+        if (panelTimerEl) { panelTimerEl.innerHTML = tHtml; panelTimerEl.classList.toggle('urgent', timeRemaining <= 10); }
+      }
+
+      if (Array.isArray(msg.dust) && msg.dust.length) {
+        msg.dust.forEach((d) => renderDustVisual(d.x, d.y));
+      }
+      if (Array.isArray(msg.sfx) && msg.sfx.length && window.SumoAudio) {
+        msg.sfx.forEach((fx) => {
+          if (fx.k === 'coll_heavy') SumoAudio.playSfx('collision_heavy');
+          else if (fx.k === 'coll') SumoAudio.playSfx('collision');
+          else if (fx.k === 'push' && !owned.has(fx.i)) SumoAudio.playSfx('push_impact');
+        });
+      }
+      if (msg.callout) flashCallout(msg.callout);
+
+      if (msg.status === 'finished' && msg.winner && !matchOver) {
+        declareVictory(msg.winner.title || 'Match Finished!', msg.winner.subtitle || 'Champion of the Dohyo!');
+      }
+    }
+
     function broadcastGameState(force, includeMeta = false) {
-      if (!roomCode || !wsReady || players.length === 0) return;
+      if (!roomCode || !wsReady || players.length === 0 || isOnlineServerAuthMatch()) return;
       const now = performance.now();
       const wsBuffered = ws ? (ws.bufferedAmount || 0) : 0;
       const minIntervalMs = wsBuffered > 4096 ? 85 : 40;
@@ -4101,16 +4228,20 @@
       lastCalloutBroadcast = null;
     }
 
-    function spawnDust(x, y) {
+    function renderDustVisual(x, y) {
       const scaler = document.getElementById('arenaScaler');
       if (!scaler) return;
-      pendingDust.push({ x: Math.round(x), y: Math.round(y) });
       const dust = document.createElement('div');
       dust.className = 'sumo-dust';
       dust.style.left = `${x - 12}px`;
       dust.style.top = `${y - 12}px`;
       scaler.appendChild(dust);
       setTimeout(() => dust.remove(), 320);
+    }
+
+    function spawnDust(x, y) {
+      pendingDust.push({ x: Math.round(x), y: Math.round(y) });
+      renderDustVisual(x, y);
     }
 
     function clearCountdown() {
@@ -4178,15 +4309,22 @@
       updateArenaScale();
       requestAnimationFrame(updateArenaScale);
       renderScoreboardAndPad();
-      resetPositions();
+      hostLastElim.length = 0;
 
       if (roomCode && wsReady) {
+        serverAuthActive = true;
+        hostNetSync.reset();
+        resetPositions();
         wsSend({
           type: 'match_started',
+          serverAuth: true,
           matchConfig: { maxPlayers: numPlayers, teamMode, matchRule, targetWins, matchDuration },
           colors: chosenColors.slice(0, numPlayers),
           playerNames: playerNames.slice(0, numPlayers)
         });
+      } else {
+        serverAuthActive = false;
+        resetPositions();
       }
 
       // Configure Match Info Bar (small screen)
@@ -4220,7 +4358,7 @@
         requestAnimationFrame(physicsLoop);
         if (!bgPhysicsTimer) {
           bgPhysicsTimer = setInterval(() => {
-            if (!loopRunning || players.length === 0) return;
+            if (!loopRunning || players.length === 0 || isOnlineServerAuthMatch()) return;
             const now = performance.now();
             // Keep authoritative room physics running for joined players even if Host tab is throttled/backgrounded
             if (countdownActive || (!document.hidden && now - lastRafStepAt <= 60)) return;
@@ -4293,6 +4431,14 @@
     function lungePlayer(index) {
       if (matchOver || countdownActive) return;
       if (index >= players.length || index < 0) return;
+      if (isOnlineServerAuthMatch()) {
+        const owned = getHostOwnedSlotSet();
+        if (!owned.has(index)) return;
+        const p = players[index];
+        if (!p || p.eliminated) return;
+        hostNetSync.predictLunge(index, performance.now(), { sendIndex: index });
+        return;
+      }
       const p = players[index];
       if (p.eliminated) return;
       const now = performance.now();
@@ -4356,6 +4502,11 @@
     }
 
     document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        hostNetSync.toggleDebug();
+        return;
+      }
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
       const idx = KEYS.indexOf(e.key.toLowerCase());
@@ -4520,7 +4671,28 @@
       }
       const now = performance.now();
       lastRafStepAt = now;
-      hostPerf._winFrames++;
+
+      if (isOnlineServerAuthMatch()) {
+        const dtNet = lastPhysicsTime ? Math.min(50, Math.max(4, now - lastPhysicsTime)) : 16.67;
+        lastPhysicsTime = now;
+        const sampled = hostNetSync.sampleFrame(now, getHostOwnedSlotSet(), dtNet);
+        for (let i = 0; i < sampled.length; i++) {
+          const s = sampled[i];
+          if (!s) continue;
+          const el = document.getElementById('p' + (i + 1));
+          if (el) {
+            el.style.transform = `translate3d(${s.x - 32}px, ${s.y - 32}px, 0) rotate(${s.a}deg)`;
+            el.classList.toggle('pushing', !!s.push);
+          }
+          const lbl = document.getElementById('lbl' + (i + 1));
+          if (lbl) {
+            lbl.style.transform = `translate3d(${s.x}px, ${s.y - 44}px, 0) translateX(-50%)`;
+          }
+        }
+        requestAnimationFrame(physicsLoop);
+        return;
+      }
+
       if (countdownActive) {
         lastPhysicsTime = now;
         physicsAccum = 0;
@@ -4849,6 +5021,9 @@
       scaler.style.transform = `scale(${scale})`;
     }
     window.addEventListener('resize', updateArenaScale);
+    // Re-fit whenever the arena box itself changes size (bars, fonts, scoreboard loading at match start)
+    const arenaObsEl = document.getElementById('arena');
+    if (window.ResizeObserver && arenaObsEl) new ResizeObserver(() => requestAnimationFrame(updateArenaScale)).observe(arenaObsEl);
     window.addEventListener('orientationchange', () => setTimeout(updateArenaScale, 150));
     document.addEventListener('fullscreenchange', () => setTimeout(updateArenaScale, 100));
 

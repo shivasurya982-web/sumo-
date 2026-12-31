@@ -57,6 +57,13 @@ if (fs.existsSync(distDir)) {
 }
 copyDirRecursive(publicDir, distDir);
 
+// Keep frontend/public/shared/sumo-physics.js & dist/shared/sumo-physics.js synced with canonical backend module when present
+const backendPhysics = path.resolve(frontendRoot, '..', 'backend', 'services', 'sumo-physics.js');
+if (fs.existsSync(backendPhysics)) {
+  fs.copyFileSync(backendPhysics, path.join(publicDir, 'shared', 'sumo-physics.js'));
+  fs.copyFileSync(backendPhysics, path.join(distDir, 'shared', 'sumo-physics.js'));
+}
+
 // Ensure root "/" serves index.html cleanly on Vercel while keeping host.html available too
 const hostHtml = path.join(publicDir, 'host.html');
 if (fs.existsSync(hostHtml)) {
