@@ -19,6 +19,7 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=UTF-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg',
   '.ico': 'image/x-icon'
@@ -45,7 +46,11 @@ const server = http.createServer((req, res) => {
     return;
   }
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+  if (ext === '.html' || ext === '.js' || ext === '.css' || ext === '.webmanifest') {
+    headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+  }
+  res.writeHead(200, headers);
   fs.createReadStream(filePath).pipe(res);
 });
 

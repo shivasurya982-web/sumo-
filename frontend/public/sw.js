@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v17';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell assets precached so repeat visits & cold-backend offline play open instantaneously
@@ -7,6 +7,7 @@ const STATIC_ASSETS = [
   '/index.html',
   '/logo.png',
   '/manifest.webmanifest',
+  '/assets/dojo-loading-bg.webp',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
@@ -20,7 +21,7 @@ const STATIC_ASSETS = [
   '/shared/chat-widget.js',
   '/shared/config.js',
   '/shared/dojo-env.js',
-  '/shared/loading-screen.js',
+  '/shared/loading-screen.js?v=17',
   '/shared/notifications.js',
   '/shared/pwa-install.js'
 ];
@@ -49,7 +50,7 @@ function isSafeStaticPath(pathname) {
   return (
     pathname.startsWith('/shared/') ||
     pathname.startsWith('/icons/') ||
-    pathname.startsWith('/assets/audio/') ||
+    pathname.startsWith('/assets/') ||
     pathname === '/logo.png' ||
     pathname === '/manifest.webmanifest'
   );
@@ -105,10 +106,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // config.js must always reflect current deploy without stale cache
-  if (url.pathname === '/shared/config.js' || url.pathname === '/manifest.webmanifest') {
+  // Shared JS/CSS/config: network-first (1.8s timeout -> cache fallback) so fresh deployments never serve stale code
+  if (url.pathname.startsWith('/shared/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      fetchWithTimeout(req, 2000)
+      fetchWithTimeout(req, 1800)
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();
@@ -117,25 +118,6 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match(req))
-    );
-    return;
-  }
-
-  // Shared CSS/JS: stale-while-revalidate for near-instant repeat visits while fetching fresh updates in background
-  if (url.pathname.startsWith('/shared/')) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(req);
-        const netPromise = fetch(req)
-          .then((res) => {
-            if (res && res.status === 200 && res.type === 'basic') {
-              cache.put(req, res.clone());
-            }
-            return res;
-          })
-          .catch(() => null);
-        return cached || (await netPromise) || Response.error();
-      })
     );
     return;
   }
