@@ -70,6 +70,20 @@ const baseConfigSrc = fs.readFileSync(baseConfigPath, 'utf8');
 const envBanner = `window.SUMO_CONFIG = Object.assign({}, window.SUMO_CONFIG || {}, { SERVER_URL: ${JSON.stringify(serverUrl)} });\n`;
 fs.writeFileSync(path.join(distDir, 'shared', 'config.js'), envBanner + baseConfigSrc, 'utf8');
 
+// Safely strip CSS comments & redundant blank lines in dist/shared/*.css
+for (const cssName of ['theme.css', 'arena.css']) {
+  const cssPath = path.join(distDir, 'shared', cssName);
+  if (fs.existsSync(cssPath)) {
+    const raw = fs.readFileSync(cssPath, 'utf8');
+    const compact = raw
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s*\n\s*/g, '\n')
+      .replace(/\n{2,}/g, '\n')
+      .trim();
+    fs.writeFileSync(cssPath, compact, 'utf8');
+  }
+}
+
 console.log(
   `[sumo-party-frontend] Built dist/ cleanly (${serverUrl ? 'SERVER_URL=' + serverUrl : 'runtime relative/localhost fallback'}).`
 );

@@ -1,6 +1,10 @@
 const dns = require('dns');
 const { MongoClient, ObjectId } = require('mongodb');
 
+if (typeof dns.setDefaultResultOrder === 'function') {
+  try { dns.setDefaultResultOrder('ipv4first'); } catch {}
+}
+
 let client = null;
 let db = null;
 let dbReady = false;
@@ -27,7 +31,9 @@ async function ensureIndexes(database) {
 
 async function tryConnectClient(uri) {
   const c = new MongoClient(uri, {
-    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 7000,
+    serverSelectionTimeoutMS: 7000,
+    minPoolSize: 2,
     maxPoolSize: 20
   });
   await c.connect();
@@ -41,7 +47,7 @@ async function ensureSrvDns(uri) {
     if (!hostPart) return;
     await Promise.race([
       dns.promises.resolveSrv(`_mongodb._tcp.${hostPart}`),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('SRV timeout')), 2000))
+      new Promise((_, reject) => setTimeout(() => reject(new Error('SRV timeout')), 1200))
     ]);
   } catch {
     dns.setServers(['8.8.8.8', '1.1.1.1']);
@@ -129,6 +135,19 @@ function isDbReady() {
   return dbReady && !!db;
 }
 
+async function waitForDbReady(maxWaitMs = 4000) {
+  if (isDbReady()) return true;
+  if (!process.env.MONGODB_URI) return false;
+  const p = connectPromise || connectMongo();
+  try {
+    await Promise.race([
+      p,
+      new Promise((resolve) => setTimeout(resolve, maxWaitMs))
+    ]);
+  } catch {}
+  return isDbReady();
+}
+
 function usersCol() {
   if (!db) throw new Error('Database not connected');
   return db.collection('users');
@@ -175,6 +194,7 @@ module.exports = {
   connectMongo,
   getDb,
   isDbReady,
+  waitForDbReady,
   getDbStatus,
   usersCol,
   friendshipsCol,

@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const { isDbReady, usersCol, publicUserProfile } = require('../db/mongo');
+const { isDbReady, waitForDbReady, usersCol, publicUserProfile } = require('../db/mongo');
 const { signAuthToken, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
 
 function createAuthRouter(presenceService) {
@@ -24,6 +24,7 @@ function createAuthRouter(presenceService) {
   }
 
   router.post('/register', async (req, res) => {
+    if (!isDbReady()) await waitForDbReady(3500);
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
     }
@@ -98,6 +99,7 @@ function createAuthRouter(presenceService) {
   });
 
   router.post('/login', async (req, res) => {
+    if (!isDbReady()) await waitForDbReady(3500);
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
     }

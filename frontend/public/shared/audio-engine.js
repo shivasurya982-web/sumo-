@@ -769,6 +769,9 @@
     if (!MUSIC_TRACKS[state]) return false;
     var isSame = currentMusicState === state;
     currentMusicState = state;
+    if (unlocked && (state === 'matchmaking' || state === 'gameplay')) {
+      preloadGameplayPack();
+    }
     if (!unlocked || pageHidden || !isCategoryEnabled('music')) return true;
     if (isSame && activeMusicNode && activeMusicNode.state === state) {
       updateMusicSpectralProfile(state);
@@ -845,39 +848,53 @@
     });
   }
 
+  function preloadUrls(urls) {
+    for (var i = 0; i < urls.length; i++) loadBuffer(urls[i]);
+  }
+
+  function preloadGameplayPack() {
+    var urls = [];
+    var keys = Object.keys(ACTION_MAP);
+    for (var j = 0; j < keys.length; j++) {
+      var spec = ACTION_MAP[keys[j]];
+      if (spec && (spec.cat === 'gameplay' || spec.cat === 'character')) {
+        var files = spec.files || [];
+        for (var k = 0; k < files.length; k++) urls.push(files[k]);
+      }
+    }
+    preloadUrls(urls);
+  }
+
   function preloadCritical() {
+    var activeMusic = MUSIC_TRACKS[currentMusicState] ? MUSIC_TRACKS[currentMusicState].file : '/assets/audio/music/bgm-home.mp3';
     var criticalUrls = [
-      '/assets/audio/music/bgm-home.mp3',
-      '/assets/audio/music/bgm-lobby.mp3',
-      '/assets/audio/music/bgm-gameplay.mp3',
+      activeMusic,
       '/assets/audio/ui/ui-primary.mp3',
       '/assets/audio/ui/ui-secondary.mp3',
       '/assets/audio/ui/ui-play.mp3',
       '/assets/audio/ui/ui-popup-open.mp3',
       '/assets/audio/ui/ui-popup-close.mp3',
-      '/assets/audio/ui/ui-toggle-on.mp3',
-      '/assets/audio/ui/ui-toggle-off.mp3',
-      '/assets/audio/gameplay/countdown-num.mp3',
-      '/assets/audio/gameplay/countdown-go.mp3',
-      '/assets/audio/gameplay/push-impact-1.mp3',
-      '/assets/audio/gameplay/collision-1.mp3',
-      '/assets/audio/multiplayer/mp-player-join.mp3',
-      '/assets/audio/multiplayer/mp-invite-recv.mp3',
-      '/assets/audio/multiplayer/mp-chat-recv.mp3',
       AMBIENT_ROOM_FILE,
     ];
-    for (var i = 0; i < criticalUrls.length; i++) {
-      loadBuffer(criticalUrls[i]);
-    }
-    setTimeout(function () {
+    preloadUrls(criticalUrls);
+
+    // Lazily pre-warm multiplayer notifications on idle so startup never competes with essential assets
+    var scheduleIdle = typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function'
+      ? function (fn) { window.requestIdleCallback(fn, { timeout: 3500 }); }
+      : function (fn) { setTimeout(fn, 2800); };
+
+    scheduleIdle(function () {
+      var mpUrls = [];
       var keys = Object.keys(ACTION_MAP);
       for (var j = 0; j < keys.length; j++) {
-        var files = ACTION_MAP[keys[j]].files || [];
-        for (var k = 0; k < files.length; k++) loadBuffer(files[k]);
+        var spec = ACTION_MAP[keys[j]];
+        if (spec && (spec.cat === 'notification' || spec.cat === 'ui')) {
+          var files = spec.files || [];
+          for (var k = 0; k < files.length; k++) mpUrls.push(files[k]);
+        }
       }
-      var mKeys = Object.keys(MUSIC_TRACKS);
-      for (var m = 0; m < mKeys.length; m++) loadBuffer(MUSIC_TRACKS[mKeys[m]].file);
-    }, 1200);
+      preloadUrls(mpUrls);
+    });
   }
 
   function unlock() {

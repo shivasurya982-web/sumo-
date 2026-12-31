@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const { isDbReady, usersCol, revokedTokensCol, toObjectId } = require('../db/mongo');
+const { isDbReady, waitForDbReady, usersCol, revokedTokensCol, toObjectId } = require('../db/mongo');
 
 const FALLBACK_DEV_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -58,6 +58,7 @@ async function verifyAuthToken(token) {
     const decoded = jwt.verify(token, getJwtSecret());
     if (!decoded || !decoded.sub) return null;
     if (await isTokenRevoked(decoded.jti)) return null;
+    if (!isDbReady()) await waitForDbReady(3500);
     if (!isDbReady()) return null;
 
     const oid = toObjectId(decoded.sub);
@@ -83,6 +84,9 @@ function extractBearerToken(req) {
 }
 
 async function requireAuth(req, res, next) {
+  if (!isDbReady()) {
+    await waitForDbReady(3500);
+  }
   if (!isDbReady()) {
     return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
   }

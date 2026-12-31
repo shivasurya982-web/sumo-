@@ -101,8 +101,8 @@ sumo-party/
 | `JWT_SECRET` | Secret key for signing JWT auth tokens | *(auto-generated 32+ char string)* |
 | `PORT` | Port set automatically by Render (`3000` locally) | `3000` |
 | `NODE_ENV` | Runtime mode | `production` |
-| `FRONTEND_URL` | Primary Vercel frontend URL allowed by CORS/WS | `https://sumo-party.vercel.app` |
-| `CORS_ORIGIN` | Optional comma-separated additional allowed origins | `https://sumo-party.vercel.app` |
+| `FRONTEND_URL` | Primary Vercel frontend URL allowed by CORS/WS | `https://sumoparty.vercel.app` |
+| `CORS_ORIGIN` | Optional comma-separated additional allowed origins | `https://sumoparty.vercel.app` |
 | `ALLOW_VERCEL_PREVIEWS` | Allow `https://*.vercel.app` preview deployments (`true`/`false`) | `true` |
 
 ### Frontend (`frontend/.env` / Vercel Environment)
@@ -146,7 +146,7 @@ sumo-party/
    - **Output Directory**: `dist`
 3. Add Environment Variable (for Production, Preview & Development as needed):
    - `VITE_SERVER_URL` = `https://sumo-party-backend.onrender.com` *(your exact Render URL without a trailing `/`)*
-4. Click **Deploy** and copy your Vercel URL (e.g. `https://sumo-party.vercel.app`).
+4. Click **Deploy** and copy your Vercel URL (e.g. `https://sumoparty.vercel.app`).
 
 ---
 
@@ -154,8 +154,8 @@ sumo-party/
 
 1. Return to your **Render Web Service → Environment**.
 2. Set:
-   - `FRONTEND_URL` = `https://sumo-party.vercel.app` *(exact Vercel production origin)*
-   - `CORS_ORIGIN` = `https://sumo-party.vercel.app`
+   - `FRONTEND_URL` = `https://sumoparty.vercel.app` *(exact Vercel production origin)*
+   - `CORS_ORIGIN` = `https://sumoparty.vercel.app`
 3. Save Changes on Render so the backend restarts with locked production CORS/WebSocket origins.
 4. *(If you updated `VITE_SERVER_URL` on Vercel after your first deploy, click **Redeploy** on Vercel so `shared/config.js` bundles the updated URL.)*
 

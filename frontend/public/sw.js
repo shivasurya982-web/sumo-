@@ -1,8 +1,10 @@
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v12';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
+// Core shell assets precached so repeat visits & cold-backend offline play open instantaneously
 const STATIC_ASSETS = [
   '/',
+  '/index.html',
   '/logo.png',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
@@ -53,6 +55,13 @@ function isSafeStaticPath(pathname) {
   );
 }
 
+function fetchWithTimeout(req, timeoutMs) {
+  return Promise.race([
+    fetch(req),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Network timeout')), timeoutMs))
+  ]);
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -63,6 +72,7 @@ self.addEventListener('fetch', (event) => {
   // Never intercept or cache API calls, health checks, service worker script, or authenticated requests
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname === '/health' ||
     url.pathname === '/healthz' ||
     url.pathname === '/sw.js' ||
     req.headers.has('Authorization')
@@ -70,10 +80,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML page navigations: network-first so updates arrive cleanly, with offline shell fallback
+  // HTML page navigations: network-first (with 2.5s slow-network timeout) so updates arrive cleanly while repeat/slow visits stay fast
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetchWithTimeout(req, 2500)
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
             const copy = networkRes.clone();
@@ -95,10 +105,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Shared code & manifest: network-first so mobile/PWA clients always receive latest fixes
-  if (url.pathname.startsWith('/shared/') || url.pathname === '/manifest.webmanifest') {
+  // config.js must always reflect current deploy without stale cache
+  if (url.pathname === '/shared/config.js' || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      fetch(req)
+      fetchWithTimeout(req, 2000)
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();
@@ -111,12 +121,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static binary icons/images: stale-while-revalidate
-  if (isSafeStaticPath(url.pathname)) {
+  // Shared CSS/JS: stale-while-revalidate for near-instant repeat visits while fetching fresh updates in background
+  if (url.pathname.startsWith('/shared/')) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);
-        const networkFetch = fetch(req)
+        const netPromise = fetch(req)
           .then((res) => {
             if (res && res.status === 200 && res.type === 'basic') {
               cache.put(req, res.clone());
@@ -124,7 +134,27 @@ self.addEventListener('fetch', (event) => {
             return res;
           })
           .catch(() => null);
-        return cached || (await networkFetch) || Response.error();
+        return cached || (await netPromise) || Response.error();
+      })
+    );
+    return;
+  }
+
+  // Static binary icons, images, and audio: cache-first / stale-while-revalidate
+  if (isSafeStaticPath(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const res = await fetch(req);
+          if (res && res.status === 200 && res.type === 'basic') {
+            cache.put(req, res.clone());
+          }
+          return res;
+        } catch {
+          return Response.error();
+        }
       })
     );
   }

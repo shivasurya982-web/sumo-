@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
-const { connectMongo, isDbReady, getDbStatus, usersCol, toObjectId, publicUserProfile } = require('./db/mongo');
+const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, toObjectId, publicUserProfile } = require('./db/mongo');
 const { verifyAuthToken, requireAuth } = require('./middleware/auth');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
@@ -19,6 +19,11 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
 // CORS & WebSocket origin validation (supports Vercel production domain + local dev)
+const DEFAULT_PROD_ORIGINS = [
+  'https://sumoparty.vercel.app',
+  'https://sumo-party.vercel.app'
+];
+
 function parseAllowedOrigins() {
   const raw = [
     process.env.CORS_ORIGIN || '',
@@ -37,7 +42,7 @@ function isOriginAllowed(origin) {
   if (!origin) return true;
   const clean = String(origin).trim().replace(/\/+$/, '');
   const allowed = parseAllowedOrigins();
-  if (allowed.includes('*') || allowed.includes(clean)) return true;
+  if (allowed.includes('*') || allowed.includes(clean) || DEFAULT_PROD_ORIGINS.includes(clean)) return true;
 
   if (process.env.ALLOW_VERCEL_PREVIEWS === 'true' && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)) {
     return true;
@@ -87,7 +92,15 @@ if (STATIC_DIR) {
     res.type('application/manifest+json');
     res.sendFile(path.join(STATIC_DIR, 'manifest.webmanifest'));
   });
-  app.use(express.static(STATIC_DIR));
+  app.use(express.static(STATIC_DIR, {
+    setHeaders(res, filePath) {
+      if (/[\\/](assets|icons)[\\/]/.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (/\.js$|\.css$/.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      }
+    }
+  }));
 }
 
 const presenceService = new PresenceService();
@@ -96,14 +109,32 @@ const inviteService = new InviteService();
 // code -> { hostWs, maxPlayers, teamMode, colors, matchConfig, matchStatus, playerNames, playerUserIds, lastGameState, winnerInfo, chatHistory, statsRecordedForMatch, players: Map(index -> ws) }
 const rooms = new Map();
 
-app.get(['/health', '/healthz'], (req, res) => {
+// Instant non-blocking health endpoint for Render / frontend wake detection
+app.get('/health', (req, res) => {
+  const status = getDbStatus();
+  res.json({
+    ok: true,
+    status: status.ready ? 'ok' : 'warming',
+    db: status.ready,
+    dbConfigured: status.configured,
+    dbError: status.ready ? null : (process.env.NODE_ENV === 'production' ? 'Database connecting or unavailable' : status.error),
+    rooms: rooms.size,
+    uptimeSec: Math.round(process.uptime())
+  });
+});
+
+// Strict readiness check (waits briefly during initial boot until MongoDB Atlas connects)
+app.get('/healthz', async (req, res) => {
+  if (!isDbReady()) {
+    await waitForDbReady(4500);
+  }
   const status = getDbStatus();
   res.json({
     ok: true,
     status: status.ready ? 'ok' : 'degraded',
     db: status.ready,
     dbConfigured: status.configured,
-    dbError: status.error,
+    dbError: status.ready ? null : (process.env.NODE_ENV === 'production' ? 'Database unavailable' : status.error),
     rooms: rooms.size,
     uptimeSec: Math.round(process.uptime())
   });
@@ -1047,8 +1078,15 @@ wss.on('close', () => clearInterval(wsHeartbeat));
 const PORT = process.env.PORT || 3000;
 
 async function startServer() {
-  await connectMongo();
-  server.listen(PORT, '0.0.0.0', () => console.log('Sumo party server listening on', PORT));
+  // Start HTTP/WebSocket listener immediately for fast cold-start /health & guest rooms;
+  // connect MongoDB Atlas concurrently in background so port binding is never blocked.
+  connectMongo().catch(() => {});
+  await new Promise((resolve) => {
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log('Sumo party server listening on', PORT);
+      resolve();
+    });
+  });
 }
 
 if (require.main === module) {
