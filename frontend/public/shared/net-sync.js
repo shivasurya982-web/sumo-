@@ -37,6 +37,8 @@
     let lastSnapRecvPerf = 0;
     let lastSnapServerTs = 0;
     let monoOffsetMs = null;
+    let baseOffsetMs = null;   // Clock offset of the fastest packets (ignores spikes)
+    const rttSamples = [];     // Recent pings; the lowest one ignores spikes
     let hasReceivedSnap = false;
 
     const perf = {
@@ -90,6 +92,7 @@
       lastSnapRecvPerf = 0;
       lastSnapServerTs = 0;
       monoOffsetMs = null;
+      baseOffsetMs = null;
       hasReceivedSnap = false;
     }
 
@@ -195,7 +198,7 @@
       return { seq: seq, angle: aimAngle, nearOpp: nearOpp };
     }
 
-    function reconcileOwnedSlot(serverP, nowPerf) {
+    function reconcileOwnedSlot(serverP, nowPerf, serverTs) {
       const P = global.SumoPhysics;
       const idx = serverP.i;
       const slot = ensureSlotState(idx, serverP);
@@ -218,7 +221,16 @@
       // Compare the server with where we predicted ourselves one round trip ago.
       // (Comparing with our present position would drag the wrestler backwards.)
       const hist = slot.hist || (slot.hist = []);
-      const target = nowPerf - (perf.rttMs || 150);
+      // Use the server's own timestamp, so a late snapshot is compared with an older position.
+      const rtt = rttSamples.length
+        ? Math.min.apply(null, rttSamples)
+        : 150;
+      const target = Math.min(nowPerf, serverTs + baseOffsetMs - rtt);
+      // A push made before that moment but not yet seen by the server (slow upload):
+      // the server position is out of date, so do not pull the wrestler back to it.
+      const waitingForServer = !!(q && q.some(function (inp) {
+        return inp.at <= target && nowPerf - inp.at < 3000;
+      }));
       let past = null;
       for (let k = hist.length - 1; k >= 0; k--) {
         past = hist[k];
@@ -239,6 +251,9 @@
         slot.errX = 0;
         slot.errY = 0;
         hist.length = 0;
+      } else if (waitingForServer) {
+        slot.errX = 0;
+        slot.errY = 0;
       } else {
         // Ignore tiny differences, correct real ones gradually
         const off = Math.hypot(dx, dy) >= 1.5;
@@ -308,6 +323,9 @@
         monoOffsetMs = monoOffsetMs + (rawOffset - monoOffsetMs) * alpha;
       }
 
+      if (baseOffsetMs === null || rawOffset < baseOffsetMs) baseOffsetMs = rawOffset;
+      else baseOffsetMs += (rawOffset - baseOffsetMs) * 0.002;
+
       lastSnapRecvPerf = recvPerf;
       lastSnapServerTs = serverTs;
 
@@ -317,7 +335,7 @@
         const sp = state.players[i];
         byIdx[sp.i] = sp;
         if (ownedSet && ownedSet.has(sp.i) && isServerAuth()) {
-          reconcileOwnedSlot(sp, recvPerf);
+          reconcileOwnedSlot(sp, recvPerf, serverTs);
         } else {
           ensureSlotState(sp.i, sp);
         }
@@ -345,6 +363,8 @@
       }
       perf.prevRttMs = rtt;
       perf.rttMs = rtt;
+      rttSamples.push(rtt);
+      if (rttSamples.length > 5) rttSamples.shift();
       if (msg.perf) perf.serverPerf = msg.perf;
       updatePerfWindow(performance.now());
       return rtt;
@@ -449,7 +469,7 @@
 
           const hs = slot.hist || (slot.hist = []);
           hs.push({ t: nowPerf, x: slot.x, y: slot.y, a: slot.a });
-          if (hs.length > 90) hs.shift();
+          if (hs.length > 360) hs.shift(); // 3 s even on 120 Hz phones
 
           out[i] = {
             i: i,

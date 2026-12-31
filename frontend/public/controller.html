@@ -712,8 +712,8 @@
   </div>
 
   <script src="/shared/arena-renderer.js"></script>
-  <script src="/shared/sumo-physics.js?v=22"></script>
-  <script src="/shared/net-sync.js?v=22"></script>
+  <script src="/shared/sumo-physics.js?v=23"></script>
+  <script src="/shared/net-sync.js?v=23"></script>
   <script src="/shared/auth-client.js"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
@@ -1305,7 +1305,7 @@
 
           if (msg.type === 'pong_rtt' && typeof msg.t === 'number') {
             const rtt = netSync.onPongRtt(msg);
-            setStatus(rtt <= 260, `connected • ${rtt}ms • v22`);
+            setStatus(rtt <= 260, `connected • ${rtt}ms • v23`);
             return;
           }
 
