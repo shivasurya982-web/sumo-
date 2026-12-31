@@ -1,22 +1,15 @@
 {
-  "name": "sumo-party",
+  "name": "sumo-party-monorepo",
   "version": "1.0.0",
   "private": true,
-  "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "node tests/integration.test.js"
+    "start": "npm --prefix backend start",
+    "dev:backend": "npm --prefix backend start",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test"
   },
   "engines": {
     "node": ">=18"
-  },
-  "dependencies": {
-    "bcryptjs": "^3.0.3",
-    "dotenv": "^18.0.10",
-    "express": "^4.19.2",
-    "jsonwebtoken": "^9.0.3",
-    "mongodb": "^7.10.0",
-    "three": "^0.187.0",
-    "ws": "^8.17.0"
   }
 }

@@ -612,6 +612,16 @@
 </head>
 
 <body class="wood-bg">
+  <script src="/shared/config.js"></script>
+  <script src="/shared/loading-screen.js"></script>
+  <script>
+    if (window.SumoLoader) {
+      window.SumoLoader.init({
+        requireWs: false,
+        onRetry: function () { if (typeof refreshSocialSnapshot === 'function') refreshSocialSnapshot(); }
+      });
+    }
+  </script>
   <div class="container">
     <!-- TOP BAR -->
     <div class="topbar wood-frame-dark">
@@ -800,10 +810,10 @@
 
   <div id="toast" class="tactile-panel toast hidden"></div>
 
-  <script src="shared/auth-client.js"></script>
-  <script src="shared/audio-engine.js"></script>
-  <script src="shared/notifications.js"></script>
-  <script src="shared/audio-settings-ui.js"></script>
+  <script src="/shared/auth-client.js"></script>
+  <script src="/shared/audio-engine.js"></script>
+  <script src="/shared/notifications.js"></script>
+  <script src="/shared/audio-settings-ui.js"></script>
   <script>
     let currentUser = null;
     let friendsCache = [];
@@ -821,6 +831,9 @@
     }
 
     function getWsUrl() {
+      if (window.SumoConfig && typeof window.SumoConfig.getWsUrl === 'function') {
+        return window.SumoConfig.getWsUrl();
+      }
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       return `${proto}://${location.host}`;
     }

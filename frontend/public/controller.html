@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="shared/theme.css">
-  <link rel="stylesheet" href="shared/arena.css">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/arena.css">
   <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
@@ -590,6 +590,16 @@
 </head>
 
 <body class="wood-bg">
+  <script src="/shared/config.js"></script>
+  <script src="/shared/loading-screen.js"></script>
+  <script>
+    if (window.SumoLoader) {
+      window.SumoLoader.init({
+        requireWs: true,
+        onRetry: function () { if (typeof connect === 'function') connect(); }
+      });
+    }
+  </script>
 
   <div class="status-pill bad hidden" id="statusPill">connecting…</div>
 
@@ -699,12 +709,12 @@
     </div>
   </div>
 
-  <script src="shared/arena-renderer.js"></script>
-  <script src="shared/auth-client.js"></script>
-  <script src="shared/audio-engine.js"></script>
-  <script src="shared/notifications.js"></script>
-  <script src="shared/audio-settings-ui.js"></script>
-  <script src="shared/chat-widget.js"></script>
+  <script src="/shared/arena-renderer.js"></script>
+  <script src="/shared/auth-client.js"></script>
+  <script src="/shared/audio-engine.js"></script>
+  <script src="/shared/notifications.js"></script>
+  <script src="/shared/audio-settings-ui.js"></script>
+  <script src="/shared/chat-widget.js"></script>
   <script>
     let ws = null;
     let wsReady = false;
@@ -761,11 +771,8 @@
     }
 
     function getWsUrl() {
-      if (location.protocol === 'file:') {
-        return 'ws://localhost:3000';
-      }
-      if (location.port && location.port !== '3000' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-        return `ws://${location.hostname}:3000`;
+      if (window.SumoConfig && typeof window.SumoConfig.getWsUrl === 'function') {
+        return window.SumoConfig.getWsUrl();
       }
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       return `${proto}://${location.host}`;
@@ -1334,6 +1341,7 @@
         ws = new WebSocket(getWsUrl());
         ws.addEventListener('open', () => {
           wsReady = true;
+          if (window.SumoLoader) window.SumoLoader.markWsReady();
           if (hasConnectedOnce) ctrlPerf.reconnectCount++;
           hasConnectedOnce = true;
           setStatus(true, 'connected');
@@ -1352,6 +1360,7 @@
         });
         ws.addEventListener('close', () => {
           wsReady = false;
+          if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           clearInterval(rttInterval);
           stopHoldPush();
           setStatus(false, 'disconnected');
@@ -1361,6 +1370,7 @@
         });
         ws.addEventListener('error', () => {
           wsReady = false;
+          if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           setStatus(false, 'disconnected');
         });
         ws.addEventListener('message', (ev) => {

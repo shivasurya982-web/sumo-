@@ -2118,6 +2118,16 @@
 </head>
 
 <body class="wood-bg">
+  <script src="/shared/config.js"></script>
+  <script src="/shared/loading-screen.js"></script>
+  <script>
+    if (window.SumoLoader) {
+      window.SumoLoader.init({
+        requireWs: true,
+        onRetry: function () { if (typeof connectWs === 'function') connectWs(); }
+      });
+    }
+  </script>
 
   <div id="authSyncOverlay" class="info-modal-backdrop hidden" style="z-index:500;">
     <div class="tactile-panel tactile-pop-in" style="text-align:center; padding:26px 28px; max-width:360px;">
@@ -2996,11 +3006,8 @@
 
     // ---------- WEBSOCKET RESILIENCE ----------
     function getWsUrl() {
-      if (location.protocol === 'file:') {
-        return 'ws://localhost:3000';
-      }
-      if (location.port && location.port !== '3000' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-        return `ws://${location.hostname}:3000`;
+      if (window.SumoConfig && typeof window.SumoConfig.getWsUrl === 'function') {
+        return window.SumoConfig.getWsUrl();
       }
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       return `${proto}://${location.host}`;
@@ -3033,6 +3040,7 @@
           wsReady = true;
           isOffline = false;
           setConnPill(true, '');
+          if (window.SumoLoader) window.SumoLoader.markWsReady();
           const token = window.SumoAuth ? SumoAuth.getToken() : '';
           if (token) {
             ws.send(JSON.stringify({ type: 'authenticate', token }));
@@ -3044,11 +3052,13 @@
         });
         ws.addEventListener('close', () => {
           wsReady = false;
+          if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           setConnPill(false, 'Local / Offline');
           setTimeout(connectWs, 2500);
         });
         ws.addEventListener('error', () => {
           wsReady = false;
+          if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           setConnPill(false, 'Local / Offline');
         });
         ws.addEventListener('message', (ev) => {

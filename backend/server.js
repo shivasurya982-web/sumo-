@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
@@ -14,19 +15,80 @@ const createProfileRouter = require('./routes/profile');
 const createFriendsRouter = require('./routes/friends');
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
-// Ensure service worker updates and manifest MIME type are served properly
-app.get('/sw.js', (req, res) => {
-  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.sendFile(path.join(__dirname, 'public', 'sw.js'));
-});
-app.get('/manifest.webmanifest', (req, res) => {
-  res.type('application/manifest+json');
-  res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
+// CORS & WebSocket origin validation (supports Vercel production domain + local dev)
+function parseAllowedOrigins() {
+  const raw = [
+    process.env.CORS_ORIGIN || '',
+    process.env.FRONTEND_URL || '',
+    process.env.ALLOWED_ORIGINS || ''
+  ]
+    .filter(Boolean)
+    .join(',');
+  return raw
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  const clean = String(origin).trim().replace(/\/+$/, '');
+  const allowed = parseAllowedOrigins();
+  if (allowed.includes('*') || allowed.includes(clean)) return true;
+
+  if (process.env.ALLOW_VERCEL_PREVIEWS === 'true' && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)) {
+    return true;
+  }
+
+  // Allow localhost/127.0.0.1 automatically in development or when no explicit origin lock is configured yet
+  if (process.env.NODE_ENV !== 'production' || allowed.length === 0) {
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)) return true;
+    // Allow Vercel domain when CORS env is not yet locked during initial setup
+    if (allowed.length === 0 && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)) return true;
+  }
+  return false;
+}
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && isOriginAllowed(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    return origin && !isOriginAllowed(origin) ? res.status(403).end() : res.status(204).end();
+  }
+  return next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+function resolveStaticDir() {
+  const candidates = [
+    path.join(__dirname, 'public'),
+    path.join(__dirname, '..', 'frontend', 'dist'),
+    path.join(__dirname, '..', 'frontend', 'public')
+  ];
+  return candidates.find((dir) => fs.existsSync(dir)) || null;
+}
+const STATIC_DIR = resolveStaticDir();
+
+if (STATIC_DIR) {
+  // Ensure service worker updates and manifest MIME type are served properly when co-hosted locally
+  app.get('/sw.js', (req, res) => {
+    res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(STATIC_DIR, 'sw.js'));
+  });
+  app.get('/manifest.webmanifest', (req, res) => {
+    res.type('application/manifest+json');
+    res.sendFile(path.join(STATIC_DIR, 'manifest.webmanifest'));
+  });
+  app.use(express.static(STATIC_DIR));
+}
 
 const presenceService = new PresenceService();
 const inviteService = new InviteService();
@@ -34,22 +96,41 @@ const inviteService = new InviteService();
 // code -> { hostWs, maxPlayers, teamMode, colors, matchConfig, matchStatus, playerNames, playerUserIds, lastGameState, winnerInfo, chatHistory, statsRecordedForMatch, players: Map(index -> ws) }
 const rooms = new Map();
 
-app.get('/healthz', (req, res) => {
+app.get(['/health', '/healthz'], (req, res) => {
   const status = getDbStatus();
-  res.json({ ok: true, db: status.ready, dbConfigured: status.configured, dbError: status.error, rooms: rooms.size });
+  res.json({
+    ok: true,
+    status: status.ready ? 'ok' : 'degraded',
+    db: status.ready,
+    dbConfigured: status.configured,
+    dbError: status.error,
+    rooms: rooms.size,
+    uptimeSec: Math.round(process.uptime())
+  });
 });
 
-app.get('/controller', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'controller.html'));
-});
+if (STATIC_DIR) {
+  app.get('/controller', (req, res) => {
+    res.sendFile(path.join(STATIC_DIR, 'controller.html'));
+  });
 
-app.get('/social', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'social.html'));
-});
+  app.get('/social', (req, res) => {
+    res.sendFile(path.join(STATIC_DIR, 'social.html'));
+  });
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'host.html'));
-});
+  app.get('/', (req, res) => {
+    res.sendFile(path.join(STATIC_DIR, 'host.html'));
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.json({
+      ok: true,
+      service: 'sumo-party-backend',
+      health: '/health',
+      healthz: '/healthz'
+    });
+  });
+}
 
 app.use('/api/auth', createAuthRouter(presenceService));
 app.use('/api/profile', createProfileRouter(presenceService, rooms));
@@ -181,7 +262,14 @@ app.post('/api/invites/respond', requireAuth, (req, res) => {
 });
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({
+  server,
+  verifyClient: (info, done) => {
+    const origin = (info && info.origin) || (info && info.req && info.req.headers ? info.req.headers.origin : '');
+    if (!origin || isOriginAllowed(origin)) return done(true);
+    return done(false, 403, 'Forbidden Origin');
+  }
+});
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids confusion
 function makeRoomCode() {
@@ -960,7 +1048,7 @@ const PORT = process.env.PORT || 3000;
 
 async function startServer() {
   await connectMongo();
-  server.listen(PORT, () => console.log('Sumo party server listening on', PORT));
+  server.listen(PORT, '0.0.0.0', () => console.log('Sumo party server listening on', PORT));
 }
 
 if (require.main === module) {

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
@@ -16,7 +16,9 @@ const STATIC_ASSETS = [
   '/shared/audio-settings-ui.js',
   '/shared/auth-client.js',
   '/shared/chat-widget.js',
+  '/shared/config.js',
   '/shared/dojo-env.js',
+  '/shared/loading-screen.js',
   '/shared/notifications.js',
   '/shared/pwa-install.js'
 ];

@@ -55,6 +55,9 @@
   }
 
   async function apiFetch(url, options = {}) {
+    const resolvedUrl = (global.SumoConfig && typeof global.SumoConfig.apiUrl === 'function')
+      ? global.SumoConfig.apiUrl(url)
+      : url;
     const token = getToken();
     const headers = {
       'Content-Type': 'application/json',
@@ -63,7 +66,7 @@
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(resolvedUrl, { ...options, headers });
     let data = {};
     try {
       data = await res.json();

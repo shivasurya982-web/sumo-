@@ -1,0 +1,13 @@
+{
+  "name": "sumo-party-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node src/build.js",
+    "dev": "node src/dev-server.js",
+    "start": "node src/dev-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

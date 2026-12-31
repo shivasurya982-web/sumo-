@@ -1,11 +1,12 @@
 services:
   - type: web
-    name: sumo-party
+    name: sumo-party-backend
     env: node
     plan: free
+    rootDir: backend
     buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /healthz
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
@@ -15,3 +16,9 @@ services:
         value: sumo_party
       - key: JWT_SECRET
         generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ALLOW_VERCEL_PREVIEWS
+        value: "true"
