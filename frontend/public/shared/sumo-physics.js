@@ -257,7 +257,9 @@
     const fx = Math.cos(rad);
     const fy = Math.sin(rad);
 
-    const touching = opts.predictOnly ? [] : getTouchingOpponents(sim.players, index);
+    // Only opponents in front of the hands get shoved (within about 75 degrees of the facing direction)
+    const touching = opts.predictOnly ? [] : getTouchingOpponents(sim.players, index)
+      .filter((t) => t.nx * fx + t.ny * fy > 0.25);
     if (touching.length > 0) {
       for (let k = 0; k < touching.length; k++) {
         const opp = touching[k].player;

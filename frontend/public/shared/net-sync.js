@@ -146,7 +146,8 @@
         for (let j = 0; j < maxP; j++) {
           if (j === playerIndex) continue;
           const opp = predSlots[j];
-          if (opp && !opp.elim && Math.hypot(opp.x - slot.x, opp.y - slot.y) < P.CONTACT_DIST + 5) {
+          if (opp && !opp.elim && Math.hypot(opp.x - slot.x, opp.y - slot.y) < P.CONTACT_DIST + 5 &&
+              (opp.x - slot.x) * fx + (opp.y - slot.y) * fy > 0.25 * Math.hypot(opp.x - slot.x, opp.y - slot.y)) {
             nearOpp = true;
             break;
           }
