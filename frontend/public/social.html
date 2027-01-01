@@ -706,6 +706,7 @@
         </button>
         <a href="/?screen=setup" id="createRoomTopBtn" class="btn btn-green btn-sm hidden">+ Create Room</a>
         <a href="/controller" id="joinRoomTopBtn" class="btn btn-ghost btn-sm hidden">Join Room</a>
+        <button id="switchAdminModeBtn" class="btn btn-primary btn-sm hidden" type="button">Player View</button>
         <button id="logoutBtn" class="btn btn-danger btn-sm hidden" type="button">Logout</button>
       </div>
     </div>
@@ -763,6 +764,9 @@
         <div class="hint-warn-box">
           Do not use your password, username, or anything easy to guess. Capital letters and extra spaces are ignored when checking your hint.
         </div>
+        <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:12px; line-height:1.4; text-align:center;">
+          Privacy notice: Account details and play activity are recorded.
+        </div>
         <button type="submit" class="btn btn-green" style="width:100%;">Create Account</button>
       </form>
 
@@ -816,6 +820,7 @@
     </div>
 
     <!-- DASHBOARD VIEW -->
+    <div id="adminMountView" class="hidden"></div>
     <div id="dashView" class="dash-grid hidden">
       <!-- LEFT COLUMN: PROFILE & STATS -->
       <div>
@@ -1140,7 +1145,15 @@
           });
           SumoAuth.setSession(data.token, data.user);
           if (window.SumoAudio) SumoAudio.playSfx('login_success');
-          await enterDashboard(data.user);
+          if (data.isAdmin && data.adminToken) {
+            try {
+              sessionStorage.setItem('sumo_admin_jwt', data.adminToken);
+              sessionStorage.setItem('sumo_admin_exp', String(Date.now() + (Number(data.adminExpiresInSec) || 900) * 1000));
+            } catch {}
+            await enterAdminOrDashboard(data.user, null, true);
+          } else {
+            await enterDashboard(data.user);
+          }
         } catch (err) {
           if (window.SumoAudio) SumoAudio.playSfx('login_failure');
           authMsg.className = 'form-msg err';
@@ -1177,9 +1190,16 @@
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
+      if (window.SumoAdminUI && typeof SumoAdminUI.logoutAdmin === 'function') {
+        await SumoAdminUI.logoutAdmin();
+      } else {
+        try { sessionStorage.removeItem('sumo_admin_jwt'); sessionStorage.removeItem('sumo_admin_exp'); } catch {}
+      }
       await SumoAuth.logout();
       if (ws) { try { ws.close(); } catch { } ws = null; }
       currentUser = null;
+      document.getElementById('adminMountView').classList.add('hidden');
+      document.getElementById('switchAdminModeBtn').classList.add('hidden');
       document.getElementById('dashView').classList.add('hidden');
       document.getElementById('socialAudioBtn').classList.add('hidden');
       document.getElementById('logoutBtn').classList.add('hidden');
@@ -1924,6 +1944,72 @@
       }
     }
 
+    let adminPanelLoaded = false;
+    function loadAdminScript() {
+      if (window.SumoAdminUI) return Promise.resolve();
+      if (adminPanelLoaded) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/shared/admin-panel.js?v=41';
+        s.onload = () => { adminPanelLoaded = true; resolve(); };
+        s.onerror = () => reject(new Error('Could not load admin module'));
+        document.body.appendChild(s);
+      });
+    }
+
+    function hasActiveAdminSession() {
+      try {
+        const t = sessionStorage.getItem('sumo_admin_jwt') || '';
+        const e = Number(sessionStorage.getItem('sumo_admin_exp') || 0);
+        return Boolean(t && (!e || Date.now() < e));
+      } catch {
+        return false;
+      }
+    }
+
+    async function showAdminConsoleView() {
+      if (!hasActiveAdminSession()) return false;
+      await loadAdminScript();
+      const mountEl = document.getElementById('adminMountView');
+      const ok = await window.SumoAdminUI.mount(mountEl, {
+        onExpire: (msg) => {
+          document.getElementById('adminMountView').classList.add('hidden');
+          document.getElementById('switchAdminModeBtn').classList.add('hidden');
+          document.getElementById('dashView').classList.remove('hidden');
+          document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
+          if (msg) showToast(msg);
+        }
+      });
+      if (!ok) return false;
+      document.getElementById('dashView').classList.add('hidden');
+      mountEl.classList.remove('hidden');
+      const sw = document.getElementById('switchAdminModeBtn');
+      sw.textContent = 'Player View';
+      sw.classList.remove('hidden');
+      document.getElementById('brandSub').textContent = 'Admin Operations Console';
+      return true;
+    }
+
+    document.getElementById('switchAdminModeBtn').addEventListener('click', async () => {
+      const mountEl = document.getElementById('adminMountView');
+      const sw = document.getElementById('switchAdminModeBtn');
+      if (mountEl.classList.contains('hidden')) {
+        await showAdminConsoleView();
+      } else {
+        mountEl.classList.add('hidden');
+        document.getElementById('dashView').classList.remove('hidden');
+        sw.textContent = 'Admin Console';
+        document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
+      }
+    });
+
+    async function enterAdminOrDashboard(user, initialBootstrap, openAdminFirst = false) {
+      await enterDashboard(user, initialBootstrap);
+      if (openAdminFirst || hasActiveAdminSession()) {
+        await showAdminConsoleView();
+      }
+    }
+
     async function enterDashboard(user, initialBootstrap) {
       document.getElementById('authView').classList.add('hidden');
       renderProfile(user);
@@ -1959,19 +2045,41 @@
     (async () => {
       const loader = document.getElementById('socialLoadingView');
       const authView = document.getElementById('authView');
+      const urlParams = new URLSearchParams(location.search);
+      const resetTokenParam = urlParams.get('resetToken');
+      if (resetTokenParam) {
+        try {
+          const cleanUrl = new URL(location.href);
+          cleanUrl.searchParams.delete('resetToken');
+          history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        } catch {}
+        if (loader) loader.classList.add('hidden');
+        if (authView) authView.classList.remove('hidden');
+        resetForgotUI();
+        forgotState.resetToken = String(resetTokenParam).trim();
+        showAuthMode('forgot', true);
+        forgotStartForm.classList.add('hidden');
+        forgotVerifyForm.classList.add('hidden');
+        forgotResetForm.classList.remove('hidden');
+        authMsg.className = 'form-msg ok';
+        authMsg.textContent = 'Enter your new password below (one-time reset link).';
+        if (window.SumoAudio) SumoAudio.setMusicState('home');
+        return;
+      }
+
       if (SumoAuth.getToken()) {
         if (loader) loader.classList.remove('hidden');
         try {
           const boot = await SumoAuth.apiFetch('/api/social/bootstrap');
           if (boot && boot.user) {
-            await enterDashboard(boot.user, boot);
+            await enterAdminOrDashboard(boot.user, boot, hasActiveAdminSession());
             return;
           }
         } catch {
           if (SumoAuth.getToken()) {
             const cached = SumoAuth.getCachedUser();
             if (cached) {
-              await enterDashboard(cached);
+              await enterAdminOrDashboard(cached, null, hasActiveAdminSession());
               return;
             }
           }

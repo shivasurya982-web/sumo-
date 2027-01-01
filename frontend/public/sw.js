@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v34';
+const CACHE_VERSION = 'v41';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell + critical audio assets precached so repeat visits, page navigation, & offline play work instantaneously
@@ -161,9 +161,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept or cache API calls, health checks, service worker script, or authenticated requests
+  // Never intercept or cache API calls, private admin routes, health checks, SW script, or authenticated requests
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/admin') ||
     url.pathname === '/health' ||
     url.pathname === '/healthz' ||
     url.pathname === '/sw.js' ||
@@ -197,10 +198,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Shared JS/CSS/config: network-first (1.8s timeout -> cache fallback) so fresh deployments never serve stale code
+  // Shared JS/CSS/config: network-first with HTTP cache revalidation so fresh deployments never serve stale code
   if (url.pathname.startsWith('/shared/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      fetchWithTimeout(req, 1800)
+      fetchWithTimeout(new Request(req.url, { cache: 'no-cache' }), 1800)
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();

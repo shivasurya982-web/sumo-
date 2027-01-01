@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { isDbReady, usersCol, friendshipsCol, publicUserProfile, selfUserProfile } = require('../db/mongo');
+const { isDbReady, usersCol, friendshipsCol, siteStatsCol, publicUserProfile, selfUserProfile } = require('../db/mongo');
 const { requireAuth, optionalAuth, signAuthToken, revokeToken } = require('../middleware/auth');
 const { validateSecretHint } = require('./auth');
 
@@ -296,11 +296,17 @@ function createProfileRouter(presenceService, roomsMap) {
     }
 
     const uid = String(req.user._id);
+    const now = new Date();
     const result = await usersCol().findOneAndUpdate(
       { _id: req.user._id },
-      { $inc: inc },
+      { $inc: inc, $set: { lastPlayedAt: now, lastSeen: now } },
       { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
     );
+    siteStatsCol().updateOne(
+      { _id: 'global' },
+      { $inc: { matchesPlayed: 1 }, $set: { updatedAt: now } },
+      { upsert: true }
+    ).catch(() => {});
     const updated = (result && result.value !== undefined) ? result.value : result;
     const online = presenceService ? presenceService.isOnline(uid) : false;
     const profile = selfUserProfile(updated, online);

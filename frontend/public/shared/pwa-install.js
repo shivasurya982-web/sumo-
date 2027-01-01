@@ -1,6 +1,36 @@
 (function () {
   let deferredPrompt = null;
   let installedState = false;
+  const CLIENT_KEY_STORAGE = 'sumo_pwa_client_key';
+
+  function getOrCreateClientKey() {
+    try {
+      let existing = localStorage.getItem(CLIENT_KEY_STORAGE);
+      if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) return existing;
+      existing = 'pwa_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem(CLIENT_KEY_STORAGE, existing);
+      return existing;
+    } catch {
+      return 'pwa_anon_' + Date.now().toString(36);
+    }
+  }
+
+  function sendPwaTelemetry(event) {
+    try {
+      const apiUrl = (window.SumoConfig && typeof window.SumoConfig.apiUrl === 'function')
+        ? window.SumoConfig.apiUrl('/api/telemetry/pwa')
+        : '/api/telemetry/pwa';
+      const clientKey = getOrCreateClientKey();
+      fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event, clientKey }),
+        keepalive: true
+      }).catch(() => {});
+    } catch {
+      // ignore telemetry failures
+    }
+  }
 
   function isStandaloneMode() {
     return (
@@ -217,7 +247,19 @@
     deferredPrompt = null;
     installedState = true;
     updateInstallButtons();
+    sendPwaTelemetry('appinstalled');
   });
+
+  if (isStandaloneMode()) {
+    try {
+      if (!sessionStorage.getItem('sumo_pwa_launch_sent')) {
+        sessionStorage.setItem('sumo_pwa_launch_sent', '1');
+        sendPwaTelemetry('standalone_launch');
+      }
+    } catch {
+      sendPwaTelemetry('standalone_launch');
+    }
+  }
 
   if (window.matchMedia) {
     ['(display-mode: fullscreen)', '(display-mode: standalone)'].forEach((q) => {

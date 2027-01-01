@@ -23,3 +23,5 @@ services:
         sync: false
       - key: ALLOW_VERCEL_PREVIEWS
         value: "true"
+      - key: ADMIN_EMAIL
+        sync: false

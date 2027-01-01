@@ -14,6 +14,16 @@ function getJwtSecret() {
   return FALLBACK_DEV_SECRET;
 }
 
+function getConfiguredAdminEmail() {
+  return String(process.env.ADMIN_EMAIL || '').replace(/\s+/g, '').toLowerCase();
+}
+
+function isConfiguredAdminUser(user) {
+  const adminEmail = getConfiguredAdminEmail();
+  if (!adminEmail || !user || user.suspended === true) return false;
+  return user.role === 'admin' && String(user.email || '').trim().toLowerCase() === adminEmail;
+}
+
 function signAuthToken(user) {
   const jti = crypto.randomUUID();
   const tv = Number.isInteger(user.tokenVersion) ? user.tokenVersion : 0;
@@ -23,12 +33,30 @@ function signAuthToken(user) {
       username: user.username,
       playerId: user.playerId,
       jti,
-      tv
+      tv,
+      scope: 'user'
     },
     getJwtSecret(),
     { expiresIn: '30d' }
   );
   return { token, jti, tv };
+}
+
+function signAdminToken(user) {
+  const jti = crypto.randomUUID();
+  const tv = Number.isInteger(user.tokenVersion) ? user.tokenVersion : 0;
+  const token = jwt.sign(
+    {
+      sub: String(user._id),
+      username: user.username,
+      jti,
+      tv,
+      scope: 'admin'
+    },
+    getJwtSecret(),
+    { expiresIn: '15m' }
+  );
+  return { token, jti, tv, expiresInSec: 900 };
 }
 
 async function isTokenRevoked(jti) {
@@ -65,15 +93,17 @@ async function verifyAuthToken(token, opts = {}) {
     const oid = toObjectId(decoded.sub);
     if (!oid) return null;
 
-    const projection = opts.includeAvatarImage === false
-      ? { passwordHash: 0, hintAnswerHash: 0, email: 0, avatarImage: 0 }
-      : { passwordHash: 0, hintAnswerHash: 0 };
+    const projection = opts.includeEmail
+      ? { passwordHash: 0, hintAnswerHash: 0, avatarImage: 0 }
+      : (opts.includeAvatarImage === false
+        ? { passwordHash: 0, hintAnswerHash: 0, email: 0, avatarImage: 0 }
+        : { passwordHash: 0, hintAnswerHash: 0 });
 
     const [revoked, user] = await Promise.all([
       isTokenRevoked(decoded.jti),
       usersCol().findOne({ _id: oid }, { projection })
     ]);
-    if (revoked || !user) return null;
+    if (revoked || !user || user.suspended === true) return null;
 
     const currentTv = Number.isInteger(user.tokenVersion) ? user.tokenVersion : 0;
     const tokenTv = Number.isInteger(decoded.tv) ? decoded.tv : 0;
@@ -119,6 +149,30 @@ function makeRequireAuth(opts = {}) {
 const requireAuth = makeRequireAuth({ includeAvatarImage: true });
 const requireAuthLight = makeRequireAuth({ includeAvatarImage: false });
 
+async function requireAdmin(req, res, next) {
+  if (!isDbReady()) {
+    await waitForDbReady(3500);
+  }
+  if (!isDbReady()) {
+    return res.status(404).json({ error: 'Not found.' });
+  }
+  const token = extractBearerToken(req);
+  if (!token) {
+    return res.status(404).json({ error: 'Not found.' });
+  }
+  const verified = await verifyAuthToken(token, { includeAvatarImage: false, includeEmail: true });
+  if (!verified || !verified.decoded || verified.decoded.scope !== 'admin') {
+    return res.status(404).json({ error: 'Not found.' });
+  }
+  if (!isConfiguredAdminUser(verified.user)) {
+    return res.status(404).json({ error: 'Not found.' });
+  }
+  req.adminUser = verified.user;
+  req.adminToken = token;
+  req.adminDecoded = verified.decoded;
+  return next();
+}
+
 async function optionalAuth(req, res, next) {
   const token = extractBearerToken(req);
   if (token) {
@@ -133,11 +187,15 @@ async function optionalAuth(req, res, next) {
 }
 
 module.exports = {
+  getConfiguredAdminEmail,
+  isConfiguredAdminUser,
   signAuthToken,
+  signAdminToken,
   verifyAuthToken,
   revokeToken,
   extractBearerToken,
   requireAuth,
   requireAuthLight,
+  requireAdmin,
   optionalAuth
 };

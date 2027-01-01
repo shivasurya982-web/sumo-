@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "setup:admin": "node scripts/setup-admin.js",
     "test": "node tests/integration.test.js"
   },
   "engines": {

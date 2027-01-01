@@ -3,7 +3,7 @@ const assert = require('assert');
 const http = require('http');
 const { spawn } = require('child_process');
 const WebSocket = require('ws');
-const { connectMongo, usersCol, friendshipsCol, toObjectId } = require('../db/mongo');
+const { connectMongo, usersCol, friendshipsCol, siteStatsCol, toObjectId } = require('../db/mongo');
 
 const PORT = 3499;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
@@ -85,9 +85,13 @@ function startTestServer() {
   const userB = { username: `SumoTestB_${suffix}`, email: `sumob_${suffix}@test.local`, password: 'Password123!', hint: 'Emerald Green' };
   const userC = { username: `SumoTestC_${suffix}`, email: `sumoc_${suffix}@test.local`, password: 'Password123!', hint: 'Tokyo Bay' };
   const createdIds = [];
+  let matchesBefore = null;
 
   let srv = null;
   try {
+    await connectMongo();
+    const beforeDoc = await siteStatsCol().findOne({ _id: 'global' });
+    matchesBefore = (beforeDoc && Number(beforeDoc.matchesPlayed)) || 0;
     srv = await startTestServer();
     console.log('1. Server started on port', PORT);
 
@@ -582,6 +586,14 @@ function startTestServer() {
         await friendshipsCol().deleteMany({ $or: [{ fromUser: id }, { toUser: id }] });
         const oid = toObjectId(id);
         if (oid) await usersCol().deleteOne({ _id: oid });
+      }
+      if (matchesBefore !== null) {
+        const afterDoc = await siteStatsCol().findOne({ _id: 'global' });
+        const matchesAfter = (afterDoc && Number(afterDoc.matchesPlayed)) || 0;
+        const testMatchesDelta = Math.max(0, matchesAfter - matchesBefore);
+        if (testMatchesDelta > 0) {
+          await siteStatsCol().updateOne({ _id: 'global' }, { $inc: { matchesPlayed: -testMatchesDelta } });
+        }
       }
       console.log('Cleaned up test records from MongoDB Atlas');
     } catch (e) {

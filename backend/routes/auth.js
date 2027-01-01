@@ -8,10 +8,11 @@ const {
   passwordResetChallengesCol,
   passwordResetsCol,
   recoveryLocksCol,
+  adminLogsCol,
   toObjectId,
   selfUserProfile
 } = require('../db/mongo');
-const { signAuthToken, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
+const { signAuthToken, signAdminToken, isConfiguredAdminUser, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 
 const PASSWORD_MIN_LEN = 8;
@@ -177,6 +178,8 @@ function createAuthRouter(presenceService) {
         passwordHash,
         hintAnswerHash,
         hasHint: true,
+        role: 'user',
+        suspended: false,
         tokenVersion: 0,
         playerId,
         avatar: 'sumo-red',
@@ -227,13 +230,38 @@ function createAuthRouter(presenceService) {
       if (!ok) {
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
+      if (user.suspended === true) {
+        return res.status(403).json({ error: 'Your account has been suspended.' });
+      }
 
       await usersCol().updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
       const { token } = signAuthToken(user);
       const online = presenceService ? presenceService.isOnline(String(user._id)) : true;
+
+      let adminPayload = null;
+      if (isConfiguredAdminUser(user)) {
+        const adm = signAdminToken(user);
+        adminPayload = {
+          isAdmin: true,
+          adminToken: adm.token,
+          adminExpiresInSec: adm.expiresInSec
+        };
+        adminLogsCol().insertOne({
+          adminId: String(user._id),
+          adminEmail: user.email,
+          action: 'admin_login',
+          targetUserId: null,
+          targetUsername: null,
+          details: 'Admin signed in via login page',
+          ip: String(req.ip || ''),
+          createdAt: new Date()
+        }).catch(() => {});
+      }
+
       return res.json({
         token,
-        user: selfUserProfile(user, online)
+        user: selfUserProfile(user, online),
+        ...(adminPayload || {})
       });
     } catch (err) {
       console.error('[Auth] Login error:', err && err.message ? err.message : 'Unknown error');
@@ -448,6 +476,13 @@ function createAuthRouter(presenceService) {
       const oid = toObjectId(resetDoc.userId);
       if (!oid) {
         return res.status(400).json({ error: 'Invalid reset token.' });
+      }
+      const targetCheck = await usersCol().findOne({ _id: oid }, { projection: { _id: 1, suspended: 1 } });
+      if (!targetCheck) {
+        return res.status(404).json({ error: 'Account no longer exists.' });
+      }
+      if (targetCheck.suspended === true) {
+        return res.status(403).json({ error: 'This account has been suspended.' });
       }
 
       const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);

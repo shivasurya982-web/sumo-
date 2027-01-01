@@ -19,11 +19,14 @@ async function ensureIndexes(database) {
   const challenges = database.collection('password_reset_challenges');
   const resets = database.collection('password_resets');
   const recoveryLocks = database.collection('recovery_locks');
+  const pwaEvents = database.collection('pwa_events');
+  const adminLogs = database.collection('admin_logs');
 
   await Promise.all([
     users.createIndex({ usernameLower: 1 }, { unique: true }),
     users.createIndex({ email: 1 }, { unique: true }),
     users.createIndex({ playerId: 1 }, { unique: true }),
+    users.createIndex({ createdAt: -1 }),
     friendships.createIndex({ pairKey: 1 }, { unique: true }),
     friendships.createIndex({ fromUser: 1, status: 1, createdAt: -1 }),
     friendships.createIndex({ toUser: 1, status: 1, createdAt: -1 }),
@@ -35,7 +38,9 @@ async function ensureIndexes(database) {
     resets.createIndex({ tokenHash: 1 }, { unique: true }),
     resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     recoveryLocks.createIndex({ key: 1 }, { unique: true }),
-    recoveryLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+    recoveryLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    pwaEvents.createIndex({ clientKey: 1 }, { unique: true }),
+    adminLogs.createIndex({ createdAt: -1 })
   ]);
 }
 
@@ -188,6 +193,21 @@ function recoveryLocksCol() {
   return db.collection('recovery_locks');
 }
 
+function siteStatsCol() {
+  if (!db) throw new Error('Database not connected');
+  return db.collection('site_stats');
+}
+
+function pwaEventsCol() {
+  if (!db) throw new Error('Database not connected');
+  return db.collection('pwa_events');
+}
+
+function adminLogsCol() {
+  if (!db) throw new Error('Database not connected');
+  return db.collection('admin_logs');
+}
+
 function toObjectId(id) {
   if (id instanceof ObjectId) return id;
   if (typeof id === 'string' && ObjectId.isValid(id)) return new ObjectId(id);
@@ -237,6 +257,9 @@ module.exports = {
   passwordResetChallengesCol,
   passwordResetsCol,
   recoveryLocksCol,
+  siteStatsCol,
+  pwaEventsCol,
+  adminLogsCol,
   toObjectId,
   publicUserProfile,
   selfUserProfile

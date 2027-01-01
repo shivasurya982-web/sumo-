@@ -7,14 +7,16 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, toObjectId, publicUserProfile, selfUserProfile } = require('./db/mongo');
+const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, siteStatsCol, pwaEventsCol, toObjectId, publicUserProfile, selfUserProfile } = require('./db/mongo');
 const { verifyAuthToken, requireAuth, requireAuthLight } = require('./middleware/auth');
+const { createRateLimiter } = require('./middleware/rateLimit');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
 const SumoPhysics = require('./services/sumo-physics');
 const createAuthRouter = require('./routes/auth');
 const createProfileRouter = require('./routes/profile');
 const createFriendsRouter = require('./routes/friends');
+const createAdminRouter = require('./routes/admin');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -239,6 +241,50 @@ if (STATIC_DIR) {
     });
   });
 }
+
+const pwaTelemetryLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Too many telemetry events.'
+});
+
+app.post('/api/telemetry/pwa', pwaTelemetryLimiter, async (req, res) => {
+  if (!isDbReady()) return res.status(202).json({ ok: false });
+  try {
+    const ev = String((req.body && req.body.event) || '').trim();
+    const rawKey = String((req.body && req.body.clientKey) || '').trim();
+    if (!['appinstalled', 'standalone_launch'].includes(ev)) {
+      return res.status(400).json({ error: 'Invalid event.' });
+    }
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawKey)) {
+      return res.status(400).json({ error: 'Invalid client key.' });
+    }
+
+    const now = new Date();
+    const updateDoc = {
+      $setOnInsert: { clientKey: rawKey, firstSeenAt: now },
+      $set: { lastSeenAt: now }
+    };
+    const statsInc = {};
+    if (ev === 'appinstalled') {
+      updateDoc.$set.installed = true;
+      updateDoc.$set.installedAt = now;
+      statsInc.installEventsRecorded = 1;
+    } else {
+      updateDoc.$set.launchedStandalone = true;
+      updateDoc.$set.lastStandaloneLaunchAt = now;
+      statsInc.standaloneLaunches = 1;
+    }
+
+    await Promise.all([
+      pwaEventsCol().updateOne({ clientKey: rawKey }, updateDoc, { upsert: true }),
+      siteStatsCol().updateOne({ _id: 'global' }, { $inc: statsInc, $set: { updatedAt: now } }, { upsert: true })
+    ]);
+    return res.json({ ok: true });
+  } catch {
+    return res.status(500).json({ error: 'Telemetry failed.' });
+  }
+});
 
 app.use('/api/auth', createAuthRouter(presenceService));
 app.use('/api/profile', createProfileRouter(presenceService, rooms));
@@ -467,6 +513,57 @@ const wss = new WebSocketServer({
     return done(false, 403, 'Forbidden Origin');
   }
 });
+
+async function evictUserFromRooms(userId, reason = 'Account disabled.') {
+  const uid = String(userId || '');
+  if (!uid) return;
+  let dirChanged = false;
+  for (const [code, room] of Array.from(rooms.entries())) {
+    if (!room) continue;
+    if (room.hostUserId === uid) {
+      if (room.hostGraceTimer) { clearTimeout(room.hostGraceTimer); room.hostGraceTimer = null; }
+      broadcastToControllers(room, { type: 'host_left', reason });
+      rooms.delete(code);
+      dirChanged = true;
+      continue;
+    }
+    let roomChanged = false;
+    if (room.players) {
+      for (const [slotIdx, pws] of Array.from(room.players.entries())) {
+        if (pws && pws.userId === uid) {
+          room.players.delete(slotIdx);
+          if (room.playerUserIds) room.playerUserIds.delete(slotIdx);
+          if (room.playerNames) room.playerNames[slotIdx] = `P${slotIdx + 1}`;
+          pws.role = null;
+          pws.roomCode = null;
+          pws.playerIndex = null;
+          send(pws, { type: 'kicked', roomCode: code, message: reason });
+          roomChanged = true;
+        }
+      }
+    }
+    if (room.spectators) {
+      for (const sws of Array.from(room.spectators)) {
+        if (sws && sws.userId === uid) {
+          room.spectators.delete(sws);
+          sws.role = null;
+          sws.roomCode = null;
+          send(sws, { type: 'kicked', roomCode: code, message: reason });
+          roomChanged = true;
+        }
+      }
+    }
+    if (room.approvedUsers) room.approvedUsers.delete(uid);
+    if (room.joinRequests) room.joinRequests.delete(uid);
+    if (roomChanged) {
+      broadcastRoomPlayers(room);
+      dirChanged = true;
+    }
+  }
+  if (dirChanged) notifyRoomsDirectory();
+}
+
+app.use('/api/admin', createAdminRouter(presenceService, rooms, wss, evictUserFromRooms));
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids confusion
 function makeRoomCode() {
@@ -803,6 +900,13 @@ async function recordMatchStats(room, statePayload) {
     slotUsers.set(room.hostSlot, room.hostWs.userId);
   }
 
+  const matchNow = new Date();
+  siteStatsCol().updateOne(
+    { _id: 'global' },
+    { $inc: { matchesPlayed: 1 }, $set: { updatedAt: matchNow } },
+    { upsert: true }
+  ).catch(() => {});
+
   const seenUserIds = new Set();
   for (const [slotIdx, uid] of slotUsers) {
     if (!uid || seenUserIds.has(uid)) continue;
@@ -818,7 +922,7 @@ async function recordMatchStats(room, statePayload) {
 
     usersCol().findOneAndUpdate(
       { _id: oid },
-      { $inc: inc },
+      { $inc: inc, $set: { lastPlayedAt: matchNow, lastSeen: matchNow } },
       { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
     ).then((resDoc) => {
       const updated = (resDoc && resDoc.value !== undefined) ? resDoc.value : resDoc;
