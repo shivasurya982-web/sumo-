@@ -66,8 +66,8 @@
 
   function getToken() {
     try {
-      const tok = sessionStorage.getItem(TOKEN_KEY) || '';
-      const exp = Number(sessionStorage.getItem(EXP_KEY) || 0);
+      const tok = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+      const exp = Number(localStorage.getItem(EXP_KEY) || sessionStorage.getItem(EXP_KEY) || 0);
       if (!tok || (exp && Date.now() >= exp)) {
         clearSession();
         return '';
@@ -80,13 +80,18 @@
 
   function setSession(token, expiresInSec) {
     try {
-      sessionStorage.setItem(TOKEN_KEY, token);
-      sessionStorage.setItem(EXP_KEY, String(Date.now() + (Number(expiresInSec) || 900) * 1000));
+      const expVal = String(Date.now() + (Number(expiresInSec) || 900) * 1000);
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(EXP_KEY, expVal);
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(EXP_KEY);
     } catch {}
   }
 
   function clearSession() {
     try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(EXP_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(EXP_KEY);
     } catch {}
@@ -239,7 +244,7 @@
   function updateTimerBadge() {
     const el = document.getElementById('admTimerBadge');
     if (!el) return;
-    const exp = Number(sessionStorage.getItem(EXP_KEY) || 0);
+    const exp = Number(localStorage.getItem(EXP_KEY) || sessionStorage.getItem(EXP_KEY) || 0);
     const remMs = exp - Date.now();
     if (!getToken() || remMs <= 0) {
       clearSession();

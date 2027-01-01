@@ -1146,12 +1146,10 @@
           SumoAuth.setSession(data.token, data.user);
           if (window.SumoAudio) SumoAudio.playSfx('login_success');
           if (data.isAdmin && data.adminToken) {
-            try {
-              sessionStorage.setItem('sumo_admin_jwt', data.adminToken);
-              sessionStorage.setItem('sumo_admin_exp', String(Date.now() + (Number(data.adminExpiresInSec) || 900) * 1000));
-            } catch {}
+            saveAdminSession(data.adminToken, data.adminExpiresInSec);
             await enterAdminOrDashboard(data.user, null, true);
           } else {
+            clearAdminSession();
             await enterDashboard(data.user);
           }
         } catch (err) {
@@ -1193,7 +1191,7 @@
       if (window.SumoAdminUI && typeof SumoAdminUI.logoutAdmin === 'function') {
         await SumoAdminUI.logoutAdmin();
       } else {
-        try { sessionStorage.removeItem('sumo_admin_jwt'); sessionStorage.removeItem('sumo_admin_exp'); } catch {}
+        clearAdminSession();
       }
       await SumoAuth.logout();
       if (ws) { try { ws.close(); } catch { } ws = null; }
@@ -1950,7 +1948,7 @@
       if (adminScriptPromise) return adminScriptPromise;
       adminScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = '/shared/admin-panel.js?v=42';
+        s.src = '/shared/admin-panel.js?v=43';
         s.onload = () => { resolve(); };
         s.onerror = () => {
           adminScriptPromise = null;
@@ -1961,10 +1959,29 @@
       return adminScriptPromise;
     }
 
+    function saveAdminSession(token, expiresInSec) {
+      try {
+        const expVal = String(Date.now() + (Number(expiresInSec) || 900) * 1000);
+        localStorage.setItem('sumo_admin_jwt', token);
+        localStorage.setItem('sumo_admin_exp', expVal);
+        sessionStorage.removeItem('sumo_admin_jwt');
+        sessionStorage.removeItem('sumo_admin_exp');
+      } catch {}
+    }
+
+    function clearAdminSession() {
+      try {
+        localStorage.removeItem('sumo_admin_jwt');
+        localStorage.removeItem('sumo_admin_exp');
+        sessionStorage.removeItem('sumo_admin_jwt');
+        sessionStorage.removeItem('sumo_admin_exp');
+      } catch {}
+    }
+
     function hasActiveAdminSession() {
       try {
-        const t = sessionStorage.getItem('sumo_admin_jwt') || '';
-        const e = Number(sessionStorage.getItem('sumo_admin_exp') || 0);
+        const t = localStorage.getItem('sumo_admin_jwt') || sessionStorage.getItem('sumo_admin_jwt') || '';
+        const e = Number(localStorage.getItem('sumo_admin_exp') || sessionStorage.getItem('sumo_admin_exp') || 0);
         return Boolean(t && (!e || Date.now() < e));
       } catch {
         return false;
@@ -2106,20 +2123,45 @@
 
       if (SumoAuth.getToken()) {
         if (loader) loader.classList.remove('hidden');
+        const cachedUser = SumoAuth.getCachedUser();
+        let earlyAdminShown = false;
+        if (cachedUser && hasActiveAdminSession()) {
+          earlyAdminShown = await showAdminConsoleView();
+          if (earlyAdminShown && loader) loader.classList.add('hidden');
+        }
         try {
           const boot = await SumoAuth.apiFetch('/api/social/bootstrap');
           if (boot && boot.user) {
-            await enterAdminOrDashboard(boot.user, boot, hasActiveAdminSession());
+            if (boot.isAdmin && boot.adminToken) {
+              if (!hasActiveAdminSession()) {
+                saveAdminSession(boot.adminToken, boot.adminExpiresInSec);
+              }
+              if (earlyAdminShown) {
+                renderProfile(boot.user);
+                applyBootstrapPayload(boot);
+                if (window.SumoAudio) SumoAudio.setMusicState('lobby');
+                connectSocialWs();
+                if (!document.getElementById('adminMountView').classList.contains('hidden')) {
+                  await showAdminConsoleView();
+                }
+              } else {
+                await enterAdminOrDashboard(boot.user, boot, true);
+              }
+            } else {
+              clearAdminSession();
+              if (window.SumoAdminUI && typeof SumoAdminUI.unmount === 'function') SumoAdminUI.unmount();
+              document.getElementById('adminMountView').classList.add('hidden');
+              document.getElementById('switchAdminModeBtn').classList.add('hidden');
+              await enterDashboard(boot.user, boot);
+            }
             return;
           }
-        } catch {
-          if (SumoAuth.getToken()) {
-            const cached = SumoAuth.getCachedUser();
-            if (cached) {
-              await enterAdminOrDashboard(cached, null, hasActiveAdminSession());
-              return;
-            }
+        } catch (err) {
+          if (SumoAuth.getToken() && cachedUser) {
+            await enterAdminOrDashboard(cachedUser, null, hasActiveAdminSession());
+            return;
           }
+          clearAdminSession();
         }
       }
       if (loader) loader.classList.add('hidden');

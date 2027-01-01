@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, siteStatsCol, pwaEventsCol, toObjectId, publicUserProfile, selfUserProfile } = require('./db/mongo');
-const { verifyAuthToken, requireAuth, requireAuthLight } = require('./middleware/auth');
+const { verifyAuthToken, requireAuth, requireAuthLight, signAdminToken, isConfiguredAdminUser } = require('./middleware/auth');
 const { createRateLimiter } = require('./middleware/rateLimit');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
@@ -403,6 +403,16 @@ app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
     friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username));
 
     const activeRoom = inviteService.findUserActiveRoom(meId, rooms);
+    const adminBootstrapPayload = isConfiguredAdminUser(req.user)
+      ? (() => {
+        const adm = signAdminToken(req.user);
+        return {
+          isAdmin: true,
+          adminToken: adm.token,
+          adminExpiresInSec: adm.expiresInSec
+        };
+      })()
+      : {};
     return res.json({
       user: selfUserProfile(req.user, presenceService.isOnline(meId)),
       friends,
@@ -418,7 +428,8 @@ app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
           matchStatus: activeRoom.matchStatus
         }
         : null,
-      liveRooms: buildPublicRoomsList(meId)
+      liveRooms: buildPublicRoomsList(meId),
+      ...adminBootstrapPayload
     });
   } catch (err) {
     console.error('[Bootstrap] Error:', sanitizeErrorMessage(err));

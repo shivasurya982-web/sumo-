@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v42';
+const CACHE_VERSION = 'v43';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell + critical audio assets precached so repeat visits, page navigation, & offline play work instantaneously
