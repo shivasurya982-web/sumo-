@@ -5,10 +5,11 @@
    ========================================================================== */
 
 :root {
-  /* Fonts */
-  --font-display: 'Fredoka', 'Nunito', 'Trebuchet MS', Arial, sans-serif;
-  --font-body: 'Nunito', 'Trebuchet MS', Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  /* Self-hosted Offline Game Fonts */
+  --font-title: 'Luckiest Guy', 'Fredoka', cursive, sans-serif;
+  --font-display: 'Lilita One', 'Fredoka', 'Trebuchet MS', sans-serif;
+  --font-body: 'Fredoka', 'Trebuchet MS', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
 
   /* Warm Wood Surfaces */
   --wood-light: #b98b5e;
@@ -504,10 +505,11 @@
 
 /* ---- Cartoon Display Outlined Typography ---- */
 .cartoon-title {
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-weight: 400;
   color: #ffffff;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
   text-shadow:
     -2px -2px 0 var(--sun-rim),
      2px -2px 0 var(--sun-rim),
@@ -524,18 +526,32 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-height: 44px;
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.4px;
+  font-weight: 400;
+  letter-spacing: 0.025em;
   border-radius: 999px;
   cursor: pointer;
   text-decoration: none;
   user-select: none;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 0.16s var(--spring),
-    box-shadow 0.16s var(--ease-press),
-    filter 0.16s ease;
+    transform 0.12s var(--spring),
+    box-shadow 0.12s var(--ease-press),
+    filter 0.12s ease;
+}
+
+.is-pressed:not(:disabled) {
+  transform: translateY(3px) scale(0.98) !important;
+  filter: brightness(0.96);
+}
+
+.btn-loading,
+[data-submitting="true"] {
+  opacity: 0.78 !important;
+  cursor: wait !important;
+  pointer-events: none;
 }
 
 .btn-3d::before {

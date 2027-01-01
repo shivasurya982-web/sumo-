@@ -64,7 +64,7 @@
         border: 3.5px solid #32c27b;
         outline: 2.5px solid #0f5d39;
         box-shadow: 0 5px 0 #198d56, 0 8px 0 #0f5d39, 0 14px 24px rgba(24, 10, 2, 0.42), inset 0 2px 0 rgba(255,255,255,0.95);
-        font-family: var(--font-body, 'Nunito', Arial, sans-serif);
+        font-family: var(--font-body, 'Fredoka', Arial, sans-serif);
         animation: sumoNotifyIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
       }
       .sumo-notify-card.variant-orange {
@@ -110,16 +110,17 @@
         min-width: 0;
       }
       .sumo-notify-title {
-        font-family: var(--font-display, 'Fredoka', Arial, sans-serif);
-        font-size: 13.5px;
-        font-weight: 700;
+        font-family: var(--font-title, 'Luckiest Guy', 'Fredoka', Arial, sans-serif);
+        font-size: 14px;
+        font-weight: 400;
+        letter-spacing: 0.03em;
         color: #3b2010;
-        line-height: 1.2;
+        line-height: 1.25;
         margin-bottom: 2px;
       }
       .sumo-notify-text {
-        font-size: 12px;
-        font-weight: 800;
+        font-size: 12.5px;
+        font-weight: 600;
         color: #6b4528;
         line-height: 1.35;
         word-break: break-word;
@@ -131,11 +132,13 @@
         flex-wrap: wrap;
       }
       .sumo-notify-action-btn {
-        padding: 4px 11px;
+        min-height: 44px;
+        padding: 8px 14px;
         border-radius: 999px;
-        font-family: var(--font-display, 'Fredoka', Arial, sans-serif);
-        font-size: 11.5px;
-        font-weight: 700;
+        font-family: var(--font-display, 'Lilita One', 'Fredoka', Arial, sans-serif);
+        font-size: 12.5px;
+        font-weight: 400;
+        letter-spacing: 0.02em;
         color: #ffffff;
         background: linear-gradient(180deg, #68eb9f 0%, #26be72 50%, #128a51 100%);
         border: 2px solid #0b5130;

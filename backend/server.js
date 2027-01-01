@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, siteStatsCol, pwaEventsCol, toObjectId, publicUserProfile, selfUserProfile } = require('./db/mongo');
-const { verifyAuthToken, requireAuth, requireAuthLight, signAdminToken, isConfiguredAdminUser } = require('./middleware/auth');
+const { verifyAuthToken, requireAuth, requireAuthLight, isConfiguredAdminUser } = require('./middleware/auth');
 const { createRateLimiter } = require('./middleware/rateLimit');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
@@ -378,7 +378,10 @@ app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
     }
     const oids = Array.from(otherIdSet).map(toObjectId).filter(Boolean);
     const otherUsers = oids.length
-      ? await usersCol().find({ _id: { $in: oids } }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }).toArray()
+      ? await usersCol().find(
+          { _id: { $in: oids } },
+          { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0, adminConsolePasswordHash: 0, adminConsoleHintHash: 0 } }
+        ).toArray()
       : [];
     const userMap = new Map(otherUsers.map((u) => [String(u._id), u]));
 
@@ -403,16 +406,25 @@ app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
     friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username));
 
     const activeRoom = inviteService.findUserActiveRoom(meId, rooms);
-    const adminBootstrapPayload = isConfiguredAdminUser(req.user)
-      ? (() => {
-        const adm = signAdminToken(req.user);
-        return {
-          isAdmin: true,
-          adminToken: adm.token,
-          adminExpiresInSec: adm.expiresInSec
-        };
-      })()
-      : {};
+    let adminBootstrapPayload = {};
+    if (isConfiguredAdminUser(req.user)) {
+      // Reuse booleans already loaded on req.user by requireAuth when available, avoiding a duplicate roundtrip
+      let hasPw = Boolean(req.user.hasAdminConsolePassword);
+      let hasHint = Boolean(req.user.hasAdminConsoleHint);
+      if (req.user.hasAdminConsolePassword === undefined) {
+        const admDoc = await usersCol().findOne(
+          { _id: req.user._id },
+          { projection: { hasAdminConsolePassword: 1, hasAdminConsoleHint: 1, adminConsolePasswordHash: 1, adminConsoleHintHash: 1 } }
+        );
+        hasPw = Boolean(admDoc && (admDoc.hasAdminConsolePassword || admDoc.adminConsolePasswordHash));
+        hasHint = Boolean(admDoc && (admDoc.hasAdminConsoleHint || admDoc.adminConsoleHintHash));
+      }
+      adminBootstrapPayload = {
+        isAdminAccount: true,
+        hasAdminConsolePassword: hasPw,
+        hasAdminConsoleHint: hasHint
+      };
+    }
     return res.json({
       user: selfUserProfile(req.user, presenceService.isOnline(meId)),
       friends,

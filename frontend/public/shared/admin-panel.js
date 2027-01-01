@@ -25,27 +25,27 @@
     const st = document.createElement('style');
     st.id = 'sumoAdminPanelStyle';
     st.textContent = `
-      .adm-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; align-items: stretch; }
+      .adm-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; align-items: stretch; }
       .adm-kpi-card { padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
-      .adm-kpi-label { font-family: var(--font-display); font-size: 12px; text-transform: uppercase; color: var(--mint-dark); letter-spacing: 0.4px; }
-      .adm-kpi-val { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--text-dark); line-height: 1.1; margin: 0; }
-      .adm-overview-err { margin: -8px 0 14px; padding: 8px 12px; border-radius: 10px; background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; font-size: 12.5px; font-weight: 800; }
-      .adm-help-txt { font-size: 11px; font-weight: 700; color: var(--text-muted); line-height: 1.35; margin-top: 4px; }
+      .adm-kpi-label { font-family: var(--font-title); font-size: 13px; font-weight: 400; text-transform: uppercase; color: var(--mint-dark); letter-spacing: 0.04em; line-height: 1.25; }
+      .adm-kpi-val { font-family: var(--font-display); font-size: clamp(24px, 3vw, 30px); font-weight: 400; color: var(--text-dark); line-height: 1.1; margin: 0; }
+      .adm-overview-err { margin: -8px 0 14px; padding: 8px 12px; border-radius: 10px; background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; font-size: 12.5px; font-weight: 700; }
+      .adm-help-txt { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--text-muted); line-height: 1.4; margin-top: 4px; }
       .adm-panel-card { padding: 18px; margin-bottom: 18px; }
-      .adm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
-      .adm-toolbar input { flex: 1 1 220px; padding: 9px 13px; border-radius: 12px; border: 2.5px solid #b68c5c; background: #fffdf8; color: var(--text-dark); font-family: var(--font-body); font-weight: 800; font-size: 14px; }
-      .adm-toolbar select { flex: 0 1 170px; padding: 9px 12px; border-radius: 12px; border: 2.5px solid #b68c5c; background: #fffdf8; color: var(--text-dark); font-family: var(--font-body); font-weight: 800; font-size: 13.5px; }
+      .adm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: stretch; }
+      .adm-toolbar input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 9px 13px; border-radius: 12px; border: 2.5px solid #b68c5c; background: #fffdf8; color: var(--text-dark); font-family: var(--font-body); font-weight: 700; font-size: 14px; }
+      .adm-toolbar select { flex: 0 1 170px; min-width: 0; min-height: 44px; padding: 9px 12px; border-radius: 12px; border: 2.5px solid #b68c5c; background: #fffdf8; color: var(--text-dark); font-family: var(--font-body); font-weight: 700; font-size: 13.5px; }
       .adm-table-wrap { overflow-x: auto; border-radius: 14px; border: 2px solid #cfab77; background: #fffdf7; }
-      .adm-table-wrap table { width: 100%; border-collapse: collapse; min-width: 900px; font-size: 12.5px; }
+      .adm-table-wrap table { width: 100%; border-collapse: collapse; min-width: 860px; font-family: var(--font-body); font-size: 13px; }
       .adm-table-wrap th, .adm-table-wrap td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #ead8b8; vertical-align: middle; }
-      .adm-table-wrap th { background: #f3e2c2; font-family: var(--font-display); font-size: 11.5px; text-transform: uppercase; color: var(--text-dark); }
+      .adm-table-wrap th { background: #f3e2c2; font-family: var(--font-body); font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-dark); }
       .adm-user-row { cursor: pointer; transition: background-color 0.12s ease; }
       .adm-user-row:hover td { background: #fff4da; }
       .adm-detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
-      .adm-detail-cell { background: #fff8e7; border: 1.5px solid #e2c595; border-radius: 10px; padding: 8px 10px; font-size: 12px; }
-      .adm-detail-lbl { font-size: 10.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
-      .adm-detail-val { font-weight: 800; color: var(--text-dark); margin-top: 2px; word-break: break-word; }
-      .adm-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; border: 1.5px solid transparent; white-space: nowrap; }
+      .adm-detail-cell { background: #fff8e7; border: 1.5px solid #e2c595; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
+      .adm-detail-lbl { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+      .adm-detail-val { font-weight: 700; color: var(--text-dark); margin-top: 2px; word-break: break-word; }
+      .adm-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1.5px solid transparent; white-space: nowrap; }
       .adm-b-online { background: #dcfce7; color: #166534; border-color: #22c55e; }
       .adm-b-playing { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
       .adm-b-offline { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
@@ -53,21 +53,59 @@
       .adm-b-suspended { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
       .adm-b-hint { background: #dcfce7; color: #166534; border-color: #22c55e; }
       .adm-b-nohint { background: #fef3c7; color: #92400e; border-color: #d49a3a; }
-      .adm-actions-cell { display: flex; flex-wrap: wrap; gap: 5px; }
-      .adm-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; font-weight: 800; }
-      .adm-log-list { display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; }
-      .adm-log-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fff9eb; border: 1.5px solid #e2c595; border-radius: 10px; padding: 7px 11px; font-size: 12.5px; font-weight: 700; }
-      .adm-modal-backdrop { position: fixed; inset: 0; z-index: 9800; background: rgba(24,12,4,0.72); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
-      .adm-modal-card { width: min(440px, 100%); padding: 20px; }
+      .adm-actions-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+      .adm-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; font-weight: 700; }
+      .adm-log-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+      .adm-log-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fff9eb; border: 1.5px solid #e2c595; border-radius: 10px; padding: 8px 11px; font-size: 12.5px; font-weight: 600; }
+      .adm-modal-backdrop { position: fixed; inset: 0; z-index: 9800; background: rgba(24,12,4,0.72); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      .adm-modal-card { width: min(440px, 100%); padding: 20px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
       .adm-mono-box { font-family: var(--font-mono); font-size: 12px; word-break: break-all; background: #fff; border: 2px solid #cfa870; border-radius: 10px; padding: 10px; margin: 10px 0; }
+      @media (max-width: 760px) {
+        .adm-panel-card { padding: 14px 12px; }
+        .adm-toolbar input, .adm-toolbar select, .adm-toolbar button { flex: 1 1 100%; width: 100%; }
+        .adm-table-wrap { overflow-x: visible; border: none; background: transparent; }
+        .adm-table-wrap table, .adm-table-wrap tbody { display: block; width: 100%; min-width: 0; }
+        .adm-table-wrap thead { display: none; }
+        .adm-table-wrap tr.adm-user-row {
+          display: flex; flex-direction: column; gap: 4px;
+          background: linear-gradient(180deg, #fffdf5 0%, #f7e9cd 100%);
+          border: 2.5px solid #32c27b; outline: 2px solid #0f5d39;
+          border-radius: 16px; padding: 12px; margin-bottom: 12px;
+          box-shadow: 0 4px 0 #16804c, 0 8px 16px rgba(34, 15, 4, 0.22);
+        }
+        .adm-table-wrap tr.adm-empty-row,
+        .adm-table-wrap tr.adm-empty-row td { display: block; width: 100%; border: none; text-align: center; }
+        .adm-table-wrap td {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          width: 100%; padding: 6px 0; border-bottom: 1px dashed #d4b07e; text-align: right;
+          word-break: break-word;
+        }
+        .adm-table-wrap td::before {
+          content: attr(data-label);
+          font-size: 11px; font-weight: 700; text-transform: uppercase;
+          color: var(--text-muted); text-align: left; flex-shrink: 0;
+        }
+        .adm-table-wrap td.adm-td-player { padding-top: 2px; border-bottom: 2px dashed #c8a26a; }
+        .adm-table-wrap td.adm-td-actions {
+          display: block; padding-top: 8px; padding-bottom: 0; border-bottom: none; text-align: left;
+        }
+        .adm-table-wrap td.adm-td-actions::before { display: block; margin-bottom: 6px; }
+        .adm-actions-cell { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+        .adm-actions-cell button { width: 100%; }
+      }
+      @media (max-width: 480px) {
+        .adm-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .adm-kpi-card { padding: 11px 12px; }
+        .adm-detail-grid { grid-template-columns: 1fr; }
+      }
     `;
     document.head.appendChild(st);
   }
 
   function getToken() {
     try {
-      const tok = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
-      const exp = Number(localStorage.getItem(EXP_KEY) || sessionStorage.getItem(EXP_KEY) || 0);
+      const tok = sessionStorage.getItem(TOKEN_KEY) || '';
+      const exp = Number(sessionStorage.getItem(EXP_KEY) || 0);
       if (!tok || (exp && Date.now() >= exp)) {
         clearSession();
         return '';
@@ -81,19 +119,19 @@
   function setSession(token, expiresInSec) {
     try {
       const expVal = String(Date.now() + (Number(expiresInSec) || 900) * 1000);
-      localStorage.setItem(TOKEN_KEY, token);
-      localStorage.setItem(EXP_KEY, expVal);
-      sessionStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(EXP_KEY);
+      sessionStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.setItem(EXP_KEY, expVal);
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(EXP_KEY);
     } catch {}
   }
 
   function clearSession() {
     try {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(EXP_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(EXP_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(EXP_KEY);
     } catch {}
   }
 
@@ -178,7 +216,7 @@
                 <th>Player</th><th>Email</th><th>Joined / Seen / Played</th><th>Live</th><th>Record</th><th>Status</th><th>Hint</th><th>Actions</th>
               </tr>
             </thead>
-            <tbody id="admUsersBody"><tr><td colspan="8" style="text-align:center;color:var(--text-muted);font-weight:800;padding:18px;">Loading users…</td></tr></tbody>
+            <tbody id="admUsersBody"><tr class="adm-empty-row"><td colspan="8" style="text-align:center;color:var(--text-muted);font-weight:700;padding:18px;">Loading users…</td></tr></tbody>
           </table>
         </div>
         <div class="adm-pagination">
@@ -202,8 +240,8 @@
         <div class="tactile-panel tactile-pop-in adm-modal-card" style="width:min(520px,100%);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px dashed #d4b07e;">
             <div>
-              <div id="admDetailName" style="font-family:var(--font-display);font-size:20px;font-weight:700;">—</div>
-              <div id="admDetailId" style="font-size:12px;font-weight:800;color:var(--text-muted);">—</div>
+              <div id="admDetailName" style="font-family:var(--font-display);font-size:21px;font-weight:400;">—</div>
+              <div id="admDetailId" style="font-size:12px;font-weight:700;color:var(--text-muted);">—</div>
             </div>
             <button id="admCloseDetailBtn" type="button" class="btn btn-danger btn-sm">&times;</button>
           </div>
@@ -214,8 +252,8 @@
 
       <div id="admResetModal" class="adm-modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="tactile-panel tactile-pop-in adm-modal-card">
-          <div style="font-family:var(--font-display);font-size:18px;font-weight:700;margin-bottom:6px;">One-Time Password Reset Link</div>
-          <div id="admResetNote" style="font-size:13px;font-weight:700;color:var(--text-muted);">Share this single-use expiring link:</div>
+          <div style="font-family:var(--font-title);font-size:19px;font-weight:400;letter-spacing:0.03em;margin-bottom:6px;">One-Time Password Reset Link</div>
+          <div id="admResetNote" style="font-size:13px;font-weight:600;color:var(--text-muted);">Share this single-use expiring link:</div>
           <div id="admResetBox" class="adm-mono-box"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
             <button id="admCopyResetBtn" type="button" class="btn btn-green btn-sm">Copy Link</button>
@@ -226,11 +264,11 @@
 
       <div id="admDeleteModal" class="adm-modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="tactile-panel tactile-pop-in adm-modal-card">
-          <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:#b91c1c;margin-bottom:8px;">Delete User Account</div>
-          <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">
+          <div style="font-family:var(--font-title);font-size:19px;font-weight:400;letter-spacing:0.03em;color:#b91c1c;margin-bottom:8px;">Delete User Account</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">
             Type <strong id="admDelTargetName" style="color:var(--text-dark);">—</strong> to permanently delete this user:
           </div>
-          <input id="admDelInput" type="text" autocomplete="off" placeholder="Type exact username" style="width:100%;padding:10px 12px;border-radius:12px;border:2.5px solid #b68c5c;background:#fffdf8;font-weight:800;margin-bottom:10px;">
+          <input id="admDelInput" type="text" autocomplete="off" placeholder="Type exact username" style="width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:2.5px solid #b68c5c;background:#fffdf8;font-family:var(--font-body);font-weight:700;margin-bottom:10px;">
           <div id="admDelErr" style="font-size:12.5px;font-weight:800;color:#b91c1c;min-height:16px;margin-bottom:8px;"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;">
             <button id="admCancelDelBtn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
@@ -244,7 +282,7 @@
   function updateTimerBadge() {
     const el = document.getElementById('admTimerBadge');
     if (!el) return;
-    const exp = Number(localStorage.getItem(EXP_KEY) || sessionStorage.getItem(EXP_KEY) || 0);
+    const exp = Number(sessionStorage.getItem(EXP_KEY) || 0);
     const remMs = exp - Date.now();
     if (!getToken() || remMs <= 0) {
       clearSession();
@@ -383,7 +421,7 @@
     const tbody = document.getElementById('admUsersBody');
     tbody.innerHTML = '';
     if (!d.users.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);font-weight:800;padding:18px;">No matching users found.</td></tr>';
+      tbody.innerHTML = '<tr class="adm-empty-row"><td colspan="8" style="text-align:center;color:var(--text-muted);font-weight:700;padding:18px;">No matching users found.</td></tr>';
       return;
     }
 
@@ -407,21 +445,23 @@
         : '<span class="adm-badge adm-b-nohint">No Hint</span>';
 
       tr.innerHTML = `
-        <td>
-          <div style="font-weight:800;text-decoration:underline;text-decoration-style:dotted;">${escapeHtml(u.username)} ${u.isMainAdmin ? '<span class="adm-badge adm-b-online">ADMIN</span>' : ''}</div>
-          <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.playerId)}</div>
+        <td class="adm-td-player" data-label="Player">
+          <div>
+            <div style="font-family:var(--font-display);font-size:15px;font-weight:400;text-decoration:underline;text-decoration-style:dotted;">${escapeHtml(u.username)} ${u.isMainAdmin ? '<span class="adm-badge adm-b-online">ADMIN</span>' : ''}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.playerId)}</div>
+          </div>
         </td>
-        <td style="font-weight:700;">${escapeHtml(u.email)}</td>
-        <td style="font-size:11.5px;">
+        <td data-label="Email" style="font-weight:600;">${escapeHtml(u.email)}</td>
+        <td data-label="Activity" style="font-size:11.5px;">
           <div>J: ${escapeHtml(fmtDate(u.joinedAt))}</div>
           <div>S: ${escapeHtml(fmtDate(u.lastSeen))}</div>
           <div>P: ${escapeHtml(fmtDate(u.lastPlayedAt))}</div>
         </td>
-        <td>${liveBadge}</td>
-        <td style="font-weight:800;">${u.gamesPlayed}G / ${u.gamesWon}W / ${u.gamesLost}L</td>
-        <td>${statusBadge}</td>
-        <td>${hintBadge}</td>
-        <td><div class="adm-actions-cell"></div></td>
+        <td data-label="Live">${liveBadge}</td>
+        <td data-label="Record" style="font-weight:700;">${u.gamesPlayed}G / ${u.gamesWon}W / ${u.gamesLost}L</td>
+        <td data-label="Status">${statusBadge}</td>
+        <td data-label="Hint">${hintBadge}</td>
+        <td class="adm-td-actions" data-label="Actions"><div class="adm-actions-cell"></div></td>
       `;
 
       const actions = tr.querySelector('.adm-actions-cell');
@@ -430,12 +470,15 @@
       resetBtn.className = 'btn btn-ghost btn-sm';
       resetBtn.textContent = 'Reset Link';
       resetBtn.disabled = u.status === 'suspended';
-      resetBtn.addEventListener('click', async () => {
-        const r = await adminFetch(`/api/admin/users/${encodeURIComponent(u.id)}/reset-link`, { method: 'POST' });
-        document.getElementById('admResetNote').textContent = `One-time reset link for ${u.username} (expires ${fmtDate(r.expiresAt)}):`;
-        document.getElementById('admResetBox').textContent = location.origin + r.resetPath;
-        document.getElementById('admResetModal').classList.remove('hidden');
-        loadLogs();
+      resetBtn.addEventListener('click', () => {
+        if (!global.SumoAuth || !SumoAuth.withButtonLock) return;
+        SumoAuth.withButtonLock(resetBtn, 'Creating…', async () => {
+          const r = await adminFetch(`/api/admin/users/${encodeURIComponent(u.id)}/reset-link`, { method: 'POST' });
+          document.getElementById('admResetNote').textContent = `One-time reset link for ${u.username} (expires ${fmtDate(r.expiresAt)}):`;
+          document.getElementById('admResetBox').textContent = location.origin + r.resetPath;
+          document.getElementById('admResetModal').classList.remove('hidden');
+          loadLogs();
+        });
       });
       actions.appendChild(resetBtn);
 
@@ -516,7 +559,6 @@
       const delLogBtn = document.createElement('button');
       delLogBtn.type = 'button';
       delLogBtn.className = 'btn btn-danger btn-sm';
-      delLogBtn.style.cssText = 'padding:3px 8px;font-size:11px;';
       delLogBtn.dataset.logDel = l.id;
       delLogBtn.textContent = 'Delete';
       delLogBtn.addEventListener('click', async () => {

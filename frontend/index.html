@@ -13,12 +13,12 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preload" as="image" href="/assets/dojo-loading-bg.webp">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/shared/theme.css?v=24">
-  <link rel="stylesheet" href="/shared/arena.css?v=24">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/fonts.css?v=46">
+  <link rel="stylesheet" href="/shared/theme.css?v=46">
+  <link rel="stylesheet" href="/shared/arena.css?v=46">
   <title>Sumo Party</title>
   <style>
     :root {
@@ -57,7 +57,7 @@
       height: 100%;
       height: 100vh;
       height: 100dvh;
-      height: var(--app-h, 100dvh);
+      height: min(100dvh, var(--app-h, 100dvh));
       padding: 0;
       margin: 0;
       overflow: hidden;
@@ -69,7 +69,7 @@
       height: 100%;
       height: 100vh;
       height: 100dvh;
-      height: var(--app-h, 100dvh);
+      height: min(100dvh, var(--app-h, 100dvh));
       background: transparent;
       position: relative;
       z-index: 1;
@@ -207,10 +207,10 @@
     }
 
     .panel-header-title {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      font-family: var(--font-title);
+      font-size: 16px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
       color: var(--text-dark);
       text-transform: uppercase;
       margin-bottom: 12px;
@@ -310,13 +310,13 @@
     }
 
     .panel-title {
-      font-family: var(--font-display);
-      font-size: 13px;
+      font-family: var(--font-title);
+      font-size: 14px;
       color: var(--mint-dark);
-      letter-spacing: 0.7px;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       margin-bottom: 9px;
-      font-weight: 700;
+      font-weight: 400;
     }
 
     .panel-match-badge {
@@ -379,8 +379,8 @@
 
     .panel-score-name {
       font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 13.5px;
+      font-weight: 400;
       flex: 1;
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
     }
@@ -388,7 +388,7 @@
     .panel-score-val {
       font-family: var(--font-display);
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 400;
     }
 
     .panel-controls-hint {
@@ -413,10 +413,12 @@
 
     .panel-btn {
       width: 100%;
+      min-height: 44px;
       padding: 10px 12px;
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      font-size: 13.5px;
       border-radius: 999px;
       border: 2.5px solid #9e6b3d;
       background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
@@ -451,7 +453,8 @@
       position: relative;
       width: 100%;
       font-family: var(--font-display);
-      font-weight: 700;
+      font-weight: 400;
+      letter-spacing: 0.03em;
       color: #ffffff;
       border: 3px solid rgba(40, 16, 6, 0.72);
       border-radius: 20px;
@@ -477,9 +480,9 @@
     }
 
     .panel-gamepad-btn {
-      min-height: clamp(38px, 5.4dvh, 52px);
+      min-height: clamp(44px, 5.4dvh, 52px);
       padding: clamp(7px, 1dvh, 12px) 10px;
-      font-size: clamp(12px, 1vw, 13.5px);
+      font-size: clamp(12.5px, 1vw, 14px);
       margin-bottom: clamp(6px, 0.9dvh, 10px);
     }
 
@@ -488,9 +491,9 @@
     }
 
     .sumo-btn {
-      min-height: clamp(42px, 7.2dvh, 70px);
+      min-height: clamp(46px, 7.2dvh, 70px);
       padding: clamp(6px, 1.2dvh, 10px) clamp(8px, 2vw, 12px);
-      font-size: clamp(11.5px, 2.8vw, 15.5px);
+      font-size: clamp(12px, 2.8vw, 16px);
       border-radius: clamp(14px, 3vw, 20px);
     }
 
@@ -562,7 +565,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      height: var(--app-h, 100dvh);
+      height: min(100dvh, var(--app-h, 100dvh));
     }
 
     .game-top-bar,
@@ -574,11 +577,11 @@
     }
 
     .title {
-      font-family: var(--font-display);
-      font-weight: 700;
+      font-family: var(--font-title);
+      font-weight: 400;
       text-align: center;
       font-size: clamp(22px, 4.4vw, 30px);
-      letter-spacing: 0.4px;
+      letter-spacing: 0.03em;
       margin-bottom: 4px;
     }
 
@@ -587,7 +590,7 @@
       font-size: clamp(12px, 2.6vw, 13.5px);
       color: #fff3dd;
       font-family: var(--font-body);
-      font-weight: 700;
+      font-weight: 600;
       text-shadow: 0 1px 2px rgba(44, 20, 6, 0.55);
       margin-bottom: 16px;
     }
@@ -598,12 +601,12 @@
     }
 
     .label {
-      font-family: var(--font-display);
+      font-family: var(--font-body);
       font-size: 13px;
       font-weight: 700;
       color: var(--mint-dark);
       margin-bottom: 6px;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.02em;
     }
 
     /* ── Tactile Pill Navigation Buttons ── */
@@ -613,14 +616,16 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
+      min-height: 44px;
       padding: 9px 18px;
       border-radius: 999px;
       background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
       border: 2.5px solid #9e6b3d;
       color: var(--text-dark);
       font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 13.5px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
       cursor: pointer;
       box-shadow: 0 4px 0 #7b4d27, 0 6px 14px rgba(34, 16, 4, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.9);
       margin-bottom: 18px;
@@ -662,16 +667,18 @@
     .segmented button {
       flex: 1 1 0;
       min-width: 0;
+      min-height: 44px;
       padding: 8px 6px;
       background: transparent;
       color: var(--text-muted);
       border: 2px solid transparent;
       border-radius: 12px;
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: clamp(11px, 0.85vw, 12.5px);
+      font-weight: 400;
+      font-size: clamp(11.5px, 0.9vw, 13px);
+      line-height: 1.15;
       cursor: pointer;
-      white-space: nowrap;
+      white-space: normal;
       text-align: center;
       display: inline-flex;
       align-items: center;
@@ -937,10 +944,12 @@
 
     .copy-btn {
       flex: 1;
+      min-height: 44px;
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 12px;
-      padding: 9px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      font-size: 13px;
+      padding: 9px 12px;
       border-radius: 999px;
       border: 2.5px solid #0e593f;
       background: linear-gradient(180deg, #dcff6e 0%, #52d14a 50%, #1d9a5b 100%);
@@ -1353,25 +1362,29 @@
       .sumo-btn {
         flex: 1 1 120px;
         max-width: 240px;
-        min-height: clamp(34px, 9.5dvh, 46px);
-        padding: 4px 8px;
-        font-size: 11.5px;
+        min-height: 44px;
+        height: clamp(44px, 11dvh, 48px);
+        padding: 4px 10px;
+        font-size: 12.5px;
         border-radius: 14px;
         box-shadow: 0 4px 0 rgba(40, 16, 6, 0.72), inset 0 2px 0 rgba(255, 255, 255, 0.45);
       }
       .constraint-gamepad.single-push .sumo-btn {
         max-width: 280px;
-        min-height: clamp(38px, 10.5dvh, 50px);
-        font-size: 14px;
+        min-height: 44px;
+        height: clamp(44px, 11.5dvh, 52px);
+        font-size: 14.5px;
       }
       .rematch-bar { padding: 4px calc(10px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); gap: 6px; }
-      .rematch-bar button { padding: 4px 10px; font-size: 11px; box-shadow: 0 2px 0 #7b4d27; }
+      .rematch-bar button { min-height: 44px; padding: 6px 12px; font-size: 12px; box-shadow: 0 2px 0 #7b4d27; }
     }
 
     .rematch-bar button {
+      min-height: 44px;
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: clamp(11.5px, 2.5vw, 13px);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      font-size: clamp(12px, 2.5vw, 13.5px);
       padding: 8px 16px;
       border-radius: 999px;
       border: 2.5px solid #9e6b3d;
@@ -1404,9 +1417,9 @@
     }
 
     .countdown-num {
-      font-family: var(--font-display);
+      font-family: var(--font-title);
       font-size: clamp(60px, 14vw, 102px);
-      font-weight: 700;
+      font-weight: 400;
       letter-spacing: 3px;
       color: #fff546;
       text-shadow:
@@ -1459,8 +1472,9 @@
       text-align: center;
       width: 100%;
       max-width: 410px;
-      max-height: 92vh;
+      max-height: 90dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
 
     .victory-trophy {
@@ -1469,9 +1483,10 @@
     }
 
     .victory-title {
-      font-family: var(--font-display);
-      font-size: clamp(22px, 5vw, 28px);
-      font-weight: 700;
+      font-family: var(--font-title);
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 400;
+      letter-spacing: 0.03em;
       color: var(--text-dark);
       margin-bottom: 4px;
     }
@@ -1596,14 +1611,15 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 14px;
+      min-height: 44px;
+      padding: 8px 14px;
       border-radius: 999px;
       background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
       border: 2.5px solid #9e6b3d;
       color: var(--text-dark);
       font-family: var(--font-display);
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 400;
       text-decoration: none;
       box-shadow: 0 4px 0 #7b4d27, 0 6px 12px rgba(34, 16, 4, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.9);
       cursor: pointer;
@@ -1708,10 +1724,11 @@
     }
 
     #welcomeScreen .welcome-title {
-      font-family: var(--font-display);
-      font-size: clamp(38px, 5.4vw, 62px) !important;
-      font-weight: 700;
-      letter-spacing: 1px;
+      font-family: var(--font-title);
+      font-size: clamp(32px, 5.4vw, 62px) !important;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
       margin-bottom: 4px;
       color: #ffffff;
       text-shadow:
@@ -1867,9 +1884,10 @@
     .info-modal-card {
       width: 100%;
       max-width: 860px;
-      max-height: 88vh;
+      max-height: 90dvh;
       overflow-y: auto;
-      padding: 22px;
+      overscroll-behavior: contain;
+      padding: 20px;
     }
 
     .info-modal-head {
@@ -1882,17 +1900,18 @@
     }
 
     .info-modal-title {
-      font-family: var(--font-display);
-      font-size: 20px;
-      font-weight: 700;
+      font-family: var(--font-title);
+      font-size: 21px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
       color: var(--text-dark);
     }
 
     .info-modal-close {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
       padding: 0;
-      font-size: 19px;
+      font-size: 20px;
       line-height: 1;
     }
 
@@ -2117,6 +2136,11 @@
       margin-bottom: 14px;
     }
 
+    @media (max-width: 420px) {
+      .home-profile-stats { grid-template-columns: repeat(2, 1fr); }
+      .keyboard-grid { grid-template-columns: 1fr; }
+    }
+
     .home-stat-cell {
       background: linear-gradient(180deg, #f3e2c2 0%, #ebd4ae 100%);
       border: 2px solid #cfa870;
@@ -2248,14 +2272,16 @@
     }
 
     .kick-btn {
+      min-height: 44px;
       background: linear-gradient(180deg, #ff7c7c 0%, #ef4444 55%, #b91c1c 100%);
       border: 2px solid #651010;
       color: #ffffff;
       border-radius: 999px;
-      padding: 3px 9px;
+      padding: 6px 14px;
       font-family: var(--font-display);
-      font-size: 10.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
       cursor: pointer;
       margin-left: 6px;
       box-shadow: 0 2.5px 0 #651010;
@@ -2329,7 +2355,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=18"></script>
+  <script src="/shared/loading-screen.js?v=46"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -2348,7 +2374,7 @@
   <div id="authSyncOverlay" class="info-modal-backdrop hidden" style="z-index:500;">
     <div class="tactile-panel tactile-pop-in" style="text-align:center; padding:26px 28px; max-width:360px;">
       <div class="auth-sync-spinner"></div>
-      <div style="font-family:var(--font-display); font-size:18px; color:var(--text-dark); font-weight:700; margin-bottom:6px;">Syncing Sumo Party…</div>
+      <div style="font-family:var(--font-title); font-size:20px; color:var(--text-dark); font-weight:400; letter-spacing:0.03em; margin-bottom:6px;">Syncing Sumo Party…</div>
       <div style="font-family:var(--font-body); font-size:13px; font-weight:700; color:var(--text-muted);">Loading your profile &amp; session data</div>
     </div>
   </div>
@@ -2376,6 +2402,7 @@
           </button>
         </div>
         <div class="welcome-top-actions" style="margin-left:auto;">
+          <a href="/social" id="welcomeTopAuthBtn" class="btn-3d btn-3d-emerald" style="padding:8px 16px; font-size:13px;">Login / Register</a>
           <button type="button" id="installAppBtn" data-pwa-install class="btn-3d btn-3d-candy" style="padding:7px 14px; font-size:12.5px;">
             <svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Install App
           </button>
@@ -2411,12 +2438,6 @@
           </svg>
           <span id="startWelcomeLabel">Start Game (vs AI) &rarr;</span>
         </button>
-
-        <div id="welcomeGuestAuthRow" style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:14px;">
-          <a href="/social" id="welcomeSocialLink" class="rules-nav-pill-btn" style="margin:0; font-size:13px; padding:9px 20px;">
-            Login / Social Dashboard &rarr;
-          </a>
-        </div>
 
         <!-- 3 Tactile Cream & Mint Feature Cards -->
         <div class="welcome-feature-grid">
@@ -2472,8 +2493,8 @@
         <div class="home-profile-top">
           <div class="home-avatar-circle" id="homeModalAvatar">S</div>
           <div style="text-align:left;">
-            <div id="homeModalUsername" style="font-family:var(--font-display); font-size:20px; font-weight:700; color:var(--text-dark);">—</div>
-            <div id="homeModalPlayerId" style="font-size:12.5px; font-weight:800; color:var(--text-muted); font-family:var(--font-body);">ID: —</div>
+            <div id="homeModalUsername" style="font-family:var(--font-display); font-size:22px; font-weight:400; color:var(--text-dark);">—</div>
+            <div id="homeModalPlayerId" style="font-size:12.5px; font-weight:700; color:var(--text-muted); font-family:var(--font-body);">ID: —</div>
           </div>
         </div>
 
@@ -2503,9 +2524,9 @@
         </div>
 
         <form id="editUsernameForm" style="display:flex; flex-direction:column; gap:8px; font-family:var(--font-body); text-align:left; padding-top:12px; border-top:2px dashed #d4b07e;">
-          <label for="editUsernameInput" style="font-family:var(--font-display); font-size:12.5px; color:var(--text-dark); font-weight:700;">Edit Display Name (3–20 letters, numbers, _ or -)</label>
-          <div style="display:flex; gap:8px;">
-            <input id="editUsernameInput" class="tactile-input" type="text" maxlength="20" minlength="3" required autocomplete="off">
+          <label for="editUsernameInput" style="font-family:var(--font-body); font-size:13px; color:var(--text-dark); font-weight:700;">Edit Display Name (3–20 letters, numbers, _ or -)</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="editUsernameInput" class="tactile-input" type="text" maxlength="20" minlength="3" required autocomplete="off" style="min-height:44px; min-width:0;">
             <button type="submit" id="saveEditUsernameBtn" class="btn-3d btn-3d-orange" style="padding:9px 18px; font-size:13px;">Save</button>
           </div>
           <div id="editUsernameMsg" style="font-size:12px; font-weight:800; color:#b91c1c; min-height:14px;"></div>
@@ -2602,7 +2623,7 @@
           </svg>
           <div class="sumo-mascot-speech" id="sumoMascotSpeech">Wait... do you want to leave the Dohyo?</div>
         </div>
-        <h2 id="deleteModalTitle" style="font-family:var(--font-display); font-size:20px; color:var(--text-dark); margin:0 0 6px;">Delete Your Account?</h2>
+        <h2 id="deleteModalTitle" style="font-family:var(--font-title); font-size:21px; font-weight:400; letter-spacing:0.03em; color:var(--text-dark); margin:0 0 6px;">Delete Your Account?</h2>
         <p style="font-family:var(--font-body); font-size:13px; font-weight:700; color:var(--text-muted); line-height:1.5; margin:0 0 18px;">
           This will permanently remove your profile, stats, and friends list.
         </p>
@@ -2874,7 +2895,7 @@
           <div id="lobbyInviteBox" class="join-box hidden" style="width:100%; margin-top:2px;">
             <div class="join-box-label" style="display:flex; justify-content:space-between; align-items:center;">
               <span style="color:var(--mint-dark); font-weight:700;">Invite Online Friends</span>
-              <button type="button" id="refreshLobbyFriendsBtn" class="btn-3d btn-3d-cream" style="padding:3px 10px; font-size:11px;">Refresh</button>
+              <button type="button" id="refreshLobbyFriendsBtn" class="btn-3d btn-3d-cream" style="padding:8px 14px; font-size:12px;">Refresh</button>
             </div>
             <div id="lobbyFriendsList" style="display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto;"></div>
           </div>
@@ -3068,7 +3089,7 @@
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg> Setup / New Room</button>
-          <button type="button" data-audio-settings style="min-width:42px; padding:8px 12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+          <button type="button" data-audio-settings style="min-width:44px; min-height:44px; padding:8px 12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         </div>
       </div>
 
@@ -3130,9 +3151,9 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
-  <script src="shared/arena-renderer.js?v=24"></script>
-  <script src="shared/sumo-physics.js?v=24"></script>
-  <script src="shared/net-sync.js?v=24"></script>
+  <script src="shared/arena-renderer.js?v=46"></script>
+  <script src="shared/sumo-physics.js?v=46"></script>
+  <script src="shared/net-sync.js?v=46"></script>
   <script src="shared/auth-client.js"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
@@ -5653,13 +5674,14 @@
       const wProfileBar = document.getElementById('welcomeProfileBar');
       const wTopAvatar = document.getElementById('welcomeTopAvatar');
       const wTopName = document.getElementById('welcomeTopName');
-      const wGuestRow = document.getElementById('welcomeGuestAuthRow');
+      const wTopAuthBtn = document.getElementById('welcomeTopAuthBtn');
       const wStartLbl = document.getElementById('startWelcomeLabel');
       const sLink = document.getElementById('setupSocialLink');
       const wJoin = document.getElementById('welcomeJoinLink');
 
       if (user) {
         if (wProfileBar) wProfileBar.classList.remove('hidden');
+        if (wTopAuthBtn) wTopAuthBtn.classList.add('hidden');
         if (wTopAvatar) {
           if (window.SumoAuth && SumoAuth.renderAvatarEl) {
             SumoAuth.renderAvatarEl(wTopAvatar, user);
@@ -5669,7 +5691,6 @@
           }
         }
         if (wTopName) wTopName.textContent = user.username;
-        if (wGuestRow) wGuestRow.classList.add('hidden');
         if (wStartLbl) wStartLbl.innerHTML = 'Start Game &rarr;';
         if (sLink) sLink.textContent = `Signed in: ${user.username} · Friends & Stats (/social)`;
         if (wJoin) wJoin.classList.remove('hidden');
@@ -5679,7 +5700,7 @@
         }
       } else {
         if (wProfileBar) wProfileBar.classList.add('hidden');
-        if (wGuestRow) wGuestRow.classList.remove('hidden');
+        if (wTopAuthBtn) wTopAuthBtn.classList.remove('hidden');
         if (wStartLbl) wStartLbl.innerHTML = 'Start Game (vs AI) &rarr;';
         if (sLink) sLink.textContent = 'Account, Friends & Stats (/social)';
         if (wJoin) wJoin.classList.add('hidden');
@@ -6203,10 +6224,14 @@
       const hasToken = !!(window.SumoAuth && SumoAuth.getToken());
       const cachedUser = hasToken ? SumoAuth.getCachedUser() : null;
 
-      // Immediately hydrate UI from cached session so welcome & lobby appear without waiting on network
+      // Immediately hydrate UI from cached session so welcome & setup appear without waiting on network
       if (hasToken && cachedUser) {
         updateHostAccountUI(cachedUser);
-        if (action === 'create' || screen === 'setup') {
+        if (screen === 'setup' && action !== 'create') {
+          document.getElementById('welcomeScreen').classList.add('hidden');
+          document.getElementById('setupScreen').classList.remove('hidden');
+          if (window.SumoAudio) SumoAudio.setMusicState('lobby');
+        } else if (action === 'create') {
           if (syncOverlay) syncOverlay.classList.remove('hidden');
         }
       } else if (hasToken && (action === 'create' || screen === 'setup')) {

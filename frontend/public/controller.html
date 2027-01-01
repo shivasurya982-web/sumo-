@@ -13,12 +13,12 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preload" as="image" href="/assets/dojo-loading-bg.webp">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/shared/theme.css?v=24">
-  <link rel="stylesheet" href="/shared/arena.css?v=24">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/fonts.css?v=46">
+  <link rel="stylesheet" href="/shared/theme.css?v=46">
+  <link rel="stylesheet" href="/shared/arena.css?v=46">
   <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
@@ -46,7 +46,7 @@
       height: 100%;
       height: 100vh;
       height: 100dvh;
-      height: var(--app-h, 100dvh);
+      height: min(100dvh, var(--app-h, 100dvh));
       touch-action: manipulation;
     }
 
@@ -73,6 +73,19 @@
       align-items: center;
     }
 
+    .join-card {
+      position: relative;
+      width: min(390px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      text-align: center;
+      padding: 24px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
     .join-card-badge {
       display: inline-flex;
       align-items: center;
@@ -82,9 +95,10 @@
       background: linear-gradient(180deg, #dcff6e 0%, #52d14a 50%, #1d9a5b 100%);
       border: 2.5px solid #0e593f;
       color: #094532;
-      font-family: var(--font-display);
+      font-family: var(--font-title);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 400;
+      letter-spacing: 0.04em;
       box-shadow: 0 3px 0 #0e593f;
       margin-bottom: 14px;
     }
@@ -94,8 +108,10 @@
     }
 
     .title {
-      font-family: var(--font-display);
-      font-size: 24px;
+      font-family: var(--font-title);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      font-size: 25px;
       margin-bottom: 6px;
       color: var(--text-dark);
     }
@@ -135,10 +151,12 @@
     button.action {
       width: 100%;
       max-width: 240px;
+      min-height: 48px;
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 18px;
-      padding: 14px 28px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      font-size: 19px;
+      padding: 13px 28px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -204,7 +222,7 @@
       max-width: 960px;
       height: 100%;
       height: 100dvh;
-      height: var(--app-h, 100dvh);
+      height: min(100dvh, var(--app-h, 100dvh));
       max-height: 100%;
       display: flex;
       flex-direction: column;
@@ -256,11 +274,11 @@
       border: 2px solid var(--mint-mid);
       color: var(--text-dark);
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: clamp(10px, 2.5vw, 11.5px);
+      font-weight: 400;
+      font-size: clamp(10.5px, 2.5vw, 12px);
       padding: clamp(2px, 0.5vw, 3px) clamp(6px, 2vw, 9px);
       border-radius: 999px;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.03em;
       box-shadow: 0 2px 0 var(--mint-rim);
       white-space: nowrap;
     }
@@ -273,12 +291,12 @@
 
     .match-status-badge {
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: clamp(9.5px, 2.4vw, 11px);
+      font-weight: 400;
+      font-size: clamp(10px, 2.4vw, 11.5px);
       padding: clamp(2px, 0.5vw, 3px) clamp(7px, 2vw, 10px);
       border-radius: 999px;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.04em;
       background: #4e2d18;
       color: #fde8c8;
       border: 2px solid #8a5832;
@@ -424,12 +442,16 @@
       padding: 18px 20px;
       max-width: 340px;
       width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
 
     .winner-card-title {
-      font-family: var(--font-display);
-      font-size: 21px;
-      font-weight: 700;
+      font-family: var(--font-title);
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
       color: var(--text-dark);
       margin-bottom: 4px;
     }
@@ -491,14 +513,16 @@
       max-width: 390px;
       max-height: 100%;
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 14px 14px 12px;
       text-align: left;
     }
 
     .ctrl-lobby-title {
-      font-family: var(--font-display);
-      font-size: 16px;
-      font-weight: 700;
+      font-family: var(--font-title);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
       color: var(--text-dark);
       text-align: center;
       margin-bottom: 2px;
@@ -686,13 +710,15 @@
       position: relative;
       flex: 1;
       max-width: 380px;
+      min-height: 48px;
       height: clamp(50px, 11dvh, 98px);
       border-radius: clamp(16px, 3.2vw, 24px);
       border: 3.5px solid rgba(40, 16, 6, 0.78);
       color: #ffffff;
       font-family: var(--font-display);
-      font-size: clamp(17px, 4.4vw, 25px);
-      font-weight: 700;
+      font-size: clamp(18px, 4.4vw, 25px);
+      font-weight: 400;
+      letter-spacing: 0.04em;
       text-shadow:
         -1.5px -1.5px 0 rgba(40, 16, 6, 0.8),
          1.5px -1.5px 0 rgba(40, 16, 6, 0.8),
@@ -741,8 +767,9 @@
         justify-content: flex-end;
       }
       .push-btn {
-        height: clamp(42px, 11.5dvh, 56px);
-        font-size: clamp(15px, 3.6vw, 20px);
+        min-height: 44px;
+        height: clamp(44px, 11.5dvh, 56px);
+        font-size: clamp(16px, 3.6vw, 20px);
         border-radius: 16px;
         box-shadow: 0 5px 0 rgba(40, 16, 6, 0.78), 0 6px 12px rgba(20, 8, 2, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.45);
       }
@@ -799,14 +826,16 @@
     }
 
     .spec-cmd-btn {
+      min-height: 44px;
       background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
       border: 2.5px solid #9e6b3d;
       color: var(--text-dark);
       border-radius: 999px;
-      padding: 7px 13px;
+      padding: 8px 14px;
       font-family: var(--font-display);
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
       box-shadow: 0 3px 0 #7b4d27;
       cursor: pointer;
       touch-action: none;
@@ -822,7 +851,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=18"></script>
+  <script src="/shared/loading-screen.js?v=46"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -852,11 +881,11 @@
       </button>
       <div class="error-msg" id="errorMsg"></div>
       <div class="hidden" style="margin-top: 24px; font-size: 13px;">
-        <a href="/" style="color: #f59e0b; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">← Host a Game instead</a>
+        <a href="/" style="color: #f59e0b; text-decoration: none; font-weight: bold; font-family: var(--font-body);">← Host a Game instead</a>
         <span style="color:#555; margin:0 8px;">|</span>
-        <a href="/social" id="ctrlSocialLink" style="color: #38bdf8; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">Social &amp; Friends</a>
+        <a href="/social" id="ctrlSocialLink" style="color: #38bdf8; text-decoration: none; font-weight: bold; font-family: var(--font-body);">Social &amp; Friends</a>
       </div>
-      <div id="ctrlAuthStatus" class="hidden" style="margin-top:10px; font-family:Arial,sans-serif; font-size:12px; color:#94a3b8;"></div>
+      <div id="ctrlAuthStatus" class="hidden" style="margin-top:10px; font-family:var(--font-body); font-size:12px; color:#94a3b8;"></div>
       <div class="join-card-actions">
         <button type="button" id="joinBackBtn" class="btn-3d btn-3d-cream join-secondary-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -921,7 +950,7 @@
           <span id="selfSlotStatus" style="color:#86efac; font-weight:700;">• Ready</span>
         </div>
         <div class="chat-dock-slot" id="ctrlChatAnchor">
-          <button type="button" id="ctrlAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="padding:6px 10px; min-width:38px; font-size:12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
+          <button type="button" id="ctrlAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="padding:8px 10px; min-width:44px; min-height:44px; font-size:12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
@@ -951,9 +980,9 @@
     </div>
   </div>
 
-  <script src="/shared/arena-renderer.js?v=24"></script>
-  <script src="/shared/sumo-physics.js?v=24"></script>
-  <script src="/shared/net-sync.js?v=24"></script>
+  <script src="/shared/arena-renderer.js?v=46"></script>
+  <script src="/shared/sumo-physics.js?v=46"></script>
+  <script src="/shared/net-sync.js?v=46"></script>
   <script src="/shared/auth-client.js"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>

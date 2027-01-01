@@ -13,11 +13,11 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preload" as="image" href="/assets/dojo-loading-bg.webp">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/fonts.css?v=46">
+  <link rel="stylesheet" href="/shared/theme.css?v=46">
   <title>Sumo Party — Social &amp; Friends Dashboard</title>
   <style>
     :root {
@@ -98,10 +98,11 @@
     }
 
     .brand-title {
-      font-family: var(--font-display);
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      font-family: var(--font-title);
+      font-size: clamp(20px, 3vw, 24px);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
       color: #ffffff;
       text-shadow:
         -1.5px -1.5px 0 var(--sun-rim),
@@ -114,7 +115,7 @@
     .brand-sub {
       font-family: var(--font-body);
       font-size: 12.5px;
-      font-weight: 800;
+      font-weight: 700;
       color: #fde8c8;
     }
 
@@ -131,15 +132,18 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      min-height: 44px;
       padding: 9px 16px;
       border-radius: 999px;
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 13.5px;
+      font-weight: 400;
+      letter-spacing: 0.025em;
+      font-size: 14px;
       cursor: pointer;
       text-decoration: none;
       user-select: none;
-      transition: transform 0.14s var(--spring), box-shadow 0.14s ease, filter 0.14s ease;
+      touch-action: manipulation;
+      transition: transform 0.12s var(--spring), box-shadow 0.12s ease, filter 0.12s ease;
     }
 
     .btn:disabled {
@@ -241,8 +245,9 @@
     }
 
     .btn-sm {
-      padding: 7px 12px;
-      font-size: 12.5px;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 13px;
     }
 
     /* ---- AUTH VIEW ---- */
@@ -265,14 +270,16 @@
     }
 
     .auth-tab {
+      min-height: 44px;
       padding: 10px;
       border: 2px solid transparent;
       border-radius: 14px;
       background: transparent;
       color: var(--text-muted);
       font-family: var(--font-display);
-      font-size: 14.5px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0.025em;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -293,8 +300,8 @@
 
     .field label {
       display: block;
-      font-family: var(--font-display);
-      font-size: 13px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
       color: var(--text-dark);
       margin-bottom: 5px;
       font-weight: 700;
@@ -302,6 +309,7 @@
 
     .field input {
       width: 100%;
+      min-height: 44px;
       padding: 10px 13px;
       border-radius: 12px;
       border: 2.5px solid #b68c5c;
@@ -328,9 +336,12 @@
     .auth-text-link {
       background: none;
       border: none;
-      padding: 2px 4px;
-      font-family: var(--font-display);
-      font-size: 12.5px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 6px;
+      font-family: var(--font-body);
+      font-size: 13px;
       font-weight: 700;
       color: var(--mint-dark);
       cursor: pointer;
@@ -421,12 +432,13 @@
     }
 
     .card-title {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
+      font-family: var(--font-title);
+      font-size: 16px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--mint-dark);
+      line-height: 1.25;
     }
 
     .profile-head {
@@ -515,8 +527,8 @@
 
     .stat-val {
       font-family: var(--font-display);
-      font-size: 22px;
-      font-weight: 700;
+      font-size: 24px;
+      font-weight: 400;
       color: var(--text-dark);
     }
 
@@ -570,8 +582,8 @@
 
     .user-name {
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 15px;
+      font-weight: 400;
+      font-size: 16px;
       color: var(--text-dark);
     }
 
@@ -590,13 +602,15 @@
 
     .search-bar {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 12px;
     }
 
     .search-bar input {
-      flex: 1;
+      flex: 1 1 180px;
       min-width: 0;
+      min-height: 44px;
       padding: 9px 13px;
       border-radius: 12px;
       border: 2.5px solid #b68c5c;
@@ -668,6 +682,15 @@
       flex-wrap: wrap;
       box-shadow: 0 3px 0 var(--mint-dark);
     }
+    @media (max-width: 520px) {
+      .topbar { padding: 10px 12px; gap: 10px; }
+      .nav-actions { width: 100%; justify-content: flex-start; }
+      .nav-actions > a, .nav-actions > button { flex: 1 1 auto; }
+      .auth-wrap { margin: 14px auto; padding: 18px 14px; }
+      .card { padding: 14px; }
+      .row-actions { width: 100%; }
+      .row-actions > button, .row-actions > a { flex: 1 1 110px; }
+    }
   </style>
 </head>
 
@@ -701,7 +724,7 @@
           </svg>Install App
         </button>
         <a href="/" id="homeTopBtn" class="btn btn-ghost btn-sm">Home</a>
-        <button type="button" id="socialAudioBtn" data-audio-settings class="btn btn-ghost btn-sm hidden" style="min-width:38px; padding:6px 10px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
+        <button type="button" id="socialAudioBtn" data-audio-settings class="btn btn-ghost btn-sm hidden" style="min-width:44px; padding:8px 12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <a href="/?screen=setup" id="createRoomTopBtn" class="btn btn-green btn-sm hidden">+ Create Room</a>
@@ -714,8 +737,8 @@
     <!-- LOADING VIEW (shown while syncing logged-in dashboard data) -->
     <div id="socialLoadingView" class="tactile-panel tactile-pop-in sync-loading-card hidden">
       <div class="sync-spinner"></div>
-      <div style="font-family:var(--font-display); font-size:18px; font-weight:700; color:var(--text-dark); margin-bottom:6px;">Syncing Dashboard Data…</div>
-      <div style="font-size:13px; font-weight:700; color:var(--text-muted);">Loading your profile, stats, friends &amp; live rooms</div>
+      <div style="font-family:var(--font-title); font-size:20px; font-weight:400; letter-spacing:0.03em; color:var(--text-dark); margin-bottom:6px;">Syncing Dashboard Data…</div>
+      <div style="font-size:13px; font-weight:600; color:var(--text-muted);">Loading your profile, stats, friends &amp; live rooms</div>
     </div>
 
     <!-- AUTH VIEW -->
@@ -771,7 +794,7 @@
       </form>
 
       <div id="forgotFlowWrap" class="hidden">
-        <div style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--text-dark); margin-bottom:10px;">
+        <div style="font-family:var(--font-title); font-size:19px; font-weight:400; letter-spacing:0.03em; color:var(--text-dark); margin-bottom:10px;">
           Reset Password
         </div>
 
@@ -832,12 +855,12 @@
           <div class="profile-head">
             <div class="avatar-circle" id="profileAvatar">S</div>
             <div>
-              <div style="font-family:var(--font-display); font-size:20px; font-weight:700; color:var(--text-dark);" id="profileUsername">—</div>
-              <div style="font-size:12.5px; font-weight:800; color:var(--text-muted);" id="profilePlayerId">ID: —</div>
+              <div style="font-family:var(--font-display); font-size:22px; font-weight:400; color:var(--text-dark);" id="profileUsername">—</div>
+              <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);" id="profilePlayerId">ID: —</div>
             </div>
           </div>
 
-          <div style="font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--mint-dark); margin-bottom:7px;">Choose Avatar Color</div>
+          <div style="font-family:var(--font-body); font-size:12.5px; font-weight:700; color:var(--mint-dark); margin-bottom:7px;">Choose Avatar Color</div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
             <div class="avatar-picker" id="avatarPicker" style="margin-bottom:0;"></div>
             <button type="button" id="saveDashColorBtn" class="btn btn-primary btn-sm" disabled>Save</button>
@@ -867,6 +890,37 @@
           </div>
         </div>
 
+        <!-- ADMIN CONSOLE SECURITY (shown ONLY on the main admin account profile) -->
+        <div class="tactile-panel card hidden" id="adminConsoleSecurityCard">
+          <div class="card-head">
+            <span class="card-title">Admin Console Lock</span>
+            <span id="admSecStatusBadge" style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1.5px solid #d49a3a;">Not Set</span>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:var(--text-muted);line-height:1.45;margin-bottom:10px;">
+            Set a separate password &amp; hint for the Admin Console (must differ from your login account password &amp; hint). Confirm using your Admin account password below.
+          </div>
+          <form id="adminConsoleCredsForm" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="admAcctPw">Admin Account Password</label>
+              <input id="admAcctPw" type="password" required autocomplete="current-password" placeholder="Enter account login password">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="admConsolePw">Admin Console Password (min 8 chars)</label>
+              <input id="admConsolePw" type="password" required minlength="8" autocomplete="new-password" placeholder="Separate Admin Console password">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="admConsoleConfirmPw">Confirm Admin Console Password</label>
+              <input id="admConsoleConfirmPw" type="password" required minlength="8" autocomplete="new-password" placeholder="Confirm Admin Console password">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="admConsoleHint">Separate Admin Console Hint</label>
+              <input id="admConsoleHint" type="password" required minlength="2" maxlength="100" autocomplete="off" placeholder="Secret hint for Admin Console">
+            </div>
+            <button type="submit" id="saveConsoleCredsBtn" class="btn btn-green btn-sm" style="margin-top:4px;">Save Console Password &amp; Hint</button>
+          </form>
+          <div id="admSecMsg" class="form-msg" style="min-height:16px;"></div>
+        </div>
+
         <!-- INCOMING GAME INVITATIONS -->
         <div class="tactile-panel card">
           <div class="card-head">
@@ -876,6 +930,48 @@
           <div id="invitesList" class="list-stack">
             <div class="empty-note">No incoming game invitations.</div>
           </div>
+        </div>
+      </div>
+
+      <!-- ADMIN CONSOLE UNLOCK MODAL (ONLY opened when Admin clicks Admin Console button) -->
+      <div id="adminUnlockModal" class="hidden" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:9850;background:rgba(24,12,4,0.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));">
+        <div class="tactile-panel tactile-pop-in" style="width:min(420px,100%);padding:22px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px dashed #d4b07e;margin-bottom:12px;">
+            <div style="font-family:var(--font-title);font-size:19px;font-weight:400;letter-spacing:0.03em;color:var(--text-dark);" id="admUnlockModalTitle">Unlock Admin Console</div>
+            <button id="closeAdmUnlockBtn" type="button" class="btn btn-danger btn-sm">&times;</button>
+          </div>
+          <form id="admUnlockForm">
+            <div class="field">
+              <label for="admUnlockPw">Admin Console Password</label>
+              <input id="admUnlockPw" type="password" required autocomplete="off" placeholder="Enter Admin Console password">
+            </div>
+            <div class="auth-link-row" style="margin-top:-6px;margin-bottom:10px;">
+              <button type="button" id="openAdmRecoverBtn" class="auth-text-link">Forgot Admin Console password?</button>
+            </div>
+            <button type="submit" id="admUnlockSubmitBtn" class="btn btn-green" style="width:100%;">Enter Admin Console</button>
+          </form>
+          <form id="admRecoverForm" class="hidden">
+            <div style="font-size:12.5px;font-weight:700;color:var(--text-muted);margin-bottom:10px;line-height:1.4;">
+              Enter your separate Admin Console hint to set a new Admin Console password.
+            </div>
+            <div class="field">
+              <label for="admRecoverHint">Separate Admin Console Hint</label>
+              <input id="admRecoverHint" type="password" required autocomplete="off" placeholder="Enter Admin Console hint">
+            </div>
+            <div class="field">
+              <label for="admRecoverNewPw">New Admin Console Password (min 8 chars)</label>
+              <input id="admRecoverNewPw" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+            </div>
+            <div class="field">
+              <label for="admRecoverConfirmPw">Confirm New Console Password</label>
+              <input id="admRecoverConfirmPw" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="submit" id="admRecoverSubmitBtn" class="btn btn-primary" style="flex:1;">Reset Console Password</button>
+              <button type="button" id="backAdmUnlockBtn" class="btn btn-ghost">Back</button>
+            </div>
+          </form>
+          <div id="admUnlockMsg" class="form-msg" style="min-height:18px;"></div>
         </div>
       </div>
 
@@ -1144,14 +1240,10 @@
             })
           });
           SumoAuth.setSession(data.token, data.user);
+          clearAdminSession();
           if (window.SumoAudio) SumoAudio.playSfx('login_success');
-          if (data.isAdmin && data.adminToken) {
-            saveAdminSession(data.adminToken, data.adminExpiresInSec);
-            await enterAdminOrDashboard(data.user, null, true);
-          } else {
-            clearAdminSession();
-            await enterDashboard(data.user);
-          }
+          location.href = '/';
+          return;
         } catch (err) {
           if (window.SumoAudio) SumoAudio.playSfx('login_failure');
           authMsg.className = 'form-msg err';
@@ -1359,6 +1451,7 @@
         SumoAuth.setSession(SumoAuth.getToken(), data.user);
         renderProfile(data.user);
       }
+      syncAdminAccountUI(data);
       friendsCache = data.friends || [];
       pendingInvites = data.invites || [];
       activeRoomCode = data.activeRoom ? data.activeRoom.code : null;
@@ -1942,13 +2035,182 @@
       }
     }
 
+    let adminAccountState = { isAdminAccount: false, hasConsolePassword: false, hasConsoleHint: false };
+
+    function syncAdminAccountUI(payload) {
+      if (!payload || !payload.isAdminAccount) {
+        adminAccountState = { isAdminAccount: false, hasConsolePassword: false, hasConsoleHint: false };
+        const card = document.getElementById('adminConsoleSecurityCard');
+        const sw = document.getElementById('switchAdminModeBtn');
+        if (card) card.classList.add('hidden');
+        if (sw) sw.classList.add('hidden');
+        return;
+      }
+      adminAccountState = {
+        isAdminAccount: true,
+        hasConsolePassword: Boolean(payload.hasAdminConsolePassword),
+        hasConsoleHint: Boolean(payload.hasAdminConsoleHint)
+      };
+      const card = document.getElementById('adminConsoleSecurityCard');
+      const badge = document.getElementById('admSecStatusBadge');
+      const sw = document.getElementById('switchAdminModeBtn');
+      const mountEl = document.getElementById('adminMountView');
+      if (card) {
+        card.classList.remove('hidden');
+        if (window.SumoAuth && SumoAuth.initPasswordToggles) SumoAuth.initPasswordToggles(card);
+      }
+      if (badge) {
+        if (adminAccountState.hasConsolePassword) {
+          badge.textContent = 'Console Password Set';
+          badge.style.background = '#dcfce7';
+          badge.style.color = '#166534';
+          badge.style.borderColor = '#22c55e';
+        } else {
+          badge.textContent = 'Not Set Yet';
+          badge.style.background = '#fef3c7';
+          badge.style.color = '#92400e';
+          badge.style.borderColor = '#d49a3a';
+        }
+      }
+      if (sw) {
+        sw.textContent = (mountEl && !mountEl.classList.contains('hidden')) ? 'Player View' : 'Admin Console';
+        sw.classList.remove('hidden');
+      }
+    }
+
+    function openAdminUnlockModal(showRecover = false) {
+      const modal = document.getElementById('adminUnlockModal');
+      const uForm = document.getElementById('admUnlockForm');
+      const rForm = document.getElementById('admRecoverForm');
+      const msg = document.getElementById('admUnlockMsg');
+      const title = document.getElementById('admUnlockModalTitle');
+      if (!modal) return;
+      if (window.SumoAuth && SumoAuth.initPasswordToggles) SumoAuth.initPasswordToggles(modal);
+      if (msg) { msg.textContent = ''; msg.className = 'form-msg'; }
+      ['admUnlockPw', 'admRecoverHint', 'admRecoverNewPw', 'admRecoverConfirmPw'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (showRecover) {
+        uForm.classList.add('hidden');
+        rForm.classList.remove('hidden');
+        if (title) title.textContent = 'Reset Admin Console Password';
+      } else {
+        rForm.classList.add('hidden');
+        uForm.classList.remove('hidden');
+        if (title) title.textContent = 'Unlock Admin Console';
+      }
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        const target = document.getElementById(showRecover ? 'admRecoverHint' : 'admUnlockPw');
+        if (target) target.focus();
+      }, 40);
+    }
+
+    function closeAdminUnlockModal() {
+      const modal = document.getElementById('adminUnlockModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    document.getElementById('closeAdmUnlockBtn').addEventListener('click', closeAdminUnlockModal);
+    document.getElementById('adminUnlockModal').addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'adminUnlockModal') closeAdminUnlockModal();
+    });
+    document.getElementById('openAdmRecoverBtn').addEventListener('click', () => openAdminUnlockModal(true));
+    document.getElementById('backAdmUnlockBtn').addEventListener('click', () => openAdminUnlockModal(false));
+
+    document.getElementById('admUnlockForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('admUnlockMsg');
+      const btn = document.getElementById('admUnlockSubmitBtn');
+      const pw = document.getElementById('admUnlockPw').value;
+      msg.textContent = '';
+      await withButtonLock(btn, 'Verifying…', async () => {
+        try {
+          const res = await SumoAuth.apiFetch('/api/admin/console/unlock', {
+            method: 'POST',
+            preserveSessionOn401: true,
+            body: JSON.stringify({ consolePassword: pw })
+          });
+          saveAdminSession(res.token, res.expiresInSec);
+          closeAdminUnlockModal();
+          await showAdminConsoleView();
+        } catch (err) {
+          msg.className = 'form-msg err';
+          msg.textContent = err.message || 'Incorrect Admin Console password.';
+        }
+      });
+    });
+
+    document.getElementById('admRecoverForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('admUnlockMsg');
+      const btn = document.getElementById('admRecoverSubmitBtn');
+      msg.textContent = '';
+      await withButtonLock(btn, 'Resetting…', async () => {
+        try {
+          const res = await SumoAuth.apiFetch('/api/admin/console/recover', {
+            method: 'POST',
+            preserveSessionOn401: true,
+            body: JSON.stringify({
+              consoleHint: document.getElementById('admRecoverHint').value,
+              newConsolePassword: document.getElementById('admRecoverNewPw').value,
+              confirmConsolePassword: document.getElementById('admRecoverConfirmPw').value
+            })
+          });
+          openAdminUnlockModal(false);
+          msg.className = 'form-msg ok';
+          msg.textContent = res.message || 'Admin Console password updated! Enter your new password.';
+        } catch (err) {
+          msg.className = 'form-msg err';
+          msg.textContent = err.message || 'Could not reset Admin Console password.';
+        }
+      });
+    });
+
+    document.getElementById('adminConsoleCredsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('admSecMsg');
+      const btn = document.getElementById('saveConsoleCredsBtn');
+      msg.textContent = '';
+      await withButtonLock(btn, 'Saving…', async () => {
+        try {
+          const res = await SumoAuth.apiFetch('/api/admin/console/credentials', {
+            method: 'POST',
+            preserveSessionOn401: true,
+            body: JSON.stringify({
+              accountPassword: document.getElementById('admAcctPw').value,
+              consolePassword: document.getElementById('admConsolePw').value,
+              confirmConsolePassword: document.getElementById('admConsoleConfirmPw').value,
+              consoleHint: document.getElementById('admConsoleHint').value
+            })
+          });
+          ['admAcctPw', 'admConsolePw', 'admConsoleConfirmPw', 'admConsoleHint'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+          syncAdminAccountUI({
+            isAdminAccount: true,
+            hasAdminConsolePassword: res.hasAdminConsolePassword,
+            hasAdminConsoleHint: res.hasAdminConsoleHint
+          });
+          msg.className = 'form-msg ok';
+          msg.textContent = res.message || 'Admin Console password & hint saved!';
+          showToast('Admin Console password & hint saved!');
+        } catch (err) {
+          msg.className = 'form-msg err';
+          msg.textContent = err.message || 'Could not save Admin Console security.';
+        }
+      });
+    });
+
     let adminScriptPromise = null;
     function loadAdminScript() {
       if (window.SumoAdminUI) return Promise.resolve();
       if (adminScriptPromise) return adminScriptPromise;
       adminScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = '/shared/admin-panel.js?v=43';
+        s.src = '/shared/admin-panel.js?v=46';
         s.onload = () => { resolve(); };
         s.onerror = () => {
           adminScriptPromise = null;
@@ -1962,26 +2224,26 @@
     function saveAdminSession(token, expiresInSec) {
       try {
         const expVal = String(Date.now() + (Number(expiresInSec) || 900) * 1000);
-        localStorage.setItem('sumo_admin_jwt', token);
-        localStorage.setItem('sumo_admin_exp', expVal);
-        sessionStorage.removeItem('sumo_admin_jwt');
-        sessionStorage.removeItem('sumo_admin_exp');
+        sessionStorage.setItem('sumo_admin_jwt', token);
+        sessionStorage.setItem('sumo_admin_exp', expVal);
+        localStorage.removeItem('sumo_admin_jwt');
+        localStorage.removeItem('sumo_admin_exp');
       } catch {}
     }
 
     function clearAdminSession() {
       try {
-        localStorage.removeItem('sumo_admin_jwt');
-        localStorage.removeItem('sumo_admin_exp');
         sessionStorage.removeItem('sumo_admin_jwt');
         sessionStorage.removeItem('sumo_admin_exp');
+        localStorage.removeItem('sumo_admin_jwt');
+        localStorage.removeItem('sumo_admin_exp');
       } catch {}
     }
 
     function hasActiveAdminSession() {
       try {
-        const t = localStorage.getItem('sumo_admin_jwt') || sessionStorage.getItem('sumo_admin_jwt') || '';
-        const e = Number(localStorage.getItem('sumo_admin_exp') || sessionStorage.getItem('sumo_admin_exp') || 0);
+        const t = sessionStorage.getItem('sumo_admin_jwt') || '';
+        const e = Number(sessionStorage.getItem('sumo_admin_exp') || 0);
         return Boolean(t && (!e || Date.now() < e));
       } catch {
         return false;
@@ -2021,7 +2283,19 @@
       const ok = await window.SumoAdminUI.mount(mountEl, {
         onExpire: (msg) => {
           document.getElementById('adminMountView').classList.add('hidden');
-          document.getElementById('switchAdminModeBtn').classList.add('hidden');
+          const swBtn = document.getElementById('switchAdminModeBtn');
+          if (!SumoAuth.getToken() || !currentUser) {
+            document.getElementById('dashView').classList.add('hidden');
+            document.getElementById('authView').classList.remove('hidden');
+            swBtn.classList.add('hidden');
+            return;
+          }
+          if (adminAccountState.isAdminAccount) {
+            swBtn.textContent = 'Admin Console';
+            swBtn.classList.remove('hidden');
+          } else {
+            swBtn.classList.add('hidden');
+          }
           document.getElementById('dashView').classList.remove('hidden');
           document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
           if (msg) showToast(msg);
@@ -2029,7 +2303,12 @@
       });
       if (!ok) {
         mountEl.classList.add('hidden');
-        sw.classList.add('hidden');
+        if (adminAccountState.isAdminAccount) {
+          sw.textContent = 'Admin Console';
+          sw.classList.remove('hidden');
+        } else {
+          sw.classList.add('hidden');
+        }
         if (dashEl) dashEl.classList.remove('hidden');
         document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
         return false;
@@ -2037,12 +2316,53 @@
       return true;
     }
 
+    function lockAdminConsoleSession() {
+      const tok = sessionStorage.getItem('sumo_admin_jwt') || '';
+      clearAdminSession();
+      if (window.SumoAdminUI) {
+        if (typeof window.SumoAdminUI.clearSession === 'function') window.SumoAdminUI.clearSession();
+        if (typeof window.SumoAdminUI.unmount === 'function') window.SumoAdminUI.unmount();
+      }
+      if (tok) {
+        const url = (window.SumoConfig && typeof window.SumoConfig.apiUrl === 'function')
+          ? window.SumoConfig.apiUrl('/api/admin/logout')
+          : '/api/admin/logout';
+        fetch(url, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${tok}` },
+          keepalive: true
+        }).catch(() => {});
+      }
+    }
+
+    ['homeTopBtn', 'createRoomTopBtn', 'joinRoomTopBtn'].forEach((id) => {
+      const navEl = document.getElementById(id);
+      if (navEl) {
+        navEl.addEventListener('click', () => {
+          if (hasActiveAdminSession()) lockAdminConsoleSession();
+        });
+      }
+    });
+
     document.getElementById('switchAdminModeBtn').addEventListener('click', async () => {
       const mountEl = document.getElementById('adminMountView');
       const sw = document.getElementById('switchAdminModeBtn');
       if (mountEl.classList.contains('hidden')) {
-        await showAdminConsoleView();
+        if (!adminAccountState.hasConsolePassword) {
+          const secCard = document.getElementById('adminConsoleSecurityCard');
+          const msg = document.getElementById('admSecMsg');
+          if (secCard) secCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (msg) {
+            msg.className = 'form-msg err';
+            msg.textContent = 'Set a separate Admin Console password & hint below first using your admin account password.';
+          }
+          const acctInput = document.getElementById('admAcctPw');
+          if (acctInput) acctInput.focus();
+          return;
+        }
+        openAdminUnlockModal(false);
       } else {
+        lockAdminConsoleSession();
         mountEl.classList.add('hidden');
         document.getElementById('dashView').classList.remove('hidden');
         sw.textContent = 'Admin Console';
@@ -2050,18 +2370,11 @@
       }
     });
 
-    async function enterAdminOrDashboard(user, initialBootstrap, openAdminFirst = false) {
-      if (openAdminFirst || hasActiveAdminSession()) {
-        // Show Admin Console immediately instead of flashing or blocking on player dashboard bootstrap
-        renderProfile(user);
-        if (initialBootstrap) applyBootstrapPayload(initialBootstrap);
-        else loadFriendsAndRequests().catch(() => {});
-        if (window.SumoAudio) SumoAudio.setMusicState('lobby');
-        connectSocialWs();
-        await showAdminConsoleView();
-        return;
-      }
+    async function enterAdminOrDashboard(user, initialBootstrap) {
       await enterDashboard(user, initialBootstrap);
+      if (hasActiveAdminSession() && adminAccountState.isAdminAccount) {
+        await showAdminConsoleView();
+      }
     }
 
     async function enterDashboard(user, initialBootstrap) {
@@ -2084,9 +2397,18 @@
       connectSocialWs();
     }
 
+    let _socialRefreshLastAt = 0;
+    let _socialRefreshInFlight = null;
     async function refreshSocialSnapshot() {
       if (!SumoAuth.getToken()) return;
-      await loadFriendsAndRequests();
+      const now = Date.now();
+      if (now - _socialRefreshLastAt < 3000) return;
+      if (_socialRefreshInFlight) return _socialRefreshInFlight;
+      _socialRefreshLastAt = now;
+      _socialRefreshInFlight = loadFriendsAndRequests().finally(() => {
+        _socialRefreshInFlight = null;
+      });
+      return _socialRefreshInFlight;
     }
 
     window.addEventListener('pageshow', (e) => {
@@ -2132,33 +2454,30 @@
         try {
           const boot = await SumoAuth.apiFetch('/api/social/bootstrap');
           if (boot && boot.user) {
-            if (boot.isAdmin && boot.adminToken) {
-              if (!hasActiveAdminSession()) {
-                saveAdminSession(boot.adminToken, boot.adminExpiresInSec);
-              }
-              if (earlyAdminShown) {
-                renderProfile(boot.user);
-                applyBootstrapPayload(boot);
-                if (window.SumoAudio) SumoAudio.setMusicState('lobby');
-                connectSocialWs();
-                if (!document.getElementById('adminMountView').classList.contains('hidden')) {
-                  await showAdminConsoleView();
-                }
-              } else {
-                await enterAdminOrDashboard(boot.user, boot, true);
-              }
-            } else {
+            if (!boot.isAdminAccount) {
               clearAdminSession();
               if (window.SumoAdminUI && typeof SumoAdminUI.unmount === 'function') SumoAdminUI.unmount();
               document.getElementById('adminMountView').classList.add('hidden');
-              document.getElementById('switchAdminModeBtn').classList.add('hidden');
+              syncAdminAccountUI(null);
               await enterDashboard(boot.user, boot);
+              return;
+            }
+            if (earlyAdminShown && hasActiveAdminSession()) {
+              renderProfile(boot.user);
+              applyBootstrapPayload(boot);
+              if (window.SumoAudio) SumoAudio.setMusicState('lobby');
+              connectSocialWs();
+              if (!document.getElementById('adminMountView').classList.contains('hidden')) {
+                await showAdminConsoleView();
+              }
+            } else {
+              await enterAdminOrDashboard(boot.user, boot);
             }
             return;
           }
         } catch (err) {
           if (SumoAuth.getToken() && cachedUser) {
-            await enterAdminOrDashboard(cachedUser, null, hasActiveAdminSession());
+            await enterAdminOrDashboard(cachedUser, null);
             return;
           }
           clearAdminSession();

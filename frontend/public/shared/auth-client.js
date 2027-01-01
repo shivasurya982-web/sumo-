@@ -98,7 +98,7 @@
     } catch {
       data = {};
     }
-    if (res.status === 401 && token) {
+    if (res.status === 401 && token && !options.preserveSessionOn401) {
       clearSession();
     }
     if (!res.ok) {
@@ -113,20 +113,27 @@
     return data;
   }
 
+  let _fetchMeInFlight = null;
   async function fetchCurrentUser() {
     const token = getToken();
     if (!token) return null;
-    try {
-      const data = await apiFetch('/api/auth/me');
-      if (data.user) {
-        setSession(token, data.user);
-        return data.user;
+    if (_fetchMeInFlight) return _fetchMeInFlight;
+    _fetchMeInFlight = (async () => {
+      try {
+        const data = await apiFetch('/api/auth/me');
+        if (data.user) {
+          setSession(token, data.user);
+          return data.user;
+        }
+        return null;
+      } catch {
+        // If token is still present (non-401 network/DB hiccup), keep cached user instead of logging out
+        return getToken() ? getCachedUser() : null;
+      } finally {
+        _fetchMeInFlight = null;
       }
-      return null;
-    } catch {
-      // If token is still present (non-401 network/DB hiccup), keep cached user instead of logging out
-      return getToken() ? getCachedUser() : null;
-    }
+    })();
+    return _fetchMeInFlight;
   }
 
   async function logout() {
@@ -187,11 +194,11 @@
       card.style.cssText = 'width:min(380px,100%);padding:18px 20px;text-align:center;color:#3b2010;';
 
       const h = document.createElement('div');
-      h.style.cssText = "font-family:var(--font-display,'Fredoka',Arial,sans-serif);font-size:18px;font-weight:700;margin-bottom:8px;color:#3b2010;";
+      h.style.cssText = "font-family:var(--font-title,'Luckiest Guy','Fredoka',Arial,sans-serif);font-size:19px;font-weight:400;letter-spacing:0.03em;margin-bottom:8px;color:#3b2010;";
       h.textContent = title;
 
       const p = document.createElement('div');
-      p.style.cssText = "font-family:var(--font-body,'Nunito',Arial,sans-serif);font-size:13.5px;font-weight:700;color:#7a5534;margin-bottom:16px;line-height:1.4;";
+      p.style.cssText = "font-family:var(--font-body,'Fredoka',Arial,sans-serif);font-size:13.5px;font-weight:600;color:#7a5534;margin-bottom:16px;line-height:1.4;";
       p.textContent = message;
 
       const row = document.createElement('div');
@@ -398,6 +405,50 @@
     });
   }
 
+  function installGlobalButtonPressFeedback() {
+    if (typeof document === 'undefined' || global.__sumoPressInstalled) return;
+    global.__sumoPressInstalled = true;
+    const selector = 'button, .btn, .btn-3d, .sumo-btn, .push-btn, .panel-btn, .auth-tab, .sl-btn';
+    let activeEl = null;
+    const clearPress = () => {
+      if (activeEl) {
+        activeEl.classList.remove('is-pressed');
+        activeEl = null;
+      }
+    };
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest(selector) : null;
+      if (!btn || btn.disabled) return;
+      clearPress();
+      activeEl = btn;
+      btn.classList.add('is-pressed');
+    }, { passive: true });
+    document.addEventListener('pointerup', clearPress, { passive: true });
+    document.addEventListener('pointercancel', clearPress, { passive: true });
+    global.addEventListener('blur', clearPress, { passive: true });
+  }
+
+  async function withButtonLock(btn, busyText, fn) {
+    if (!btn) return fn();
+    if (btn.dataset.submitting === 'true' || btn.disabled) return;
+    const prevDisabled = btn.disabled;
+    const prevText = btn.textContent;
+    btn.dataset.submitting = 'true';
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+    if (busyText && !btn.querySelector('svg')) btn.textContent = busyText;
+    try {
+      return await fn();
+    } finally {
+      delete btn.dataset.submitting;
+      btn.classList.remove('btn-loading');
+      btn.disabled = prevDisabled;
+      if (busyText && !btn.querySelector('svg')) btn.textContent = prevText;
+    }
+  }
+
+  installGlobalButtonPressFeedback();
+
   global.SumoAuth = {
     AVATAR_STYLES,
     getToken,
@@ -412,6 +463,7 @@
     compressAvatarFile,
     confirmDialog,
     attachPasswordToggle,
-    initPasswordToggles
+    initPasswordToggles,
+    withButtonLock
   };
 })(window);

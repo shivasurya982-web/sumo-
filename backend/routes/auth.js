@@ -13,7 +13,7 @@ const {
   toObjectId,
   selfUserProfile
 } = require('../db/mongo');
-const { signAuthToken, signAdminToken, isConfiguredAdminUser, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
+const { signAuthToken, isConfiguredAdminUser, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 
 const PASSWORD_MIN_LEN = 8;
@@ -242,7 +242,7 @@ function createAuthRouter(presenceService) {
         return res.status(400).json({ error: 'Email/username and password are required.' });
       }
 
-      const user = await findUserByIdentifier(identifierRaw, { hintAnswerHash: 0 });
+      const user = await findUserByIdentifier(identifierRaw, { hintAnswerHash: 0, adminConsoleHintHash: 0 });
       if (!user) {
         await compareAsync(password, DUMMY_BCRYPT_HASH);
         return res.status(401).json({ error: 'Invalid credentials.' });
@@ -262,22 +262,11 @@ function createAuthRouter(presenceService) {
 
       let adminPayload = null;
       if (isConfiguredAdminUser(user)) {
-        const adm = signAdminToken(user);
         adminPayload = {
-          isAdmin: true,
-          adminToken: adm.token,
-          adminExpiresInSec: adm.expiresInSec
+          isAdminAccount: true,
+          hasAdminConsolePassword: Boolean(user.hasAdminConsolePassword || user.adminConsolePasswordHash),
+          hasAdminConsoleHint: Boolean(user.hasAdminConsoleHint)
         };
-        adminLogsCol().insertOne({
-          adminId: String(user._id),
-          adminEmail: user.email,
-          action: 'admin_login',
-          targetUserId: null,
-          targetUsername: null,
-          details: 'Admin signed in via login page',
-          ip: String(req.ip || ''),
-          createdAt: new Date()
-        }).catch(() => {});
       }
 
       return res.json({

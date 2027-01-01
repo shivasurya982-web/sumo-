@@ -1,13 +1,14 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const { compareAsync } = require('../services/bcrypt-pool');
+const { compareAsync, hashAsync } = require('../services/bcrypt-pool');
 const {
   isDbReady,
   waitForDbReady,
   usersCol,
   friendshipsCol,
   passwordResetsCol,
+  recoveryLocksCol,
   siteStatsCol,
   pwaEventsCol,
   adminLogsCol,
@@ -18,11 +19,16 @@ const {
   isConfiguredAdminUser,
   signAdminToken,
   revokeToken,
-  requireAdmin
+  requireAdmin,
+  requireAdminAccount
 } = require('../middleware/auth');
+const { normalizeSecretHint } = require('./auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 
 const RESET_LINK_TTL_MS = 15 * 60 * 1000;
+const CONSOLE_MIN_LEN = 8;
+const CONSOLE_MAX_ATTEMPTS = 5;
+const CONSOLE_LOCK_MS = 15 * 60 * 1000;
 const DUMMY_ADMIN_HASH = bcrypt.hashSync('sumo_party_admin_dummy_compare_value_!@#987', 10);
 
 function escapeRegex(str) {
@@ -167,6 +173,246 @@ function createAdminRouter(presenceService, roomsMap, wss, evictUserFromRooms) {
     }
   });
 
+  // Set or update separate Admin Console password & hint (verified via admin's account login password)
+  router.post('/console/credentials', requireAdminAccount, async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const accountPassword = String(body.accountPassword || '');
+      const consolePassword = String(body.consolePassword || '');
+      const confirmConsolePassword = String(body.confirmConsolePassword || '');
+      const normalizedHint = normalizeSecretHint(
+        body.consoleHint !== undefined ? body.consoleHint : body.hint
+      );
+
+      if (!accountPassword) {
+        return res.status(400).json({ error: 'Enter your admin account password to change Admin Console security.' });
+      }
+      if (consolePassword.length < CONSOLE_MIN_LEN) {
+        return res.status(400).json({ error: `Admin Console password must be at least ${CONSOLE_MIN_LEN} characters.` });
+      }
+      if (consolePassword !== confirmConsolePassword) {
+        return res.status(400).json({ error: 'Admin Console passwords do not match.' });
+      }
+      if (consolePassword === accountPassword) {
+        return res.status(400).json({ error: 'Admin Console password must be different from your admin account password.' });
+      }
+      if (normalizedHint.length < 2 || normalizedHint.length > 100) {
+        return res.status(400).json({ error: 'Admin Console hint must be 2–100 characters.' });
+      }
+      if (
+        normalizedHint === normalizeSecretHint(consolePassword) ||
+        normalizedHint === normalizeSecretHint(accountPassword) ||
+        normalizedHint === normalizeSecretHint(req.adminUser.username)
+      ) {
+        return res.status(400).json({ error: 'Admin Console hint cannot be the same as your password or username.' });
+      }
+
+      const fullUser = await usersCol().findOne(
+        { _id: req.adminUser._id },
+        { projection: { passwordHash: 1, hintAnswerHash: 1 } }
+      );
+      if (!fullUser || !fullUser.passwordHash) {
+        return res.status(404).json({ error: 'Not found.' });
+      }
+      const acctOk = await compareAsync(accountPassword, fullUser.passwordHash);
+      if (!acctOk) {
+        return res.status(401).json({ error: 'Incorrect admin account password.' });
+      }
+      if (fullUser.hintAnswerHash) {
+        const sameAcctHint = await compareAsync(normalizedHint, fullUser.hintAnswerHash);
+        if (sameAcctHint) {
+          return res.status(400).json({ error: 'Admin Console hint must be different from your admin account hint.' });
+        }
+      }
+
+      const [consolePwHash, consoleHintHash] = await Promise.all([
+        hashAsync(consolePassword, 10),
+        hashAsync(normalizedHint, 10)
+      ]);
+
+      await usersCol().updateOne(
+        { _id: req.adminUser._id },
+        {
+          $set: {
+            adminConsolePasswordHash: consolePwHash,
+            adminConsoleHintHash: consoleHintHash,
+            hasAdminConsolePassword: true,
+            hasAdminConsoleHint: true,
+            adminConsoleUpdatedAt: new Date()
+          }
+        }
+      );
+
+      await logAdminAction(req.adminUser, 'set_console_credentials', null, 'Updated separate Admin Console password & hint', req);
+      return res.json({
+        ok: true,
+        hasAdminConsolePassword: true,
+        hasAdminConsoleHint: true,
+        message: 'Separate Admin Console password & hint saved!'
+      });
+    } catch (err) {
+      console.error('[Admin] Console credentials error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not save Admin Console credentials.' });
+    }
+  });
+
+  // Unlock Admin Console using the separate Admin Console password
+  router.post('/console/unlock', requireAdminAccount, adminLoginLimiter, async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const consolePassword = String(body.consolePassword || '');
+      const uid = String(req.adminUser._id);
+      const lockKey = `adm_unlock:${uid}`;
+      const locksCol = recoveryLocksCol();
+      const now = new Date();
+
+      const existingLock = await locksCol.findOne({ key: lockKey });
+      if (existingLock && existingLock.lockedUntil && new Date(existingLock.lockedUntil) > now) {
+        const retryAfterSec = Math.max(1, Math.ceil((new Date(existingLock.lockedUntil).getTime() - now.getTime()) / 1000));
+        res.setHeader('Retry-After', String(retryAfterSec));
+        return res.status(429).json({
+          error: 'Too many wrong Admin Console passwords. Locked for 15 minutes.',
+          retryAfterSec
+        });
+      }
+
+      const fullUser = await usersCol().findOne(
+        { _id: req.adminUser._id },
+        { projection: { adminConsolePasswordHash: 1 } }
+      );
+      if (!fullUser || !fullUser.adminConsolePasswordHash) {
+        return res.status(400).json({
+          error: 'Admin Console password is not set yet. Set it in Admin Console Security on your profile first.',
+          needsSetup: true
+        });
+      }
+      if (!consolePassword) {
+        return res.status(400).json({ error: 'Enter your Admin Console password.' });
+      }
+
+      const matched = await compareAsync(consolePassword, fullUser.adminConsolePasswordHash);
+      if (!matched) {
+        const priorExpired = existingLock && existingLock.lockedUntil && new Date(existingLock.lockedUntil) <= now;
+        const nextAttempts = (priorExpired ? 0 : (existingLock && existingLock.attempts ? existingLock.attempts : 0)) + 1;
+        if (nextAttempts >= CONSOLE_MAX_ATTEMPTS) {
+          const lockedUntil = new Date(Date.now() + CONSOLE_LOCK_MS);
+          await locksCol.updateOne(
+            { key: lockKey },
+            { $set: { key: lockKey, attempts: nextAttempts, lockedUntil, updatedAt: now, expiresAt: new Date(lockedUntil.getTime() + 60000) } },
+            { upsert: true }
+          );
+          return res.status(429).json({ error: 'Too many wrong Admin Console passwords. Locked for 15 minutes.' });
+        }
+        await locksCol.updateOne(
+          { key: lockKey },
+          { $set: { key: lockKey, attempts: nextAttempts, lockedUntil: null, updatedAt: now, expiresAt: new Date(Date.now() + 30 * 60 * 1000) } },
+          { upsert: true }
+        );
+        return res.status(401).json({
+          error: `Incorrect Admin Console password (${CONSOLE_MAX_ATTEMPTS - nextAttempts} attempts remaining).`
+        });
+      }
+
+      await locksCol.deleteOne({ key: lockKey });
+      const { token, expiresInSec } = signAdminToken(req.adminUser);
+      await logAdminAction(req.adminUser, 'admin_login', null, 'Unlocked Admin Console with console password', req);
+      return res.json({
+        ok: true,
+        token,
+        expiresInSec
+      });
+    } catch (err) {
+      console.error('[Admin] Console unlock error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not unlock Admin Console.' });
+    }
+  });
+
+  // Reset Admin Console password using the separate Admin Console hint
+  router.post('/console/recover', requireAdminAccount, adminLoginLimiter, async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const normalizedHint = normalizeSecretHint(body.consoleHint !== undefined ? body.consoleHint : body.hint);
+      const newConsolePassword = String(body.newConsolePassword || '');
+      const confirmConsolePassword = String(body.confirmConsolePassword || '');
+
+      if (!normalizedHint) {
+        return res.status(400).json({ error: 'Enter your separate Admin Console hint.' });
+      }
+      if (newConsolePassword.length < CONSOLE_MIN_LEN) {
+        return res.status(400).json({ error: `New Admin Console password must be at least ${CONSOLE_MIN_LEN} characters.` });
+      }
+      if (newConsolePassword !== confirmConsolePassword) {
+        return res.status(400).json({ error: 'Admin Console passwords do not match.' });
+      }
+
+      const uid = String(req.adminUser._id);
+      const lockKey = `adm_recover:${uid}`;
+      const locksCol = recoveryLocksCol();
+      const now = new Date();
+      const existingLock = await locksCol.findOne({ key: lockKey });
+      if (existingLock && existingLock.lockedUntil && new Date(existingLock.lockedUntil) > now) {
+        const retryAfterSec = Math.max(1, Math.ceil((new Date(existingLock.lockedUntil).getTime() - now.getTime()) / 1000));
+        res.setHeader('Retry-After', String(retryAfterSec));
+        return res.status(429).json({ error: 'Too many wrong Admin Console hints. Locked for 15 minutes.', retryAfterSec });
+      }
+
+      const fullUser = await usersCol().findOne(
+        { _id: req.adminUser._id },
+        { projection: { passwordHash: 1, adminConsoleHintHash: 1 } }
+      );
+      if (!fullUser || !fullUser.adminConsoleHintHash) {
+        return res.status(400).json({ error: 'No separate Admin Console hint is set. Reset it in your profile using your admin account password.' });
+      }
+
+      const hintMatched = await compareAsync(normalizedHint, fullUser.adminConsoleHintHash);
+      if (!hintMatched) {
+        const priorExpired = existingLock && existingLock.lockedUntil && new Date(existingLock.lockedUntil) <= now;
+        const nextAttempts = (priorExpired ? 0 : (existingLock && existingLock.attempts ? existingLock.attempts : 0)) + 1;
+        if (nextAttempts >= CONSOLE_MAX_ATTEMPTS) {
+          const lockedUntil = new Date(Date.now() + CONSOLE_LOCK_MS);
+          await locksCol.updateOne(
+            { key: lockKey },
+            { $set: { key: lockKey, attempts: nextAttempts, lockedUntil, updatedAt: now, expiresAt: new Date(lockedUntil.getTime() + 60000) } },
+            { upsert: true }
+          );
+          return res.status(429).json({ error: 'Too many wrong Admin Console hints. Locked for 15 minutes.' });
+        }
+        await locksCol.updateOne(
+          { key: lockKey },
+          { $set: { key: lockKey, attempts: nextAttempts, lockedUntil: null, updatedAt: now, expiresAt: new Date(Date.now() + 30 * 60 * 1000) } },
+          { upsert: true }
+        );
+        return res.status(401).json({
+          error: `Incorrect Admin Console hint (${CONSOLE_MAX_ATTEMPTS - nextAttempts} attempts remaining).`
+        });
+      }
+
+      const sameAsAcctPw = await compareAsync(newConsolePassword, fullUser.passwordHash);
+      if (sameAsAcctPw) {
+        return res.status(400).json({ error: 'Admin Console password must be different from your admin account password.' });
+      }
+      if (normalizeSecretHint(newConsolePassword) === normalizedHint) {
+        return res.status(400).json({ error: 'Admin Console password cannot match its hint.' });
+      }
+
+      const newHash = await hashAsync(newConsolePassword, 10);
+      await usersCol().updateOne(
+        { _id: req.adminUser._id },
+        { $set: { adminConsolePasswordHash: newHash, adminConsoleUpdatedAt: now } }
+      );
+      await locksCol.deleteOne({ key: lockKey });
+      await locksCol.deleteOne({ key: `adm_unlock:${uid}` });
+      await logAdminAction(req.adminUser, 'recover_console_password', null, 'Reset Admin Console password via console hint', req);
+      return res.json({
+        ok: true,
+        message: 'Admin Console password updated! Enter your new password to unlock.'
+      });
+    } catch (err) {
+      console.error('[Admin] Console recover error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not recover Admin Console password.' });
+    }
+  });
+
   // Protect EVERY subsequent /api/admin/* route strictly on the server
   router.use(requireAdmin);
 
@@ -281,7 +527,9 @@ function createAdminRouter(presenceService, roomsMap, wss, evictUserFromRooms) {
               passwordHash: 0,
               hintAnswerHash: 0,
               hintQuestion: 0,
-              avatarImage: 0
+              avatarImage: 0,
+              adminConsolePasswordHash: 0,
+              adminConsoleHintHash: 0
             }
           }
         ]).toArray()
@@ -341,7 +589,7 @@ function createAdminRouter(presenceService, roomsMap, wss, evictUserFromRooms) {
             }
           }
         },
-        { $project: { passwordHash: 0, hintAnswerHash: 0, hintQuestion: 0, avatarImage: 0 } }
+        { $project: { passwordHash: 0, hintAnswerHash: 0, hintQuestion: 0, avatarImage: 0, adminConsolePasswordHash: 0, adminConsoleHintHash: 0 } }
       ]).toArray();
       const u = docs[0];
       if (!u) return res.status(404).json({ error: 'User not found.' });

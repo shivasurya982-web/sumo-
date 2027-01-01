@@ -151,12 +151,12 @@
     backdrop.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(44,23,9,0.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;';
 
     backdrop.innerHTML = `
-      <div class="tactile-panel tactile-pop-in" style="width:100%;max-width:420px;padding:22px;text-align:left;font-family:var(--font-body,'Nunito',Arial,sans-serif);">
+      <div class="tactile-panel tactile-pop-in" style="width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px;text-align:left;font-family:var(--font-body,'Fredoka',Arial,sans-serif);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:2.5px dashed #d4b07e;">
-          <div id="pwaInstallGuideTitle" style="font-family:var(--font-display,'Fredoka',Arial,sans-serif);font-size:18px;font-weight:700;color:#3b2010;">Install Sumo Party</div>
-          <button type="button" id="pwaInstallGuideClose" aria-label="Close" class="btn-3d btn-3d-red" style="width:34px;height:34px;padding:0;font-size:18px;line-height:1;">&times;</button>
+          <div id="pwaInstallGuideTitle" style="font-family:var(--font-title,'Luckiest Guy','Fredoka',Arial,sans-serif);font-size:19px;font-weight:400;letter-spacing:0.03em;color:#3b2010;">Install Sumo Party</div>
+          <button type="button" id="pwaInstallGuideClose" aria-label="Close" class="btn-3d btn-3d-red" style="width:44px;height:44px;padding:0;font-size:20px;line-height:1;">&times;</button>
         </div>
-        <ol id="pwaInstallGuideSteps" style="padding-left:22px;margin:0 0 18px;font-size:13.5px;font-weight:700;line-height:1.55;color:#5d3a21;display:flex;flex-direction:column;gap:8px;"></ol>
+        <ol id="pwaInstallGuideSteps" style="padding-left:22px;margin:0 0 18px;font-size:13.5px;font-weight:600;line-height:1.55;color:#5d3a21;display:flex;flex-direction:column;gap:8px;"></ol>
         <button type="button" id="pwaInstallGuideOk" class="btn-3d btn-3d-orange" style="width:100%;padding:12px 18px;font-size:15px;">Got it</button>
       </div>
     `;

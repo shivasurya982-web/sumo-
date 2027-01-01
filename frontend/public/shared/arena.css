@@ -255,9 +255,10 @@
   background: linear-gradient(180deg, #fffdf5 0%, #f3e1bd 100%);
   border: 2px solid #f59e0b;
   color: #3b2010;
-  font-family: var(--font-display, 'Fredoka', 'Nunito', Arial, sans-serif);
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-display, 'Lilita One', 'Fredoka', Arial, sans-serif);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   line-height: 1.2;
   white-space: nowrap;
   max-width: 104px;

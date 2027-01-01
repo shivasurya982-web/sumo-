@@ -1249,11 +1249,18 @@
   setupLifecycleHandlers();
   setupDelegatedUiSounds();
 
-  // Warm up critical UI + default music buffers on idle if possible
+  // Warm up critical UI + default music buffers ONLY after first page load settles (or immediately on unlock)
   if (typeof window !== 'undefined') {
-    setTimeout(function () {
-      preloadCritical();
-    }, 350);
+    var scheduleAudioWarm = function () {
+      setTimeout(function () {
+        preloadCritical();
+      }, 1500);
+    };
+    if (document.readyState === 'complete') {
+      scheduleAudioWarm();
+    } else {
+      window.addEventListener('load', scheduleAudioWarm, { once: true });
+    }
   }
 
   window.SumoAudio = {

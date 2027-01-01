@@ -94,10 +94,10 @@ async function verifyAuthToken(token, opts = {}) {
     if (!oid) return null;
 
     const projection = opts.includeEmail
-      ? { passwordHash: 0, hintAnswerHash: 0, avatarImage: 0 }
+      ? { passwordHash: 0, hintAnswerHash: 0, avatarImage: 0, adminConsolePasswordHash: 0, adminConsoleHintHash: 0 }
       : (opts.includeAvatarImage === false
-        ? { passwordHash: 0, hintAnswerHash: 0, email: 0, avatarImage: 0 }
-        : { passwordHash: 0, hintAnswerHash: 0 });
+        ? { passwordHash: 0, hintAnswerHash: 0, email: 0, avatarImage: 0, adminConsolePasswordHash: 0, adminConsoleHintHash: 0 }
+        : { passwordHash: 0, hintAnswerHash: 0, adminConsolePasswordHash: 0, adminConsoleHintHash: 0 });
 
     const [revoked, user] = await Promise.all([
       isTokenRevoked(decoded.jti),
@@ -182,6 +182,30 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+async function requireAdminAccount(req, res, next) {
+  try {
+    if (!isDbReady()) {
+      await waitForDbReady(3500);
+    }
+    if (!isDbReady()) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    const token = extractBearerToken(req);
+    if (!token) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    const verified = await verifyAuthToken(token, { includeAvatarImage: false, includeEmail: true });
+    if (!verified || !isConfiguredAdminUser(verified.user)) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    req.adminUser = verified.user;
+    req.authDecoded = verified.decoded;
+    return next();
+  } catch {
+    return res.status(404).json({ error: 'Not found.' });
+  }
+}
+
 async function optionalAuth(req, res, next) {
   try {
     const token = extractBearerToken(req);
@@ -208,5 +232,6 @@ module.exports = {
   requireAuth,
   requireAuthLight,
   requireAdmin,
+  requireAdminAccount,
   optionalAuth
 };

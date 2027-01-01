@@ -78,7 +78,7 @@ const envBanner = `window.SUMO_CONFIG = Object.assign({}, window.SUMO_CONFIG || 
 fs.writeFileSync(path.join(distDir, 'shared', 'config.js'), envBanner + baseConfigSrc, 'utf8');
 
 // Safely strip CSS comments & redundant blank lines in dist/shared/*.css
-for (const cssName of ['theme.css', 'arena.css']) {
+for (const cssName of ['fonts.css', 'theme.css', 'arena.css']) {
   const cssPath = path.join(distDir, 'shared', cssName);
   if (fs.existsSync(cssPath)) {
     const raw = fs.readFileSync(cssPath, 'utf8');
