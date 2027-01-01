@@ -16,9 +16,9 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=46">
-  <link rel="stylesheet" href="/shared/theme.css?v=46">
-  <link rel="stylesheet" href="/shared/arena.css?v=46">
+  <link rel="stylesheet" href="/shared/fonts.css?v=47">
+  <link rel="stylesheet" href="/shared/theme.css?v=47">
+  <link rel="stylesheet" href="/shared/arena.css?v=47">
   <title>Sumo Party</title>
   <style>
     :root {
@@ -89,8 +89,8 @@
       display: none !important;
     }
 
-    /* ── Wide-screen unified 3-column architecture ── */
-    @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+    /* ── Wide-screen unified 3-column laptop/desktop architecture ── */
+    @media (min-width: 960px) and (min-height: 540px) {
       #welcomeScreen:not(.hidden),
       #setupScreen:not(.hidden),
       #lobbyScreen:not(.hidden),
@@ -106,7 +106,8 @@
       }
 
       #gameScreen:not(.hidden) .game-top-bar,
-      #gameScreen:not(.hidden) .game-bottom-bar {
+      #gameScreen:not(.hidden) .game-bottom-bar,
+      #gameScreen:not(.hidden) .ls-side-col {
         display: none !important;
       }
 
@@ -237,8 +238,8 @@
       max-width: 480px;
     }
 
-    /* ── Responsive Phone / Tablet / Portrait Layout ── */
-    @media (max-width: 899px), (max-aspect-ratio: 5/4) {
+    /* ── Responsive Phone Portrait / Narrow Layout ── */
+    @media (max-aspect-ratio: 5/4), (max-width: 599px) {
       #welcomeScreen:not(.hidden),
       #setupScreen:not(.hidden),
       #lobbyScreen:not(.hidden) {
@@ -324,7 +325,7 @@
       color: var(--text-dark);
       padding: 8px 12px;
       border-radius: 12px;
-      font-family: var(--font-display);
+      font-family: var(--font-body);
       font-weight: 700;
       font-size: 13.5px;
       text-align: center;
@@ -1202,12 +1203,16 @@
       color: var(--text-dark);
       padding: clamp(2px, 0.5vw, 4px) clamp(7px, 2vw, 11px);
       border-radius: 999px;
-      font-family: var(--font-display);
-      font-size: clamp(10px, 2.5vw, 12px);
+      font-family: var(--font-body);
+      font-size: clamp(10.5px, 2.3vw, 12.5px);
       font-weight: 700;
+      letter-spacing: 0.01em;
       border: 2px solid var(--mint-mid);
       box-shadow: 0 2px 0 var(--mint-rim);
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .host-conn-badge {
@@ -1342,41 +1347,322 @@
       border-top: 2px solid #241207;
     }
 
-    @media (max-height: 540px) and (orientation: landscape) {
-      .controls-hint { display: none; }
-      .match-info-bar {
-        padding: calc(3px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 3px calc(10px + env(safe-area-inset-left));
+    /* Hidden on desktop & portrait; displayed only in phone/tablet landscape 3-col match grid */
+    .ls-side-col {
+      display: none;
+    }
+
+    @media (orientation: landscape) and (max-height: 539px),
+           (orientation: landscape) and (max-width: 959px) and (min-aspect-ratio: 5/4) {
+      /* 1) Compact Welcome Screen (2-col landscape hero + cards) */
+      #welcomeScreen:not(.hidden) {
+        padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)) !important;
+        overflow-y: auto !important;
       }
-      .linear-scoreboard { padding: 3px 6px; gap: 4px; }
-      .player-score { flex-direction: row; gap: 5px; padding: 2px 7px; font-size: 10px; min-width: 0; }
-      .score-val { font-size: 13px; }
-      .team-banner { padding: 3px 10px; font-size: 10.5px; }
-      .host-status-row { padding: 3px calc(10px + env(safe-area-inset-right)) 3px calc(10px + env(safe-area-inset-left)); }
-      .constraint-gamepad {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        padding: 4px calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
+      #welcomeScreen .welcome-hero {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.15fr);
+        grid-template-rows: auto auto auto;
+        align-items: center;
+        column-gap: 16px;
+        row-gap: 8px;
+        text-align: left;
+        padding: 4px 0;
+        margin: auto;
+      }
+      #welcomeScreen .royal-emblem-wrap { display: none; }
+      #welcomeScreen .welcome-title {
+        grid-column: 1; font-size: clamp(28px, 4.5vw, 40px) !important; margin-bottom: 0;
+      }
+      #welcomeScreen .welcome-tagline {
+        grid-column: 1; margin-bottom: 2px; font-size: 12.5px;
+      }
+      #welcomeScreen .welcome-meta-ribbon {
+        grid-column: 1; justify-content: flex-start; margin-bottom: 4px; gap: 5px;
+      }
+      #welcomeScreen .meta-pill { font-size: 11px; padding: 3px 9px; }
+      #welcomeScreen .start-welcome-btn {
+        grid-column: 1; max-width: 280px; padding: 11px 18px; font-size: 16px;
+      }
+      #welcomeScreen .welcome-feature-grid {
+        grid-column: 2; grid-row: 1 / span 5;
+        grid-template-columns: 1fr; gap: 8px; margin-top: 0;
+      }
+      #welcomeScreen .welcome-feature-card { padding: 8px 10px; gap: 9px; }
+      #welcomeScreen .fc-icon { width: 34px; height: 34px; border-radius: 10px; }
+      #welcomeScreen .fc-title { font-size: 13px; margin-bottom: 1px; }
+      #welcomeScreen .fc-desc { font-size: 11px; line-height: 1.25; }
+
+      /* 2) Setup & Lobby Screens: 3 scrollable columns matching laptop layout */
+      #setupScreen:not(.hidden),
+      #lobbyScreen:not(.hidden) {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: stretch !important;
+        padding: calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)) !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100% !important;
+        overflow: hidden !important;
+        gap: 8px !important;
+      }
+      #setupScreen .page-side-panel,
+      #lobbyScreen .page-side-panel {
+        display: flex !important;
+        flex-direction: column !important;
+        width: clamp(190px, 31vw, 290px) !important;
+        min-width: 175px !important;
+        height: 100% !important;
+        padding: 4px 2px !important;
+        overflow-y: auto !important;
+      }
+      #setupScreen .rail-card,
+      #lobbyScreen .rail-card {
+        padding: 10px 10px !important;
+        border-radius: 16px !important;
+      }
+      #setupScreen .page-center-stage,
+      #lobbyScreen .page-center-stage {
+        flex: 1 1 0 !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        padding: 6px 6px !important;
+        overflow-y: auto !important;
+        justify-content: flex-start !important;
+        order: 0 !important;
+      }
+      #setupScreen .setup-logo-emblem,
+      #lobbyScreen .lobby-logo-emblem {
+        width: 52px; height: 52px; padding: 5px; margin: 0 auto 6px auto; border-width: 3px; outline-width: 2px;
+      }
+      #setupScreen .rules-nav-pill-btn { margin-bottom: 8px; padding: 6px 14px; font-size: 12px; }
+      #setupScreen .sub, #lobbyScreen .sub { margin-bottom: 8px; font-size: 11.5px; }
+      #lobbyScreen .room-code-ticket { padding: 8px 16px; margin-bottom: 10px; }
+      #lobbyScreen .room-code { font-size: 28px; letter-spacing: 5px; }
+      .host-p1-toggle-row { padding: 6px 10px; font-size: 12px; margin-bottom: 8px; }
+      .start-instant-btn { padding: 10px 16px !important; font-size: 15px !important; }
+      .panel-header-title { font-size: 13.5px; margin-bottom: 8px; padding-bottom: 5px; }
+      .section { margin-bottom: 8px; }
+      .label { font-size: 11.5px; margin-bottom: 3px; }
+      .segmented button { min-height: 40px; padding: 5px 4px; font-size: 10.5px; }
+      .segmented button .btn-icon { display: none; }
+
+      /* 3) Host Match Screen: 3-Column Edge-Thumb Landscape Layout */
+      #gameScreen:not(.hidden) {
+        display: grid !important;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-columns: clamp(114px, 21vw, 178px) minmax(0, 1fr) clamp(114px, 21vw, 178px);
+        width: 100vw;
+        height: 100%;
+        height: min(100dvh, var(--app-h, 100dvh));
+        overflow: hidden;
+        padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+        background: #3d2210;
+      }
+      #gameScreen:not(.hidden) .side-panel,
+      #gameScreen:not(.hidden) .game-bottom-bar,
+      #gameScreen:not(.hidden) .controls-hint {
+        display: none !important;
+      }
+      #gameScreen:not(.hidden) .game-top-bar {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: nowrap;
+        background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+        border-bottom: 2.5px solid var(--mint-mid);
+        box-shadow: 0 2px 0 var(--mint-rim);
+        padding: max(3px, env(safe-area-inset-top)) 10px 4px 10px;
+        min-height: 36px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      #gameScreen:not(.hidden) .game-top-bar::-webkit-scrollbar { display: none; }
+      #gameScreen:not(.hidden) .match-info-bar {
+        background: transparent;
+        border: none;
+        padding: 0;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
         gap: 6px;
       }
-      .sumo-btn {
-        flex: 1 1 120px;
-        max-width: 240px;
+      #gameScreen:not(.hidden) .match-badge {
+        font-family: var(--font-body);
+        font-weight: 700;
+        font-size: 11.5px;
+        padding: 3px 9px;
+      }
+      #gameScreen:not(.hidden) .match-timer {
+        font-size: 13px;
+        padding: 2px 8px;
+      }
+      #gameScreen:not(.hidden) .team-banner {
+        background: #2b1608;
+        border: 1.5px solid #8a5832;
+        border-radius: 999px;
+        padding: 2px 9px;
+        gap: 8px;
+        font-size: 11px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #gameScreen:not(.hidden) .linear-scoreboard {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        gap: 5px;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        flex-shrink: 0;
+      }
+      #gameScreen:not(.hidden) .player-score {
+        flex-direction: row;
+        gap: 5px;
+        padding: 2px 8px;
+        min-width: 0;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      #gameScreen:not(.hidden) .score-val {
+        font-size: 14px;
+      }
+
+      #gameScreen:not(.hidden) .relative-ring-container {
+        grid-column: 2;
+        grid-row: 2;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+      #gameScreen:not(.hidden) .ls-side-col {
+        grid-row: 2;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) 6px;
+        min-width: 0;
+        min-height: 0;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,215,165,0.04) 0px, rgba(255,215,165,0.04) 2px, rgba(0,0,0,0.09) 2px, rgba(0,0,0,0.09) 10px),
+          linear-gradient(180deg, #5d371d 0%, #412310 100%);
+        z-index: 6;
+      }
+      #gameScreen:not(.hidden) .ls-side-left {
+        grid-column: 1;
+        border-right: 3px solid #2b1507;
+      }
+      #gameScreen:not(.hidden) .ls-side-right {
+        grid-column: 3;
+        border-left: 3px solid #2b1507;
+      }
+      .ls-corner-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .ls-side-left .ls-corner-actions { justify-content: flex-start; }
+      .ls-side-right .ls-corner-actions { justify-content: flex-end; }
+      .ls-corner-btn {
         min-height: 44px;
-        height: clamp(44px, 11dvh, 48px);
-        padding: 4px 10px;
-        font-size: 12.5px;
+        min-width: 44px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 2px solid #9e6b3d;
+        background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
+        color: var(--text-dark);
+        font-family: var(--font-display);
+        font-size: 11.5px;
+        font-weight: 400;
+        box-shadow: 0 3px 0 #7b4d27;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .ls-corner-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #7b4d27;
+      }
+      .ls-icon-btn {
+        padding: 6px 9px;
+      }
+      .ls-push-stack {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 7px;
+      }
+      .ls-push-stack .ls-sumo-btn {
+        width: 100%;
+        flex: 0.78 1 0;
+        min-height: 80px;
+        max-height: 220px;
+        padding: 8px 6px;
+        border-radius: 20px;
+        font-size: clamp(13px, 2.3vw, 17px);
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+        line-height: 1.1;
+        touch-action: none;
+      }
+      .ls-push-stack.is-multi .ls-sumo-btn {
+        flex: 1 1 0;
+        min-height: 44px;
+        max-height: 98px;
+        padding: 5px 6px;
         border-radius: 14px;
-        box-shadow: 0 4px 0 rgba(40, 16, 6, 0.72), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+        font-size: clamp(11px, 1.9vw, 13.5px);
+        flex-direction: row;
+        gap: 5px;
       }
-      .constraint-gamepad.single-push .sumo-btn {
-        max-width: 280px;
+      .ls-push-stack.is-multi .ls-sumo-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      /* Modals fit cleanly on short 360px-412px landscape */
+      .info-modal-card {
+        max-height: calc(100dvh - 16px);
+        padding: 14px 16px;
+      }
+      #victoryModal .victory-card {
+        max-height: calc(100dvh - 16px);
+        max-width: min(500px, 94vw);
+        padding: 12px 16px;
+      }
+      #victoryModal .victory-trophy { margin-bottom: 2px; }
+      #victoryModal .victory-trophy svg { width: 38px; height: 38px; }
+      #victoryModal .victory-title { font-size: clamp(20px, 3.8vw, 25px); margin-bottom: 2px; }
+      #victoryModal .victory-subtitle { margin-bottom: 8px; font-size: 12px; }
+      #victoryModal .victory-scores { margin-bottom: 10px; padding: 7px 10px; }
+      #victoryModal .victory-actions {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 10px;
+        align-items: stretch;
+      }
+      #victoryModal .victory-actions .big-btn {
+        width: auto;
+        flex: 1 1 0;
         min-height: 44px;
-        height: clamp(44px, 11.5dvh, 52px);
-        font-size: 14.5px;
+        padding: 10px 14px !important;
+        font-size: 13.5px !important;
       }
-      .rematch-bar { padding: 4px calc(10px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); gap: 6px; }
-      .rematch-bar button { min-height: 44px; padding: 6px 12px; font-size: 12px; box-shadow: 0 2px 0 #7b4d27; }
     }
 
     .rematch-bar button {
@@ -2355,7 +2641,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=46"></script>
+  <script src="/shared/loading-screen.js?v=47"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -3032,6 +3318,13 @@
         <div class="controls-hint" id="topControlsHint">Keys: P1=[A] · P2=[c] · P3=[h] · P4=[k] · P5=[4] · P6=[3] (or tap player buttons below)</div>
       </div>
 
+      <div class="ls-side-col ls-side-left" id="landscapeLeftCol">
+        <div class="ls-corner-actions">
+          <button type="button" id="lsResetBtn" class="ls-corner-btn" title="Reset Round">↻ Reset</button>
+        </div>
+        <div class="ls-push-stack" id="lsLeftPad"></div>
+      </div>
+
       <div class="relative-ring-container" id="arena">
         <div class="arena-scaler" id="arenaScaler">
           <!-- Raised Clay Platform (Dohyo-ba) -->
@@ -3069,6 +3362,17 @@
           <div class="countdown-num" id="countdownNum">3</div>
           <div class="countdown-sub" id="countdownSub">Get Ready!</div>
         </div>
+      </div>
+
+      <div class="ls-side-col ls-side-right" id="landscapeRightCol">
+        <div class="ls-corner-actions">
+          <button type="button" id="lsChatBtn" class="ls-corner-btn hidden" title="Room Chat">💬<span class="sumo-chat-badge hidden" data-chat-badge-mirror>0</span></button>
+          <button type="button" id="lsSetupBtn" class="ls-corner-btn" title="Setup / Leave">Setup</button>
+          <button type="button" id="lsAudioBtn" data-audio-settings class="ls-corner-btn ls-icon-btn" title="Settings" aria-label="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+        <div class="ls-push-stack" id="lsRightPad"></div>
       </div>
 
       <!-- BOTTOM BAR (small screens only) -->
@@ -3151,9 +3455,9 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
-  <script src="shared/arena-renderer.js?v=46"></script>
-  <script src="shared/sumo-physics.js?v=46"></script>
-  <script src="shared/net-sync.js?v=46"></script>
+  <script src="shared/arena-renderer.js?v=47"></script>
+  <script src="shared/sumo-physics.js?v=47"></script>
+  <script src="shared/net-sync.js?v=47"></script>
   <script src="shared/auth-client.js"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
@@ -4290,58 +4594,70 @@
       }
     }
 
+    function performResetScoresOrRound() {
+      if (isOnlineServerAuthMatch()) {
+        matchOver = false;
+        lastWinnerInfo = null;
+        document.getElementById('victoryModal').classList.add('hidden');
+        hostNetSync.reset();
+        wsSend({ type: 'reset_round' });
+        return;
+      }
+      players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
+      updateTeamBanner();
+      matchOver = false;
+      lastWinnerInfo = null;
+      resetPositions();
+      if (useCountdown) {
+        startCountdown(() => { if (matchRule === 'time') startMatchTimer(); });
+      } else {
+        if (matchRule === 'time') startMatchTimer();
+        flashCallout('Scores reset!');
+      }
+      broadcastGameState(true);
+    }
+
+    async function confirmAndResetMatch() {
+      if (window.SumoAuth && typeof SumoAuth.confirmDialog === 'function') {
+        const ok = await SumoAuth.confirmDialog({
+          title: 'Reset Round?',
+          message: 'Reset current round positions and scores?',
+          confirmLabel: 'Reset Round'
+        });
+        if (!ok) return;
+      }
+      performResetScoresOrRound();
+    }
+
+    async function confirmAndReturnFromGame() {
+      if (window.SumoAuth && typeof SumoAuth.confirmDialog === 'function') {
+        const ok = await SumoAuth.confirmDialog({
+          title: 'Leave Match?',
+          message: roomCode ? 'This will close the current room and return to setup.' : 'Leave this match and return to setup?',
+          confirmLabel: 'Leave Match'
+        });
+        if (!ok) return;
+      }
+      returnFromGame();
+    }
+
     document.getElementById('startMatchBtn').addEventListener('click', () => {
-      if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
+      if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported(true);
       startGame();
     });
     document.getElementById('backToSetupBtn').addEventListener('click', () => location.reload());
-    document.getElementById('setupBtn').addEventListener('click', returnFromGame);
+    document.getElementById('setupBtn').addEventListener('click', confirmAndReturnFromGame);
+    document.getElementById('lsSetupBtn').addEventListener('click', confirmAndReturnFromGame);
+    document.getElementById('lsChatBtn').addEventListener('click', () => {
+      if (mobileChatWidget && typeof mobileChatWidget.toggle === 'function') {
+        mobileChatWidget.toggle();
+      }
+    });
     // Panel action buttons (wide screen)
-    document.getElementById('panelResetBtn').addEventListener('click', () => {
-      if (isOnlineServerAuthMatch()) {
-        matchOver = false;
-        lastWinnerInfo = null;
-        document.getElementById('victoryModal').classList.add('hidden');
-        hostNetSync.reset();
-        wsSend({ type: 'reset_round' });
-        return;
-      }
-      players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
-      updateTeamBanner();
-      matchOver = false;
-      lastWinnerInfo = null;
-      resetPositions();
-      if (useCountdown) {
-        startCountdown(() => { if (matchRule === 'time') startMatchTimer(); });
-      } else {
-        if (matchRule === 'time') startMatchTimer();
-        flashCallout('Scores reset!');
-      }
-      broadcastGameState(true);
-    });
+    document.getElementById('panelResetBtn').addEventListener('click', performResetScoresOrRound);
     document.getElementById('panelSetupBtn').addEventListener('click', returnFromGame);
-    document.getElementById('resetScoresBtn').addEventListener('click', () => {
-      if (isOnlineServerAuthMatch()) {
-        matchOver = false;
-        lastWinnerInfo = null;
-        document.getElementById('victoryModal').classList.add('hidden');
-        hostNetSync.reset();
-        wsSend({ type: 'reset_round' });
-        return;
-      }
-      players.forEach(p => { p.score = 0; const sEl = document.getElementById('s' + (p.index + 1)); if (sEl) sEl.textContent = '0'; const psEl = document.getElementById('ps' + (p.index + 1)); if (psEl) psEl.textContent = '0'; });
-      updateTeamBanner();
-      matchOver = false;
-      lastWinnerInfo = null;
-      resetPositions();
-      if (useCountdown) {
-        startCountdown(() => { if (matchRule === 'time') startMatchTimer(); });
-      } else {
-        if (matchRule === 'time') startMatchTimer();
-        flashCallout('Scores reset!');
-      }
-      broadcastGameState(true);
-    });
+    document.getElementById('resetScoresBtn').addEventListener('click', confirmAndResetMatch);
+    document.getElementById('lsResetBtn').addEventListener('click', confirmAndResetMatch);
 
     // Victory modal buttons
     document.getElementById('rematchBtn').addEventListener('click', () => {
@@ -4401,15 +4717,27 @@
 
     const HAND_PUSH_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v5"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>`;
 
-    function makePushPadButton(p, clsName, isSingleHost) {
+    function isTouchUiDevice() {
+      try {
+        return Boolean(
+          (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+          ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth < 1024)
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    function makePushPadButton(p, clsName, isSingleHost, hideKeyLabel) {
       const displayName = playerNames[p.index] || `P${p.index + 1}`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = clsName;
       btn.dataset.playerIndex = String(p.index);
       btn.style.background = p.color;
-      btn.title = 'Control wrestler via keyboard key or tap';
-      const label = isSingleHost ? `PUSH (${displayName})` : `PUSH ${displayName} (${KEY_LABELS[p.index]})`;
+      btn.title = 'Tap to PUSH';
+      const suppressKeys = Boolean(hideKeyLabel || isTouchUiDevice());
+      const label = (isSingleHost || suppressKeys) ? `PUSH ${displayName}` : `PUSH ${displayName} (${KEY_LABELS[p.index]})`;
       btn.innerHTML = `${HAND_PUSH_SVG}<span>${label}</span>`;
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -4429,13 +4757,19 @@
       const gamepad = document.getElementById('gamepad');
       const panelScoreboard = document.getElementById('panelScoreboard');
       const panelGamepad = document.getElementById('panelGamepad');
+      const lsLeftPad = document.getElementById('lsLeftPad');
+      const lsRightPad = document.getElementById('lsRightPad');
       scoreboard.innerHTML = ''; gamepad.innerHTML = '';
       if (panelScoreboard) panelScoreboard.innerHTML = '';
       if (panelGamepad) panelGamepad.innerHTML = '';
+      if (lsLeftPad) lsLeftPad.innerHTML = '';
+      if (lsRightPad) lsRightPad.innerHTML = '';
 
       const hostTargetIdx = getHostTargetSlot();
       const singleHostMode = !!((roomCode && isHostPlaying()) || aiMode);
       gamepad.classList.toggle('single-push', singleHostMode);
+      if (lsLeftPad) lsLeftPad.classList.toggle('is-multi', !singleHostMode && players.length > 2);
+      if (lsRightPad) lsRightPad.classList.toggle('is-multi', !singleHostMode && players.length > 2);
 
       players.forEach(p => {
         const displayName = playerNames[p.index] || `P${p.index + 1}`;
@@ -4456,7 +4790,15 @@
 
         // Small-screen gamepad button (if Host is playing on this screen, show only Host's chosen slot PUSH button)
         if (!singleHostMode || p.index === hostTargetIdx) {
-          gamepad.appendChild(makePushPadButton(p, 'sumo-btn', singleHostMode));
+          gamepad.appendChild(makePushPadButton(p, 'sumo-btn', singleHostMode, false));
+          // Landscape 3-column pads: single human on Right thumb; 2P-6P split Left (P1,P3,P5) & Right (P2,P4,P6)
+          if (singleHostMode) {
+            if (lsRightPad) lsRightPad.appendChild(makePushPadButton(p, 'sumo-btn ls-sumo-btn', true, true));
+          } else if (p.index % 2 === 0) {
+            if (lsLeftPad) lsLeftPad.appendChild(makePushPadButton(p, 'sumo-btn ls-sumo-btn', false, true));
+          } else {
+            if (lsRightPad) lsRightPad.appendChild(makePushPadButton(p, 'sumo-btn ls-sumo-btn', false, true));
+          }
         }
 
         // Wide-screen panel scoreboard
@@ -4495,7 +4837,7 @@
 
         // Wide-screen panel gamepad button
         if (panelGamepad && (!singleHostMode || p.index === hostTargetIdx)) {
-          panelGamepad.appendChild(makePushPadButton(p, 'panel-gamepad-btn', singleHostMode));
+          panelGamepad.appendChild(makePushPadButton(p, 'panel-gamepad-btn', singleHostMode, false));
         }
       });
       for (let i = 0; i < 6; i++) {
@@ -4729,7 +5071,7 @@
         { text: '3', sub: aiMode ? 'You vs AI Bot — Ready!' : 'Get Ready!', delay: 0 },
         { text: '2', sub: 'Set Stance…', delay: 800 },
         { text: '1', sub: 'Hold Steady…', delay: 1600 },
-        { text: 'FIGHT!', sub: 'Tap PUSH or Key [A]!', delay: 2400 }
+        { text: 'FIGHT!', sub: isTouchUiDevice() ? 'Tap PUSH!' : 'Tap PUSH or Key [A]!', delay: 2400 }
       ];
       overlay.classList.remove('hidden');
       steps.forEach((step, idx) => {
@@ -5631,7 +5973,12 @@
       }
 
       const backLabel = hostUser ? 'Setup / New Room' : 'Back to Home';
+      const lsBackShort = hostUser ? 'Setup' : 'Home';
       const vBackLabel = hostUser ? 'Back to Setup' : 'Back to Home';
+      const lsChatBtn = document.getElementById('lsChatBtn');
+      const lsSetupBtn = document.getElementById('lsSetupBtn');
+      if (lsChatBtn) lsChatBtn.classList.toggle('hidden', !activeRoom);
+      if (lsSetupBtn) lsSetupBtn.textContent = lsBackShort;
       const sBtn = document.getElementById('setupBtn');
       const psBtn = document.getElementById('panelSetupBtn');
       const vsBtn = document.getElementById('victorySetupBtn');

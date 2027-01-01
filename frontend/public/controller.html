@@ -16,9 +16,9 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=46">
-  <link rel="stylesheet" href="/shared/theme.css?v=46">
-  <link rel="stylesheet" href="/shared/arena.css?v=46">
+  <link rel="stylesheet" href="/shared/fonts.css?v=47">
+  <link rel="stylesheet" href="/shared/theme.css?v=47">
+  <link rel="stylesheet" href="/shared/arena.css?v=47">
   <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
@@ -273,12 +273,12 @@
       background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-mid) 100%);
       border: 2px solid var(--mint-mid);
       color: var(--text-dark);
-      font-family: var(--font-display);
-      font-weight: 400;
-      font-size: clamp(10.5px, 2.5vw, 12px);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: clamp(10.5px, 2.3vw, 12.5px);
       padding: clamp(2px, 0.5vw, 3px) clamp(6px, 2vw, 9px);
       border-radius: 999px;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.01em;
       box-shadow: 0 2px 0 var(--mint-rim);
       white-space: nowrap;
     }
@@ -290,9 +290,9 @@
     }
 
     .match-status-badge {
-      font-family: var(--font-display);
-      font-weight: 400;
-      font-size: clamp(10px, 2.4vw, 11.5px);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: clamp(10px, 2.3vw, 11.5px);
       padding: clamp(2px, 0.5vw, 3px) clamp(7px, 2vw, 10px);
       border-radius: 999px;
       text-transform: uppercase;
@@ -739,40 +739,212 @@
       touch-action: none;
     }
 
-    @media (max-height: 500px) and (orientation: landscape) {
-      .ctrl-header {
-        padding: calc(4px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left));
+    .ctrl-top-strip {
+      display: contents;
+    }
+
+    .ctrl-left-col {
+      display: none;
+    }
+
+    @media (orientation: landscape) and (max-height: 539px),
+           (orientation: landscape) and (max-width: 959px) and (min-aspect-ratio: 5/4) {
+      /* Compact Join Card for short landscape + soft keyboard */
+      .screen#joinScreen:not(.hidden) {
+        padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+        overflow-y: auto;
       }
-      .ctrl-scoreboard { padding: 3px 6px; gap: 4px; }
-      .ctrl-score-chip { padding: 2px 7px; font-size: 10px; }
-      .ctrl-score-num { font-size: 13px; }
-      .ctrl-bottom-dock {
-        flex-direction: row;
-        flex-wrap: wrap;
+      .join-card {
+        width: min(560px, 100%);
+        padding: 14px 20px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px 16px;
+        align-items: center;
+        text-align: center;
+      }
+      .join-card-badge { grid-column: 1 / -1; justify-self: center; margin-bottom: 2px; }
+      input#codeInput { grid-column: 1; margin-bottom: 0; width: 100%; font-size: 24px; padding: 10px; }
+      button.action { grid-column: 2; max-width: none; min-width: 150px; padding: 12px 24px; }
+      .error-msg { grid-column: 1 / -1; margin-top: 2px; min-height: 14px; }
+      .join-card-actions { grid-column: 1 / -1; margin-top: 2px; }
+
+      /* 3-Column Edge-Thumb Controller Match Screen */
+      .play-shell:not(.hidden) {
+        display: grid !important;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-columns: clamp(92px, 14vw, 140px) minmax(0, 1fr) clamp(146px, 24vw, 210px);
+        max-width: 100vw;
+        width: 100vw;
+        height: min(100dvh, var(--app-h, 100dvh));
+        border-left: none;
+        border-right: none;
+        padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+      }
+      .ctrl-top-strip {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        display: flex !important;
+        flex-direction: row !important;
         align-items: center;
         justify-content: space-between;
-        padding: 4px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+        gap: 6px;
+        flex-wrap: nowrap;
+        background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+        border-bottom: 2.5px solid var(--mint-mid);
+        box-shadow: 0 2px 0 var(--mint-rim);
+        padding: max(3px, env(safe-area-inset-top)) 10px 4px 10px;
+        min-height: 36px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .ctrl-top-strip::-webkit-scrollbar { display: none; }
+      .ctrl-header {
+        background: transparent;
+        border: none;
+        padding: 0;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        gap: 4px;
+      }
+      .ctrl-room-group { gap: 4px; }
+      .ctrl-room-group .room-badge,
+      .ctrl-room-group .match-status-badge { font-size: 10.5px; padding: 2px 7px; }
+      .ctrl-room-group, .ctrl-header-right { flex-wrap: nowrap; margin-left: 0; }
+      .ctrl-scoreboard {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        gap: 4px;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+      }
+      .ctrl-score-chip { padding: 2px 6px; font-size: 10px; white-space: nowrap; }
+      .ctrl-score-num { font-size: 12.5px; }
+      .ctrl-team-bar {
+        background: #2b1608;
+        border: 1.5px solid #8a5832;
+        border-radius: 999px;
+        padding: 2px 9px;
         gap: 8px;
+        font-size: 11px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .ctrl-left-col {
+        grid-column: 1;
+        grid-row: 2;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) 6px;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,215,165,0.04) 0px, rgba(255,215,165,0.04) 2px, rgba(0,0,0,0.09) 2px, rgba(0,0,0,0.09) 10px),
+          linear-gradient(180deg, #5d371d 0%, #412310 100%);
+        border-right: 3px solid #261408;
+        min-width: 0;
+        z-index: 6;
+      }
+      .ctrl-corner-leave {
+        min-height: 44px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 2px solid #9e6b3d;
+        background: linear-gradient(180deg, #fffdf8 0%, #f5e5c7 100%);
+        color: var(--text-dark);
+        font-family: var(--font-display);
+        font-size: 11.5px;
+        font-weight: 400;
+        box-shadow: 0 3px 0 #7b4d27;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      .ctrl-corner-leave:active { transform: translateY(2px); box-shadow: 0 1px 0 #7b4d27; }
+      .ctrl-arena-wrap {
+        grid-column: 2;
+        grid-row: 2;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+      .ctrl-bottom-dock {
+        grid-column: 3;
+        grid-row: 2;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        border-top: none;
+        border-left: 3px solid #261408;
+        background:
+          repeating-linear-gradient(90deg, rgba(255,215,165,0.04) 0px, rgba(255,215,165,0.04) 2px, rgba(0,0,0,0.09) 2px, rgba(0,0,0,0.09) 10px),
+          linear-gradient(180deg, #5d371d 0%, #412310 100%);
+        padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) 6px;
+        gap: 8px;
+        min-width: 0;
+        min-height: 0;
+        z-index: 6;
       }
       .self-status-row {
-        width: auto;
-        flex: 0 1 auto;
-        font-size: 12px;
+        width: 100%;
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 6px;
+        font-size: 11px;
       }
-      .push-controls-row {
-        width: auto;
-        flex: 1 1 200px;
-        max-width: 300px;
-        padding-bottom: 5px;
+      .self-identity {
+        width: 100%;
+        justify-content: center;
+        font-size: 11.5px;
+      }
+      .chat-dock-slot {
+        width: 100%;
         justify-content: flex-end;
       }
-      .push-btn {
-        min-height: 44px;
-        height: clamp(44px, 11.5dvh, 56px);
-        font-size: clamp(16px, 3.6vw, 20px);
-        border-radius: 16px;
-        box-shadow: 0 5px 0 rgba(40, 16, 6, 0.78), 0 6px 12px rgba(20, 8, 2, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+      .push-controls-row {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        max-width: none;
+        padding-bottom: 0;
+        display: flex;
+        align-items: flex-end;
       }
+      .push-btn {
+        width: 100%;
+        max-width: none;
+        height: clamp(100px, 55dvh, 220px);
+        flex-direction: column;
+        font-size: clamp(14px, 2.5vw, 18px);
+        border-radius: 20px;
+        padding: 8px 6px;
+        text-align: center;
+        line-height: 1.1;
+      }
+      .ctrl-lobby-card {
+        max-width: min(560px, 94vw);
+        max-height: calc(100dvh - 54px);
+        padding: 12px 14px;
+      }
+      .ctrl-lobby-slots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .ctrl-lobby-team-head {
+        grid-column: 1 / -1;
+      }
+      .winner-card {
+        max-height: calc(100dvh - 54px);
+        padding: 12px 16px;
+      }
+      .spectator-controls-row { flex: 1 1 0; overflow-y: auto; justify-content: flex-end; }
     }
 
     .push-btn:active:not(:disabled),
@@ -851,7 +1023,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=46"></script>
+  <script src="/shared/loading-screen.js?v=47"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -897,24 +1069,29 @@
 
   <!-- LIVE SYNCHRONIZED ARENA + INDIVIDUAL CONTROLLER SCREEN -->
   <div class="play-shell hidden" id="playScreen">
-    <!-- 1. Room code & Match Info -->
-    <div class="ctrl-header">
-      <div class="ctrl-room-group">
-        <span class="room-badge" id="roomCodeBadge">ROOM ----</span>
-        <span class="match-status-badge" id="matchStatusBadge">Waiting</span>
-        <span class="room-badge rule-pill" id="matchRuleBadge">First to 5</span>
+    <!-- 1. Thin Unified Top Bar -->
+    <div class="ctrl-top-strip">
+      <div class="ctrl-header">
+        <div class="ctrl-room-group">
+          <span class="room-badge" id="roomCodeBadge">ROOM ----</span>
+          <span class="match-status-badge" id="matchStatusBadge">Waiting</span>
+          <span class="room-badge rule-pill" id="matchRuleBadge">First to 5</span>
+        </div>
+        <div class="ctrl-header-right">
+          <span class="status-pill bad hidden" id="statusPill">connecting…</span>
+          <span class="ctrl-timer hidden" id="ctrlTimer">01:00</span>
+        </div>
       </div>
-      <div class="ctrl-header-right">
-        <span class="status-pill bad hidden" id="statusPill">connecting…</span>
-        <span class="ctrl-timer hidden" id="ctrlTimer">01:00</span>
+
+      <div class="ctrl-scoreboard" id="ctrlScoreboard"></div>
+      <div class="ctrl-team-bar hidden" id="ctrlTeamBar">
+        <span id="ctrlTeamL" style="color:#f87171; font-weight:bold;">Team Left: 0</span>
+        <span id="ctrlTeamR" style="color:#60a5fa; font-weight:bold;">Team Right: 0</span>
       </div>
     </div>
 
-    <!-- 3. Live Scoreboard -->
-    <div class="ctrl-scoreboard" id="ctrlScoreboard"></div>
-    <div class="ctrl-team-bar hidden" id="ctrlTeamBar">
-      <span id="ctrlTeamL" style="color:#f87171; font-weight:bold;">Team Left: 0</span>
-      <span id="ctrlTeamR" style="color:#60a5fa; font-weight:bold;">Team Right: 0</span>
+    <div class="ctrl-left-col" id="ctrlLeftCol">
+      <button type="button" id="ctrlLeaveBtn" class="ctrl-corner-leave" title="Leave Room">&larr; Leave</button>
     </div>
 
     <!-- 2. Synchronized Live Sumo Game Arena -->
@@ -980,9 +1157,9 @@
     </div>
   </div>
 
-  <script src="/shared/arena-renderer.js?v=46"></script>
-  <script src="/shared/sumo-physics.js?v=46"></script>
-  <script src="/shared/net-sync.js?v=46"></script>
+  <script src="/shared/arena-renderer.js?v=47"></script>
+  <script src="/shared/sumo-physics.js?v=47"></script>
+  <script src="/shared/net-sync.js?v=47"></script>
   <script src="/shared/auth-client.js"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
@@ -1856,6 +2033,22 @@
     const joinBackBtn = document.getElementById('joinBackBtn');
     if (joinBackBtn) {
       joinBackBtn.addEventListener('click', () => {
+        cancelPendingJoinAndSocket();
+        window.location.href = getJoinBackDestination();
+      });
+    }
+
+    const ctrlLeaveBtn = document.getElementById('ctrlLeaveBtn');
+    if (ctrlLeaveBtn) {
+      ctrlLeaveBtn.addEventListener('click', async () => {
+        if (window.SumoAuth && typeof SumoAuth.confirmDialog === 'function') {
+          const ok = await SumoAuth.confirmDialog({
+            title: 'Leave Room?',
+            message: 'Disconnect from this room and return to the dashboard?',
+            confirmLabel: 'Leave Room'
+          });
+          if (!ok) return;
+        }
         cancelPendingJoinAndSocket();
         window.location.href = getJoinBackDestination();
       });

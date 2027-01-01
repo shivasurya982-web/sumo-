@@ -296,6 +296,18 @@
         75% { opacity: 0.96; transform: translateY(-95px) scale(1); }
         100% { opacity: 0; transform: translateY(-155px) scale(0.95); }
       }
+      @media (max-height: 539px) and (orientation: landscape) {
+        .sumo-chat-drawer {
+          bottom: max(10px, env(safe-area-inset-bottom));
+          right: max(12px, env(safe-area-inset-right));
+          height: min(270px, calc(100dvh - 52px));
+          width: min(350px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+        }
+        .sumo-float-layer {
+          bottom: max(20px, env(safe-area-inset-bottom));
+          right: max(16px, env(safe-area-inset-right));
+        }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -463,25 +475,25 @@
       });
     }
 
+    function toggleDrawer(force) {
+      if (mode !== 'drawer') return;
+      isOpen = typeof force === 'boolean' ? force : !isOpen;
+      box.classList.toggle('hidden', !isOpen);
+      if (isOpen) {
+        unread = 0;
+        updateBadge();
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+    }
+
     if (toggleBtn && !toggleBtn.dataset.drawerToggleBound) {
       toggleBtn.dataset.drawerToggleBound = '1';
-      toggleBtn.addEventListener('click', () => {
-        isOpen = !isOpen;
-        box.classList.toggle('hidden', !isOpen);
-        if (isOpen) {
-          unread = 0;
-          updateBadge();
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-        }
-      });
+      toggleBtn.addEventListener('click', () => toggleDrawer());
     }
 
     if (closeBtn && !closeBtn.dataset.closeBound) {
       closeBtn.dataset.closeBound = '1';
-      closeBtn.addEventListener('click', () => {
-        isOpen = false;
-        box.classList.add('hidden');
-      });
+      closeBtn.addEventListener('click', () => toggleDrawer(false));
     }
 
     if (!formEl.dataset.submitBound) {
@@ -501,9 +513,14 @@
     }
 
     function updateBadge() {
-      if (!badgeEl) return;
-      badgeEl.textContent = unread > 99 ? '99+' : String(unread);
-      badgeEl.classList.toggle('hidden', unread <= 0);
+      if (badgeEl) {
+        badgeEl.textContent = unread > 99 ? '99+' : String(unread);
+        badgeEl.classList.toggle('hidden', unread <= 0);
+      }
+      document.querySelectorAll('[data-chat-badge-mirror]').forEach((el) => {
+        el.textContent = unread > 99 ? '99+' : String(unread);
+        el.classList.toggle('hidden', unread <= 0);
+      });
     }
 
     function appendMessage(msg, skipFloat = false) {
@@ -563,11 +580,11 @@
     const api = {
       appendMessage,
       clearMessages,
+      toggle: toggleDrawer,
       setVisible(visible) {
         if (toggleBtn) toggleBtn.classList.toggle('hidden', !visible);
         if (!visible && mode === 'drawer') {
-          isOpen = false;
-          box.classList.add('hidden');
+          toggleDrawer(false);
         }
       }
     };

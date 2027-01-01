@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v46';
+const CACHE_VERSION = 'v47';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell + critical audio + self-hosted font assets precached so repeat visits & offline play work instantaneously
@@ -22,19 +22,19 @@ const STATIC_ASSETS = [
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
-  '/shared/fonts.css?v=46',
-  '/shared/theme.css?v=46',
-  '/shared/arena.css?v=46',
-  '/shared/arena-renderer.js?v=46',
+  '/shared/fonts.css?v=47',
+  '/shared/theme.css?v=47',
+  '/shared/arena.css?v=47',
+  '/shared/arena-renderer.js?v=47',
   '/shared/audio-engine.js',
   '/shared/audio-settings-ui.js',
   '/shared/auth-client.js',
   '/shared/chat-widget.js',
   '/shared/config.js',
   '/shared/dojo-env.js',
-  '/shared/loading-screen.js?v=46',
-  '/shared/sumo-physics.js?v=46',
-  '/shared/net-sync.js?v=46',
+  '/shared/loading-screen.js?v=47',
+  '/shared/sumo-physics.js?v=47',
+  '/shared/net-sync.js?v=47',
   '/shared/notifications.js',
   '/shared/pwa-install.js',
   '/assets/audio/music/bgm-home.mp3',

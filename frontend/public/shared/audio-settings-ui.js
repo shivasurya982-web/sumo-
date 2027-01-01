@@ -101,6 +101,11 @@
       '  .audio-row { padding: 9px 10px; }',
       '  .audio-modal-title { font-size: 17px; }',
       '}',
+      '@media (orientation: landscape) and (max-height: 520px) {',
+      '  .audio-modal-card { width: min(620px, 96vw); max-height: calc(100dvh - 14px); padding: 12px 16px; }',
+      '  .audio-settings-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }',
+      '  .audio-modal-foot { padding-top: 8px; margin-top: 6px; }',
+      '}',
     ].join('\n');
     document.head.appendChild(st);
   }
