@@ -1,7 +1,7 @@
-const CACHE_VERSION = 'v33';
+const CACHE_VERSION = 'v34';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
-// Core shell assets precached so repeat visits & cold-backend offline play open instantaneously
+// Core shell + critical audio assets precached so repeat visits, page navigation, & offline play work instantaneously
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -25,7 +25,14 @@ const STATIC_ASSETS = [
   '/shared/sumo-physics.js?v=24',
   '/shared/net-sync.js?v=24',
   '/shared/notifications.js',
-  '/shared/pwa-install.js'
+  '/shared/pwa-install.js',
+  '/assets/audio/music/bgm-home.mp3',
+  '/assets/audio/music/bgm-lobby.mp3',
+  '/assets/audio/ui/ui-primary.mp3',
+  '/assets/audio/ui/ui-secondary.mp3',
+  '/assets/audio/ui/ui-play.mp3',
+  '/assets/audio/ui/ui-popup-open.mp3',
+  '/assets/audio/ui/ui-popup-close.mp3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -63,6 +70,88 @@ function fetchWithTimeout(req, timeoutMs) {
     fetch(req),
     new Promise((_, reject) => setTimeout(() => reject(new Error('Network timeout')), timeoutMs))
   ]);
+}
+
+async function createRangeResponse(fullRes, rangeHeader) {
+  const buf = await fullRes.arrayBuffer();
+  const total = buf.byteLength;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(String(rangeHeader || '').trim());
+  if (!match) {
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        'Content-Type': fullRes.headers.get('Content-Type') || 'audio/mpeg',
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(total)
+      }
+    });
+  }
+
+  let start = match[1] ? parseInt(match[1], 10) : 0;
+  let end = match[2] ? parseInt(match[2], 10) : (total - 1);
+  if (!match[1] && match[2]) {
+    // Suffix byte range: bytes=-N
+    const suffixLen = parseInt(match[2], 10);
+    start = Math.max(0, total - suffixLen);
+    end = total - 1;
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || end < start) {
+    return new Response(null, {
+      status: 416,
+      statusText: 'Range Not Satisfiable',
+      headers: { 'Content-Range': `bytes */${total}` }
+    });
+  }
+  end = Math.min(end, total - 1);
+  const sliced = buf.slice(start, end + 1);
+  return new Response(sliced, {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Content-Type': fullRes.headers.get('Content-Type') || 'audio/mpeg',
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes ${start}-${end}/${total}`,
+      'Content-Length': String(sliced.byteLength)
+    }
+  });
+}
+
+async function handleAudioRequest(req, url) {
+  const cache = await caches.open(CACHE_NAME);
+  const cacheKey = url.pathname;
+  let fullRes = await cache.match(cacheKey);
+
+  if (!fullRes) {
+    try {
+      const cleanReq = new Request(url.origin + url.pathname, {
+        method: 'GET',
+        credentials: 'same-origin'
+      });
+      const netRes = await fetch(cleanReq);
+      if (netRes && netRes.status === 200 && netRes.type === 'basic') {
+        await cache.put(cacheKey, netRes.clone());
+        fullRes = netRes;
+      } else if (netRes && netRes.ok) {
+        fullRes = netRes;
+      }
+    } catch {
+      fullRes = null;
+    }
+  }
+
+  if (!fullRes) {
+    try {
+      return await fetch(req);
+    } catch {
+      return Response.error();
+    }
+  }
+
+  const rangeHeader = req.headers.get('range');
+  if (rangeHeader) {
+    return createRangeResponse(fullRes, rangeHeader);
+  }
+  return fullRes;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -124,7 +213,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static binary icons, images, and audio: cache-first / stale-while-revalidate
+  // Audio assets: cache-first full MP3 + clean 206 Partial Content Range slicing
+  if (url.pathname.startsWith('/assets/audio/')) {
+    event.respondWith(handleAudioRequest(req, url));
+    return;
+  }
+
+  // Other static binary icons & images: cache-first
   if (isSafeStaticPath(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {

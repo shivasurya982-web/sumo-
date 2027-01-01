@@ -1,16 +1,20 @@
 /**
- * Sumo Party — Centralized Game Audio & Dynamic Mixing Engine (v3)
- * Real stereo Japanese soundtrack + 6 independent audio buses + spectral EQ carve +
- * tiered intelligent music ducking + group anti-overlap cooldowns & voice priority +
- * cross-page music continuity + non-repeating variations + mobile unlock.
+ * Sumo Party — Centralized Game Audio & Dynamic Mixing Engine (v4)
+ * Single AudioContext singleton + persistent autoplay unlock + cross-page cursor resume +
+ * lifecycle recovery (visibilitychange, pageshow/bfcache, focus, iOS interrupted) +
+ * isolated sound preload & retry + spectral EQ + 6-bus mixing + ducking.
  *
  * Public API preserved on window.SumoAudio:
  *   getSettings(), updateSettings(partial), onSettingsChange(fn),
  *   unlock(), playSfx(name, opts), setMusicState(state), getMusicState(),
- *   getActionMap(), getMusicTracks(), preloadCritical()
+ *   getActionMap(), getMusicTracks(), preloadCritical(), getDebugState()
  */
 (function () {
   'use strict';
+
+  if (typeof window !== 'undefined' && window.SumoAudio && window.SumoAudio.__isV4Singleton) {
+    return;
+  }
 
   var STORAGE_KEY = 'sumo_party_audio_settings_v1';
   var BGM_CURSOR_KEY = 'sumo_party_bgm_cursor_v1';
@@ -81,7 +85,6 @@
     } catch (_) {}
   }
 
-  // Shared channel group caps & cooldowns prevent simultaneous sound overlap / mud
   var GROUP_RULES = {
     steps:      { cooldownMs: 220, maxConcurrent: 1 },
     combat_hit: { cooldownMs: 135, maxConcurrent: 2 },
@@ -91,9 +94,7 @@
     mp_alert:   { cooldownMs: 200, maxConcurrent: 2 },
   };
 
-  // Complete action-to-sound mapping backed by 106 real MP3 files under /assets/audio/
   var ACTION_MAP = {
-    // --- UI: Clean, crisp tactile interactions ---
     ui_primary:        { cat: 'ui', group: 'ui_blip', files: ['/assets/audio/ui/ui-primary.mp3'],        gain: 0.66, cooldownMs: 55,  maxConcurrent: 2, priority: 3 },
     ui_secondary:      { cat: 'ui', group: 'ui_blip', files: ['/assets/audio/ui/ui-secondary.mp3'],      gain: 0.56, cooldownMs: 55,  maxConcurrent: 2, priority: 2 },
     ui_back:           { cat: 'ui', group: 'ui_blip', files: ['/assets/audio/ui/ui-back.mp3'],           gain: 0.60, cooldownMs: 65,  maxConcurrent: 1, priority: 3 },
@@ -121,8 +122,6 @@
     register_success:  { cat: 'ui', files: ['/assets/audio/ui/auth-register-ok.mp3'],  gain: 0.76, cooldownMs: 280, maxConcurrent: 1, priority: 6, duckMusic: 0.68 },
     invalid_input:     { cat: 'ui', files: ['/assets/audio/ui/auth-invalid.mp3'],      gain: 0.58, cooldownMs: 200, maxConcurrent: 1, priority: 4 },
 
-    // --- Gameplay: Prioritized, non-overlapping physics & match cues ---
-    // Footsteps NEVER duck music so BGM never pumps up & down
     step_left:         { cat: 'gameplay', group: 'steps', files: ['/assets/audio/gameplay/step-left-1.mp3', '/assets/audio/gameplay/step-left-2.mp3'],    gain: 0.40, cooldownMs: 210, maxConcurrent: 1, priority: 2 },
     step_right:        { cat: 'gameplay', group: 'steps', files: ['/assets/audio/gameplay/step-right-1.mp3', '/assets/audio/gameplay/step-right-2.mp3'],  gain: 0.40, cooldownMs: 210, maxConcurrent: 1, priority: 2 },
     step_heavy:        { cat: 'gameplay', group: 'steps', files: ['/assets/audio/gameplay/step-heavy-1.mp3', '/assets/audio/gameplay/step-heavy-2.mp3'],  gain: 0.54, cooldownMs: 250, maxConcurrent: 1, priority: 3 },
@@ -130,7 +129,6 @@
     move_stop:         { cat: 'gameplay', group: 'steps', files: ['/assets/audio/gameplay/move-stop.mp3'],     gain: 0.40, cooldownMs: 260, maxConcurrent: 1, priority: 2 },
     move_turn:         { cat: 'gameplay', group: 'steps', files: ['/assets/audio/gameplay/move-turn.mp3'],     gain: 0.36, cooldownMs: 280, maxConcurrent: 1, priority: 1 },
 
-    // Pushes & collisions gently duck music (-2.8dB to -4.5dB) for crisp separation
     push_prep:         { cat: 'gameplay', group: 'combat_hit', files: ['/assets/audio/gameplay/push-prep.mp3'], gain: 0.46, cooldownMs: 180, maxConcurrent: 1, priority: 3 },
     push_whoosh:       { cat: 'gameplay', group: 'combat_hit', files: ['/assets/audio/gameplay/push-whoosh-1.mp3', '/assets/audio/gameplay/push-whoosh-2.mp3'], gain: 0.54, cooldownMs: 180, maxConcurrent: 1, priority: 4 },
     push_impact:       { cat: 'gameplay', group: 'combat_hit', files: ['/assets/audio/gameplay/push-impact-1.mp3', '/assets/audio/gameplay/push-impact-2.mp3', '/assets/audio/gameplay/push-impact-3.mp3'], gain: 0.88, cooldownMs: 150, maxConcurrent: 1, priority: 8, duckMusic: 0.72, duckHoldMs: 240, duckAmbience: 0.50 },
@@ -155,7 +153,6 @@
     match_defeat:      { cat: 'gameplay', files: ['/assets/audio/gameplay/match-defeat.mp3'],   gain: 0.78, cooldownMs: 700, maxConcurrent: 1, priority: 9, duckMusic: 0.58, duckHoldMs: 750 },
     rematch_start:     { cat: 'gameplay', files: ['/assets/audio/gameplay/rematch-start.mp3'],  gain: 0.82, cooldownMs: 400, maxConcurrent: 1, priority: 8, duckMusic: 0.55, duckHoldMs: 520 },
 
-    // --- Character reactions: Single-voice mutex + clear music duck ---
     char_effort:       { cat: 'character', group: 'char_voice', files: ['/assets/audio/character/char-effort-1.mp3', '/assets/audio/character/char-effort-2.mp3', '/assets/audio/character/char-effort-3.mp3'], gain: 0.62, cooldownMs: 550, maxConcurrent: 1, priority: 5, duckMusic: 0.82, duckHoldMs: 220 },
     char_bump:         { cat: 'character', group: 'char_voice', files: ['/assets/audio/character/char-bump-1.mp3', '/assets/audio/character/char-bump-2.mp3'],     gain: 0.66, cooldownMs: 580, maxConcurrent: 1, priority: 6, duckMusic: 0.78, duckHoldMs: 240 },
     char_surprise:     { cat: 'character', group: 'char_voice', files: ['/assets/audio/character/char-surprise.mp3'],gain: 0.70, cooldownMs: 900, maxConcurrent: 1, priority: 6, duckMusic: 0.74, duckHoldMs: 300 },
@@ -163,7 +160,6 @@
     char_cheer:        { cat: 'character', group: 'char_voice', files: ['/assets/audio/character/char-cheer-1.mp3', '/assets/audio/character/char-cheer-2.mp3'],   gain: 0.74, cooldownMs: 700, maxConcurrent: 1, priority: 7, duckMusic: 0.66, duckHoldMs: 450 },
     char_sigh:         { cat: 'character', group: 'char_voice', files: ['/assets/audio/character/char-sigh.mp3'],    gain: 0.64, cooldownMs: 700, maxConcurrent: 1, priority: 6, duckMusic: 0.70, duckHoldMs: 420 },
 
-    // --- Multiplayer & Social alerts ---
     friend_request:    { cat: 'notification', group: 'mp_alert', files: ['/assets/audio/multiplayer/mp-friend-req.mp3'],      gain: 0.74, cooldownMs: 400, maxConcurrent: 1, priority: 7, duckMusic: 0.68, duckHoldMs: 450 },
     friend_accepted:   { cat: 'notification', group: 'mp_alert', files: ['/assets/audio/multiplayer/mp-friend-accept.mp3'],   gain: 0.76, cooldownMs: 400, maxConcurrent: 1, priority: 7, duckMusic: 0.68, duckHoldMs: 450 },
     friend_online:     { cat: 'notification', group: 'mp_alert', files: ['/assets/audio/multiplayer/mp-friend-online.mp3'],   gain: 0.60, cooldownMs: 1100, maxConcurrent: 1, priority: 5 },
@@ -188,7 +184,6 @@
     opponent_ready:    { cat: 'notification', files: ['/assets/audio/multiplayer/mp-opp-ready.mp3'],       gain: 0.74, cooldownMs: 350, maxConcurrent: 1, priority: 7 },
     matchmaking_done:  { cat: 'notification', files: ['/assets/audio/multiplayer/mp-matchmaking-done.mp3'],gain: 0.82, cooldownMs: 450, maxConcurrent: 1, priority: 9, duckMusic: 0.58, duckHoldMs: 550 },
 
-    // --- Environmental Ambience Details (Subtle, never intrusive) ---
     floor_creak:       { cat: 'ambience', files: ['/assets/audio/ambience/amb-floor-creak-1.mp3', '/assets/audio/ambience/amb-floor-creak-2.mp3'], gain: 0.22, cooldownMs: 6000, maxConcurrent: 1, priority: 1 },
     crowd_murmur:      { cat: 'ambience', files: ['/assets/audio/ambience/amb-crowd-murmur.mp3'],          gain: 0.24, cooldownMs: 8000, maxConcurrent: 1, priority: 2 },
     crowd_cheer:       { cat: 'ambience', files: ['/assets/audio/ambience/amb-crowd-cheer.mp3'],           gain: 0.36, cooldownMs: 1200, maxConcurrent: 1, priority: 4 },
@@ -231,6 +226,8 @@
 
   var ctx = null;
   var unlocked = false;
+  var unlockInFlight = null;
+  var autoStartAttempted = false;
   var masterGain = null;
   var compressor = null;
   var catGains = {};
@@ -240,6 +237,8 @@
 
   var bufferCache = new Map();
   var pendingLoads = new Map();
+  var failedUrlMeta = new Map(); // url -> { retries, lastFailAt }
+  var retryTimers = new Map();
   var lastPlayedAt = Object.create(null);
   var lastGroupAt = Object.create(null);
   var lastVariantIdx = Object.create(null);
@@ -247,14 +246,16 @@
   var activePerGroup = Object.create(null);
   var globalActiveVoices = [];
   var MAX_GLOBAL_SFX = 8;
-
   var musicDuckRestoreTimer = null;
   var currentMusicDuck = 1.0;
 
   var currentMusicState = null;
   var activeMusicNode = null;
+  var allMusicNodes = [];
   var musicSeqId = 0;
   var musicPostTimer = null;
+  var musicRetryTimer = null;
+  var criticalPreloadStarted = false;
 
   var activeAmbienceNode = null;
   var ambienceTimer = null;
@@ -286,6 +287,10 @@
     return 0.8;
   }
 
+  function isContextRunning() {
+    return Boolean(ctx && ctx.state === 'running');
+  }
+
   function updateMusicSpectralProfile(state) {
     if (!ctx || !musicPresenceEQ) return;
     var track = MUSIC_TRACKS[state];
@@ -295,6 +300,20 @@
       musicPresenceEQ.gain.cancelScheduledValues(t);
       musicPresenceEQ.gain.setTargetAtTime(dip, t, 0.25);
     } catch (_) {}
+  }
+
+  function syncAudioFromContextState() {
+    if (!ctx) return;
+    unlocked = (ctx.state === 'running');
+    if (unlocked && !pageHidden) {
+      applyGains(false);
+      if (currentMusicState && isCategoryEnabled('music') && (!activeMusicNode || activeMusicNode.state !== currentMusicState)) {
+        startMusicTrack(currentMusicState, true);
+      }
+      if (isCategoryEnabled('ambience') && !activeAmbienceNode) {
+        startAmbienceLoop();
+      }
+    }
   }
 
   function ensureContext() {
@@ -321,7 +340,6 @@
         catGains[c] = g;
       }
 
-      // Music Presence Dip Filter carves 1.25kHz headroom cleanly during combat
       if (typeof ctx.createBiquadFilter === 'function') {
         musicPresenceEQ = ctx.createBiquadFilter();
         musicPresenceEQ.type = 'peaking';
@@ -342,6 +360,13 @@
       ambienceDuckGain = ctx.createGain();
       ambienceDuckGain.gain.value = 1.0;
       ambienceDuckGain.connect(catGains.ambience);
+
+      unlocked = (ctx.state === 'running');
+      if (typeof ctx.addEventListener === 'function') {
+        ctx.addEventListener('statechange', syncAudioFromContextState);
+      } else {
+        ctx.onstatechange = syncAudioFromContextState;
+      }
 
       applyGains(true);
     } catch (_) {
@@ -423,12 +448,16 @@
     saveSettings(settings);
     applyGains(false);
 
-    if (unlocked) {
-      if (!isCategoryEnabled('music')) stopMusicNodes(0.25);
-      else if (currentMusicState && !activeMusicNode) startMusicTrack(currentMusicState, true);
+    if (!isCategoryEnabled('music')) {
+      stopMusicNodes(0.18);
+    } else if (isContextRunning() && !pageHidden && currentMusicState && !activeMusicNode) {
+      startMusicTrack(currentMusicState, true);
+    }
 
-      if (!isCategoryEnabled('ambience')) stopAmbienceNode(0.25);
-      else if (!activeAmbienceNode && !pageHidden) startAmbienceLoop();
+    if (!isCategoryEnabled('ambience')) {
+      stopAmbienceNode(0.18);
+    } else if (isContextRunning() && !pageHidden && !activeAmbienceNode) {
+      startAmbienceLoop();
     }
 
     notifyListeners();
@@ -443,31 +472,81 @@
     };
   }
 
-  function loadBuffer(url) {
+  function decodeAudioCompat(c, arrayBuf) {
+    var safeBuf = arrayBuf && typeof arrayBuf.slice === 'function' ? arrayBuf.slice(0) : arrayBuf;
+    return new Promise(function (resolve, reject) {
+      try {
+        var settled = false;
+        var res = c.decodeAudioData(
+          safeBuf,
+          function (decoded) {
+            if (!settled) { settled = true; resolve(decoded); }
+          },
+          function (err) {
+            if (!settled) { settled = true; reject(err || new Error('decodeAudioData failed')); }
+          }
+        );
+        if (res && typeof res.then === 'function') {
+          res.then(
+            function (decoded) { if (!settled) { settled = true; resolve(decoded); } },
+            function (err) { if (!settled) { settled = true; reject(err || new Error('decodeAudioData rejected')); } }
+          );
+        }
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  function scheduleUrlRetry(url, isCritical) {
+    var meta = failedUrlMeta.get(url) || { retries: 0, lastFailAt: 0 };
+    if (meta.retries >= 3 || retryTimers.has(url)) return;
+    var delayMs = isCritical ? (700 * Math.pow(2, meta.retries)) : (1500 * Math.pow(2, meta.retries));
+    var tid = setTimeout(function () {
+      retryTimers.delete(url);
+      if (bufferCache.has(url)) return;
+      loadBuffer(url, { forceRetry: true, critical: isCritical });
+    }, delayMs);
+    retryTimers.set(url, tid);
+  }
+
+  function loadBuffer(url, opts) {
     if (!url) return Promise.resolve(null);
     if (bufferCache.has(url)) return Promise.resolve(bufferCache.get(url));
     if (pendingLoads.has(url)) return pendingLoads.get(url);
 
+    var meta = failedUrlMeta.get(url);
+    if (meta && !(opts && opts.forceRetry)) {
+      if ((Date.now() - meta.lastFailAt) < 1200) {
+        return Promise.resolve(null);
+      }
+    }
+
     var c = ensureContext();
     if (!c || typeof fetch !== 'function') return Promise.resolve(null);
 
+    var isCritical = Boolean(opts && opts.critical);
     var p = fetch(url, { credentials: 'same-origin' })
       .then(function (res) {
         if (!res || !res.ok) throw new Error('HTTP ' + (res && res.status));
         return res.arrayBuffer();
       })
       .then(function (arr) {
-        return new Promise(function (resolve, reject) {
-          c.decodeAudioData(arr, resolve, reject);
-        });
+        if (!arr || arr.byteLength === 0) throw new Error('Empty audio payload');
+        return decodeAudioCompat(c, arr);
       })
       .then(function (decoded) {
+        if (!decoded) throw new Error('Null decoded buffer');
         bufferCache.set(url, decoded);
         pendingLoads.delete(url);
+        failedUrlMeta.delete(url);
         return decoded;
       })
       .catch(function () {
         pendingLoads.delete(url);
+        var prev = failedUrlMeta.get(url) || { retries: 0, lastFailAt: 0 };
+        failedUrlMeta.set(url, { retries: prev.retries + 1, lastFailAt: Date.now() });
+        scheduleUrlRetry(url, isCritical);
         return null;
       });
 
@@ -489,7 +568,6 @@
     if (!ctx || !musicDuckGain) return;
     var level = clamp01(targetLevel, 0.72);
     var t = ctx.currentTime;
-    // Never un-duck abruptly if a stronger duck is already holding
     var desired = Math.min(currentMusicDuck, level);
     currentMusicDuck = desired;
     try {
@@ -525,7 +603,7 @@
   }
 
   function playSynthFallback(spec, categoryGainNode, gainMult) {
-    if (!ctx || !categoryGainNode) return;
+    if (!ctx || !categoryGainNode || !isContextRunning() || pageHidden) return;
     try {
       var t = ctx.currentTime;
       var osc = ctx.createOscillator();
@@ -544,7 +622,7 @@
   }
 
   function playBufferNow(buffer, key, spec, opts) {
-    if (!ctx || !buffer || pageHidden) return false;
+    if (!ctx || !buffer || pageHidden || !isContextRunning()) return false;
     var dest = catGains[spec.cat] || catGains.ui;
     if (!dest) return false;
 
@@ -610,21 +688,20 @@
 
     var c = ensureContext();
     if (!c) return false;
-    if (!unlocked) {
-      if (c.state === 'running') unlocked = true;
-      else return false;
+    if (isContextRunning()) {
+      unlocked = true;
+    } else {
+      return false;
     }
 
     var now = Date.now();
     var ignoreCooldown = opts && opts.cooldownMs === 0;
 
-    // 1. Check per-action cooldown
     var cooldown = (opts && opts.cooldownMs !== undefined) ? opts.cooldownMs : (spec.cooldownMs || 0);
     if (cooldown > 0 && lastPlayedAt[key] && (now - lastPlayedAt[key]) < cooldown) {
       return false;
     }
 
-    // 2. Check shared group anti-overlap cooldown & concurrency (unless explicit cooldownMs:0 test override)
     var grp = spec.group || null;
     if (grp && GROUP_RULES[grp]) {
       var rule = GROUP_RULES[grp];
@@ -652,26 +729,30 @@
       return playBufferNow(cached, key, spec, opts);
     }
 
-    loadBuffer(fileUrl).then(function (buf) {
+    loadBuffer(fileUrl, { critical: spec.cat === 'ui' || spec.cat === 'gameplay' }).then(function (buf) {
       if (buf) {
-        if ((Date.now() - now) < 380 && isCategoryEnabled(spec.cat) && !pageHidden) {
+        if ((Date.now() - now) < 600 && isCategoryEnabled(spec.cat) && !pageHidden && isContextRunning()) {
           playBufferNow(buf, key, spec, opts);
         }
-      } else {
+      } else if ((Date.now() - now) < 600 && isCategoryEnabled(spec.cat) && !pageHidden && isContextRunning()) {
         playSynthFallback(spec, catGains[spec.cat], (opts && opts.gain) || 1);
       }
     });
     return true;
   }
 
-  // --- Music Engine with Seamless Crossfading & Multi-Page Continuity ---
+  // --- Music Engine with Strict Single-Track Mutex & Cross-Page Continuity ---
   function readSavedBgmCursor(state) {
     try {
       var raw = sessionStorage.getItem(BGM_CURSOR_KEY);
       if (!raw) return 0;
       var data = JSON.parse(raw);
-      if (!data || data.state !== state) return 0;
-      if ((Date.now() - (data.ts || 0)) > 20000) return 0;
+      if (!data) return 0;
+      if ((Date.now() - (data.ts || 0)) > 120000) return 0;
+      if (data.state !== state) {
+        var reqFile = MUSIC_TRACKS[state] && MUSIC_TRACKS[state].file;
+        if (!reqFile || data.file !== reqFile) return 0;
+      }
       return Math.max(0, Number(data.elapsedSec) || 0);
     } catch (_) {
       return 0;
@@ -685,6 +766,7 @@
       if (activeMusicNode.duration > 0) elapsed = elapsed % activeMusicNode.duration;
       sessionStorage.setItem(BGM_CURSOR_KEY, JSON.stringify({
         state: activeMusicNode.state,
+        file: activeMusicNode.file || '',
         elapsedSec: elapsed,
         ts: Date.now(),
       }));
@@ -696,43 +778,67 @@
       clearTimeout(musicPostTimer);
       musicPostTimer = null;
     }
-    if (!activeMusicNode || !ctx) {
-      activeMusicNode = null;
+    if (musicRetryTimer) {
+      clearTimeout(musicRetryTimer);
+      musicRetryTimer = null;
+    }
+    activeMusicNode = null;
+    if (!allMusicNodes.length || !ctx) {
+      allMusicNodes = [];
       return;
     }
-    var prev = activeMusicNode;
-    activeMusicNode = null;
-    var f = Math.max(0.08, fadeSec || 0.55);
+    var list = allMusicNodes.slice();
+    allMusicNodes = [];
+    var f = Math.max(0.06, fadeSec || 0.45);
     var t = ctx.currentTime;
-    try {
-      prev.fadeGain.gain.cancelScheduledValues(t);
-      prev.fadeGain.gain.setValueAtTime(prev.fadeGain.gain.value, t);
-      prev.fadeGain.gain.linearRampToValueAtTime(0.0001, t + f);
-      prev.source.stop(t + f + 0.05);
-    } catch (_) {}
+    for (var i = 0; i < list.length; i++) {
+      var prev = list[i];
+      try {
+        prev.fadeGain.gain.cancelScheduledValues(t);
+        prev.fadeGain.gain.setValueAtTime(Math.max(0.0001, prev.fadeGain.gain.value), t);
+        prev.fadeGain.gain.linearRampToValueAtTime(0.0001, t + f);
+        prev.source.stop(t + f + 0.04);
+      } catch (_) {}
+    }
   }
 
   function startMusicTrack(state, useSavedCursor) {
     var track = MUSIC_TRACKS[state];
-    if (!track || !unlocked || pageHidden || !isCategoryEnabled('music')) return;
+    if (!track || pageHidden || !isCategoryEnabled('music')) return;
     var c = ensureContext();
     if (!c || !musicDuckGain) return;
+    if (!isContextRunning()) return;
+    unlocked = true;
 
     updateMusicSpectralProfile(state);
 
     var mySeq = ++musicSeqId;
     var resumeOffset = useSavedCursor ? readSavedBgmCursor(state) : 0;
 
-    loadBuffer(track.file).then(function (buf) {
-      if (!buf || mySeq !== musicSeqId || currentMusicState !== state || pageHidden || !isCategoryEnabled('music')) return;
-      if (activeMusicNode && activeMusicNode.state === state) return;
+    loadBuffer(track.file, { critical: true }).then(function (buf) {
+      if (mySeq !== musicSeqId || currentMusicState !== state || pageHidden || !isCategoryEnabled('music') || !isContextRunning()) {
+        return;
+      }
+      if (!buf) {
+        if (!musicRetryTimer) {
+          musicRetryTimer = setTimeout(function () {
+            musicRetryTimer = null;
+            if (currentMusicState === state && !activeMusicNode && !pageHidden && isCategoryEnabled('music') && isContextRunning()) {
+              startMusicTrack(state, true);
+            }
+          }, 1500);
+        }
+        return;
+      }
+      if (activeMusicNode && activeMusicNode.state === state && allMusicNodes.length === 1) return;
 
-      stopMusicNodes(0.60);
+      // Always stop ALL existing music sources before starting the new source
+      stopMusicNodes(0.55);
 
       var t = ctx.currentTime;
       var fadeGain = ctx.createGain();
       fadeGain.gain.setValueAtTime(0.0001, t);
-      fadeGain.gain.linearRampToValueAtTime(track.gain || 0.68, t + 0.72);
+      fadeGain.gain.linearRampToValueAtTime(track.gain || 0.68, t + 0.65);
       fadeGain.connect(musicDuckGain);
 
       var src = ctx.createBufferSource();
@@ -741,10 +847,9 @@
       src.connect(fadeGain);
 
       var offset = (track.loop && buf.duration > 0) ? (resumeOffset % buf.duration) : 0;
-      src.start(t, offset);
-
       var nodeObj = {
         state: state,
+        file: track.file,
         source: src,
         fadeGain: fadeGain,
         startedAt: t,
@@ -752,7 +857,21 @@
         baseOffset: offset,
         loop: Boolean(track.loop),
       };
+
+      src.onended = function () {
+        allMusicNodes = allMusicNodes.filter(function (n) { return n !== nodeObj; });
+        if (activeMusicNode === nodeObj) activeMusicNode = null;
+      };
+
+      try {
+        src.start(t, offset);
+      } catch (_) {
+        return;
+      }
+
+      allMusicNodes.push(nodeObj);
       activeMusicNode = nodeObj;
+      saveBgmCursor();
 
       if (!track.loop && track.next) {
         musicPostTimer = setTimeout(function () {
@@ -769,15 +888,28 @@
     if (!MUSIC_TRACKS[state]) return false;
     var isSame = currentMusicState === state;
     currentMusicState = state;
-    if (unlocked && (state === 'matchmaking' || state === 'gameplay')) {
-      preloadGameplayPack();
-    }
-    if (!unlocked || pageHidden || !isCategoryEnabled('music')) return true;
-    if (isSame && activeMusicNode && activeMusicNode.state === state) {
+    if (isSame && activeMusicNode && activeMusicNode.state === state && isContextRunning()) {
       updateMusicSpectralProfile(state);
       return true;
     }
-    startMusicTrack(state, !activeMusicNode);
+
+    if (state === 'matchmaking' || state === 'gameplay') {
+      preloadGameplayPack();
+    }
+
+    // Load target track immediately so buffer is ready the moment audio unlocks
+    loadBuffer(MUSIC_TRACKS[state].file, { critical: true });
+
+    if (pageHidden || !isCategoryEnabled('music')) return true;
+
+    if (isContextRunning()) {
+      unlocked = true;
+      startMusicTrack(state, !activeMusicNode);
+    } else if (!autoStartAttempted) {
+      // On page transitions (Sticky Activation / installed PWA), try immediate resume if browser allows it
+      autoStartAttempted = true;
+      unlock();
+    }
     return true;
   }
 
@@ -785,7 +917,7 @@
     return currentMusicState;
   }
 
-  // --- Environmental Dojo Ambience Loop (Ultra-quiet, noise-free) ---
+  // --- Environmental Dojo Ambience Loop ---
   function stopAmbienceNode(fadeSec) {
     if (ambienceTimer) {
       clearTimeout(ambienceTimer);
@@ -809,10 +941,10 @@
 
   function scheduleNextAmbientDetail() {
     if (ambienceTimer) clearTimeout(ambienceTimer);
-    if (!unlocked || pageHidden || !isCategoryEnabled('ambience')) return;
+    if (!isContextRunning() || pageHidden || !isCategoryEnabled('ambience')) return;
     var delay = 14000 + Math.floor(Math.random() * 12000);
     ambienceTimer = setTimeout(function () {
-      if (unlocked && !pageHidden && isCategoryEnabled('ambience')) {
+      if (isContextRunning() && !pageHidden && isCategoryEnabled('ambience')) {
         if (currentMusicState === 'matchmaking' || currentMusicState === 'gameplay') {
           playSfx('crowd_murmur');
         } else if (currentMusicState === 'home' || currentMusicState === 'lobby') {
@@ -824,13 +956,13 @@
   }
 
   function startAmbienceLoop() {
-    if (!unlocked || pageHidden || !isCategoryEnabled('ambience')) return;
+    if (!isContextRunning() || pageHidden || !isCategoryEnabled('ambience')) return;
     if (activeAmbienceNode) return;
     var c = ensureContext();
     if (!c || !ambienceDuckGain) return;
 
-    loadBuffer(AMBIENT_ROOM_FILE).then(function (buf) {
-      if (!buf || !unlocked || pageHidden || !isCategoryEnabled('ambience') || activeAmbienceNode) return;
+    loadBuffer(AMBIENT_ROOM_FILE, { critical: false }).then(function (buf) {
+      if (!buf || !isContextRunning() || pageHidden || !isCategoryEnabled('ambience') || activeAmbienceNode) return;
       var t = ctx.currentTime;
       var fadeGain = ctx.createGain();
       fadeGain.gain.setValueAtTime(0.0001, t);
@@ -841,15 +973,24 @@
       src.buffer = buf;
       src.loop = true;
       src.connect(fadeGain);
-      src.start(t);
+      src.onended = function () {
+        if (activeAmbienceNode && activeAmbienceNode.source === src) activeAmbienceNode = null;
+      };
+      try {
+        src.start(t);
+      } catch (_) {
+        return;
+      }
 
       activeAmbienceNode = { source: src, fadeGain: fadeGain };
       scheduleNextAmbientDetail();
     });
   }
 
-  function preloadUrls(urls) {
-    for (var i = 0; i < urls.length; i++) loadBuffer(urls[i]);
+  function preloadUrls(urls, critical) {
+    for (var i = 0; i < urls.length; i++) {
+      loadBuffer(urls[i], { critical: Boolean(critical) });
+    }
   }
 
   function preloadGameplayPack() {
@@ -862,10 +1003,12 @@
         for (var k = 0; k < files.length; k++) urls.push(files[k]);
       }
     }
-    preloadUrls(urls);
+    preloadUrls(urls, false);
   }
 
   function preloadCritical() {
+    if (criticalPreloadStarted) return;
+    criticalPreloadStarted = true;
     var activeMusic = MUSIC_TRACKS[currentMusicState] ? MUSIC_TRACKS[currentMusicState].file : '/assets/audio/music/bgm-home.mp3';
     var criticalUrls = [
       activeMusic,
@@ -876,12 +1019,11 @@
       '/assets/audio/ui/ui-popup-close.mp3',
       AMBIENT_ROOM_FILE,
     ];
-    preloadUrls(criticalUrls);
+    preloadUrls(criticalUrls, true);
 
-    // Lazily pre-warm multiplayer notifications on idle so startup never competes with essential assets
     var scheduleIdle = typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function'
       ? function (fn) { window.requestIdleCallback(fn, { timeout: 3500 }); }
-      : function (fn) { setTimeout(fn, 2800); };
+      : function (fn) { setTimeout(fn, 2400); };
 
     scheduleIdle(function () {
       var mpUrls = [];
@@ -893,48 +1035,87 @@
           for (var k = 0; k < files.length; k++) mpUrls.push(files[k]);
         }
       }
-      preloadUrls(mpUrls);
+      preloadUrls(mpUrls, false);
     });
   }
 
   function unlock() {
     var c = ensureContext();
     if (!c) return Promise.resolve(false);
-    var already = unlocked && c.state === 'running';
-    var res = c.state === 'suspended' ? c.resume().catch(function () {}) : Promise.resolve();
-    return res.then(function () {
-      unlocked = (c.state === 'running');
-      if (!already && unlocked) {
-        applyGains(false);
-        preloadCritical();
-        if (currentMusicState && isCategoryEnabled('music') && !activeMusicNode) {
-          startMusicTrack(currentMusicState, true);
+
+    if (c.state === 'running') {
+      unlocked = true;
+      syncAudioFromContextState();
+      return Promise.resolve(true);
+    }
+
+    // Call c.resume() synchronously inside the caller's gesture stack; never block behind a stuck prior promise
+    var res;
+    try {
+      res = (c.state === 'suspended' || c.state === 'interrupted') ? c.resume() : Promise.resolve();
+    } catch (_) {
+      return Promise.resolve(false);
+    }
+
+    return Promise.race([
+      Promise.resolve(res).then(function () {
+        unlocked = (c.state === 'running');
+        if (unlocked) {
+          applyGains(false);
+          preloadCritical();
+          if (!pageHidden && currentMusicState && isCategoryEnabled('music') && (!activeMusicNode || activeMusicNode.state !== currentMusicState)) {
+            startMusicTrack(currentMusicState, true);
+          }
+          if (!pageHidden && isCategoryEnabled('ambience') && !activeAmbienceNode) {
+            startAmbienceLoop();
+          }
         }
-        if (isCategoryEnabled('ambience') && !activeAmbienceNode) {
-          startAmbienceLoop();
-        }
-      }
-      return unlocked;
-    });
+        return unlocked;
+      }, function () {
+        return false;
+      }),
+      new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(c.state === 'running');
+        }, 250);
+      })
+    ]);
   }
 
-  // --- Mobile & Desktop Lifecycle Handling ---
+  function attemptResumeIfVisible() {
+    if (typeof document !== 'undefined') {
+      pageHidden = Boolean(document.hidden);
+    }
+    if (pageHidden) return;
+    if (!ctx) {
+      if (currentMusicState && isCategoryEnabled('music')) unlock();
+      return;
+    }
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      unlock();
+    } else if (ctx.state === 'running') {
+      syncAudioFromContextState();
+    }
+  }
+
+  // --- Mobile & Desktop Lifecycle Handling (keeps retrying across gestures & page restores) ---
   function setupLifecycleHandlers() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-    function onFirstGesture() {
-      unlock().then(function (ok) {
-        if (ok) {
-          window.removeEventListener('pointerdown', onFirstGesture, true);
-          window.removeEventListener('keydown', onFirstGesture, true);
-          window.removeEventListener('touchstart', onFirstGesture, true);
-        }
-      });
+    function onGesture() {
+      // Keep trying whenever AudioContext is not running OR intended music failed/stopped
+      var needsMusicStart = Boolean(currentMusicState && isCategoryEnabled('music') && (!activeMusicNode || activeMusicNode.state !== currentMusicState) && !pageHidden);
+      var needsAmbStart = Boolean(isCategoryEnabled('ambience') && !activeAmbienceNode && !pageHidden);
+      if (!isContextRunning() || needsMusicStart || needsAmbStart) {
+        unlock();
+      }
     }
 
-    window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
-    window.addEventListener('touchstart', onFirstGesture, { capture: true, passive: true });
-    window.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+    // Listen on pointerdown, touchend, click, and keydown so iOS Safari, Android Chrome, and Desktop Chrome all unlock reliably
+    window.addEventListener('pointerdown', onGesture, { capture: true, passive: true });
+    window.addEventListener('touchend', onGesture, { capture: true, passive: true });
+    window.addEventListener('click', onGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', onGesture, { capture: true, passive: true });
 
     document.addEventListener('visibilitychange', function () {
       pageHidden = Boolean(document.hidden);
@@ -945,25 +1126,37 @@
           try { ctx.suspend(); } catch (_) {}
         }
       } else {
-        if (ctx && unlocked && ctx.state === 'suspended') {
-          ctx.resume().then(function () {
-            applyGains(false);
-            if (currentMusicState && isCategoryEnabled('music') && !activeMusicNode) {
-              startMusicTrack(currentMusicState, true);
-            }
-            if (isCategoryEnabled('ambience') && !activeAmbienceNode) {
-              startAmbienceLoop();
-            }
-          }).catch(function () {});
-        }
+        attemptResumeIfVisible();
       }
     });
 
-    window.addEventListener('pagehide', saveBgmCursor);
+    window.addEventListener('pageshow', function () {
+      pageHidden = Boolean(document.hidden);
+      attemptResumeIfVisible();
+    });
+
+    window.addEventListener('focus', function () {
+      pageHidden = Boolean(document.hidden);
+      attemptResumeIfVisible();
+    });
+
+    window.addEventListener('pagehide', function () {
+      saveBgmCursor();
+      if (ctx && ctx.state === 'running') {
+        try { ctx.suspend(); } catch (_) {}
+      }
+    });
     window.addEventListener('beforeunload', saveBgmCursor);
+
+    // Periodically persist BGM cursor so even programmatic location.href redirects keep exact position
+    var cursorInterval = setInterval(function () {
+      if (isContextRunning() && activeMusicNode && activeMusicNode.loop && !pageHidden) {
+        saveBgmCursor();
+      }
+    }, 1000);
+    if (cursorInterval && cursorInterval.unref) cursorInterval.unref();
   }
 
-  // --- Semantic Delegated UI Handlers ---
   function classifyUiAction(el) {
     if (!el || !el.closest) return null;
     if (el.closest('[data-sfx="none"]') || el.closest('.dpad-btn') || el.closest('#pushBtn') || el.closest('#touchArea')) {
@@ -995,7 +1188,10 @@
     if (id === 'startwelcomebtn' || id === 'instantstartbtn' || id === 'startmatchbtn' || id === 'joinbtn') return 'ui_play';
     if (id.indexOf('install') !== -1 || ctrl.hasAttribute('data-pwa-install')) return 'ui_install';
     if (id.indexOf('info') !== -1) return 'ui_info';
-    if (id.indexOf('back') !== -1 || id === 'rulesnavbtn' || id === 'hometopbtn') return 'ui_back';
+    if (id.indexOf('back') !== -1 || id === 'rulesnavbtn' || id === 'hometopbtn') {
+      saveBgmCursor();
+      return 'ui_back';
+    }
     if (cls.indexOf('modal-close') !== -1 || id.indexOf('close') !== -1 || id.indexOf('cancel') !== -1) return 'ui_close';
     if (id.indexOf('logout') !== -1 || id.indexOf('quit') !== -1 || id.indexOf('delete') !== -1 || id === 'setupbtn' || id === 'panelsetupbtn' || id === 'victorysetupbtn' || cls.indexOf('btn-danger') !== -1) return 'ui_quit';
     if (ctrl.hasAttribute('data-audio-settings') || id.indexOf('profile') !== -1 || id.indexOf('social') !== -1 || id.indexOf('menu') !== -1 || id.indexOf('settings') !== -1) return 'ui_menu';
@@ -1011,16 +1207,25 @@
     document.addEventListener('click', function (ev) {
       var target = ev.target;
       if (!target) return;
-      unlock().then(function () {
-        var action = classifyUiAction(target);
-        if (action) playSfx(action);
-      });
+      var action = classifyUiAction(target);
+      if (!action) {
+        unlock();
+        return;
+      }
+      if (isContextRunning()) {
+        playSfx(action);
+      } else {
+        unlock().then(function (ok) {
+          if (ok) playSfx(action);
+        });
+      }
     }, true);
 
     document.addEventListener('change', function (ev) {
       var el = ev.target;
       if (!el) return;
-      unlock().then(function () {
+      unlock().then(function (ok) {
+        if (!ok) return;
         if (el.tagName === 'INPUT' && el.type === 'checkbox') {
           if (el.closest('.tactile-switch') || el.classList.contains('tactile-switch-input')) {
             playSfx(el.checked ? 'ui_toggle_on' : 'ui_toggle_off');
@@ -1037,14 +1242,22 @@
       var el = ev.target;
       if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return;
       if (el.getAttribute('data-sfx') === 'none') return;
-      playSfx('ui_slider');
+      if (isContextRunning()) playSfx('ui_slider');
     }, true);
   }
 
   setupLifecycleHandlers();
   setupDelegatedUiSounds();
 
+  // Warm up critical UI + default music buffers on idle if possible
+  if (typeof window !== 'undefined') {
+    setTimeout(function () {
+      preloadCritical();
+    }, 350);
+  }
+
   window.SumoAudio = {
+    __isV4Singleton: true,
     getSettings: getSettings,
     updateSettings: updateSettings,
     onSettingsChange: onSettingsChange,
@@ -1056,5 +1269,16 @@
     getActionMap: function () { return Object.assign({}, ACTION_MAP); },
     getMusicTracks: function () { return Object.assign({}, MUSIC_TRACKS); },
     getGroupRules: function () { return Object.assign({}, GROUP_RULES); },
+    getDebugState: function () {
+      return {
+        contextState: ctx ? ctx.state : 'uncreated',
+        unlocked: unlocked,
+        musicState: currentMusicState,
+        activeMusicState: activeMusicNode ? activeMusicNode.state : null,
+        activeMusicCount: allMusicNodes.length,
+        cachedBuffers: bufferCache.size,
+        failedUrls: failedUrlMeta.size,
+      };
+    },
   };
 })();

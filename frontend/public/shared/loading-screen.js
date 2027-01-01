@@ -220,7 +220,7 @@
       if (global.SumoAudio && typeof global.SumoAudio.unlock === 'function') {
         global.SumoAudio.unlock();
       }
-    }, { once: true, passive: true });
+    }, { passive: true });
 
     return rootEl;
   }
