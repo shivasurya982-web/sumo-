@@ -1,8 +1,24 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
 const { isDbReady, usersCol, friendshipsCol, siteStatsCol, publicUserProfile, selfUserProfile } = require('../db/mongo');
 const { requireAuth, optionalAuth, signAuthToken, revokeToken } = require('../middleware/auth');
 const { validateSecretHint } = require('./auth');
+const { hashAsync } = require('../services/bcrypt-pool');
+
+function safeProfileRoute(fn) {
+  return async function wrappedProfileRoute(req, res, next) {
+    try {
+      await fn(req, res, next);
+    } catch (err) {
+      if (err && err.code === 11000) {
+        return res.status(409).json({ error: 'Value already in use.' });
+      }
+      console.error('[Profile] Route error:', err && err.message ? err.message : 'Unknown error');
+      if (!res.headersSent) {
+        return res.status(500).json({ error: 'Profile service error. Please try again.' });
+      }
+    }
+  };
+}
 
 const PASSWORD_MIN_LEN = 8;
 const BCRYPT_ROUNDS = 10;
@@ -33,20 +49,21 @@ function createProfileRouter(presenceService, roomsMap) {
     return res.json({ profile: selfUserProfile(req.user, online) });
   });
 
-  router.patch('/avatar', requireAuth, async (req, res) => {
+  router.patch('/avatar', requireAuth, safeProfileRoute(async (req, res) => {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
     }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
     const updates = {};
-    if (req.body.avatar !== undefined) {
-      const avatar = String(req.body.avatar || '').trim();
+    if (body.avatar !== undefined) {
+      const avatar = String(body.avatar || '').trim();
       if (!ALLOWED_AVATARS.has(avatar)) {
         return res.status(400).json({ error: 'Invalid avatar choice.' });
       }
       updates.avatar = avatar;
     }
-    if (req.body.avatarImage !== undefined) {
-      const img = String(req.body.avatarImage || '').trim();
+    if (body.avatarImage !== undefined) {
+      const img = String(body.avatarImage || '').trim();
       if (img !== '') {
         if (img.length > MAX_AVATAR_IMAGE_LEN || !AVATAR_DATA_URL_RE.test(img)) {
           return res.status(400).json({ error: 'Avatar image must be a valid resized PNG/JPG/WebP/GIF image under 90KB.' });
@@ -113,13 +130,14 @@ function createProfileRouter(presenceService, roomsMap) {
     }
 
     return res.json({ profile });
-  });
+  }));
 
-  router.patch('/username', requireAuth, async (req, res) => {
+  router.patch('/username', requireAuth, safeProfileRoute(async (req, res) => {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
     }
-    const username = String(req.body.username || '').trim();
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const username = String(body.username || '').trim();
     if (!validateUsername(username)) {
       return res.status(400).json({ error: 'Username must be 3-20 characters (letters, numbers, _ or -).' });
     }
@@ -179,7 +197,7 @@ function createProfileRouter(presenceService, roomsMap) {
     }
 
     return res.json({ token, profile });
-  });
+  }));
 
   router.patch('/password', requireAuth, async (req, res) => {
     if (!isDbReady()) {
@@ -199,7 +217,7 @@ function createProfileRouter(presenceService, roomsMap) {
         return res.status(400).json({ error: 'New passwords do not match.' });
       }
 
-      const newHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+      const newHash = await hashAsync(newPassword, BCRYPT_ROUNDS);
       const now = new Date();
       const result = await usersCol().findOneAndUpdate(
         { _id: req.user._id },
@@ -254,7 +272,7 @@ function createProfileRouter(presenceService, roomsMap) {
         return res.status(400).json({ error: hintCheck.error });
       }
 
-      const hintAnswerHash = await bcrypt.hash(hintCheck.normalizedHint, BCRYPT_ROUNDS);
+      const hintAnswerHash = await hashAsync(hintCheck.normalizedHint, BCRYPT_ROUNDS);
       const result = await usersCol().findOneAndUpdate(
         { _id: req.user._id },
         {
@@ -283,12 +301,13 @@ function createProfileRouter(presenceService, roomsMap) {
     }
   });
 
-  router.post('/record-local-match', requireAuth, async (req, res) => {
+  router.post('/record-local-match', requireAuth, safeProfileRoute(async (req, res) => {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
     }
-    const won = !!req.body.won;
-    const tie = !!req.body.tie;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const won = !!body.won;
+    const tie = !!body.tie;
     const inc = { gamesPlayed: 1 };
     if (!tie) {
       if (won) inc.gamesWon = 1;
@@ -316,9 +335,9 @@ function createProfileRouter(presenceService, roomsMap) {
     }
 
     return res.json({ profile });
-  });
+  }));
 
-  router.delete('/me', requireAuth, async (req, res) => {
+  router.delete('/me', requireAuth, safeProfileRoute(async (req, res) => {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
     }
@@ -348,9 +367,9 @@ function createProfileRouter(presenceService, roomsMap) {
     }
 
     return res.json({ ok: true });
-  });
+  }));
 
-  router.get('/:username', optionalAuth, async (req, res) => {
+  router.get('/:username', optionalAuth, safeProfileRoute(async (req, res) => {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
     }
@@ -364,7 +383,7 @@ function createProfileRouter(presenceService, roomsMap) {
     }
     const online = presenceService ? presenceService.isOnline(String(user._id)) : false;
     return res.json({ profile: publicUserProfile(user, online) });
-  });
+  }));
 
   return router;
 }

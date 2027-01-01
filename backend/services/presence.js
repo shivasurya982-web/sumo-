@@ -57,11 +57,13 @@ class PresenceService {
   }
 
   async attachSocket(user, ws, authMeta = null) {
+    if (!user || !ws || ws.readyState !== ws.OPEN) return;
     const userId = String(user._id);
     // If socket was previously authenticated as another user, detach first
     if (ws.userId && ws.userId !== userId) {
       await this.detachSocket(ws);
     }
+    if (ws.readyState !== ws.OPEN) return;
 
     ws.userId = userId;
     ws.username = user.username;
@@ -75,6 +77,12 @@ class PresenceService {
     if (!set) {
       set = new Set();
       this.userSockets.set(userId, set);
+    }
+    // Prune any stale non-OPEN sockets before computing online transition
+    for (const existing of set) {
+      if (!existing || existing.readyState !== existing.OPEN) {
+        set.delete(existing);
+      }
     }
     const wasOffline = set.size === 0;
     set.add(ws);

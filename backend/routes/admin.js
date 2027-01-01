@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { compareAsync } = require('../services/bcrypt-pool');
 const {
   isDbReady,
   waitForDbReady,
@@ -141,11 +142,11 @@ function createAdminRouter(presenceService, roomsMap, wss, evictUserFromRooms) {
       const user = await usersCol().findOne({ email: adminEmail }, { projection: { hintAnswerHash: 0 } });
       const idMatches = user && (rawId === adminEmail || rawId === String(user.usernameLower || '').toLowerCase());
       if (!user || !idMatches || user.role !== 'admin' || user.suspended === true) {
-        await bcrypt.compare(password, DUMMY_ADMIN_HASH);
+        await compareAsync(password, DUMMY_ADMIN_HASH);
         return res.status(404).json({ error: 'Not found.' });
       }
 
-      const pwOk = await bcrypt.compare(password, user.passwordHash);
+      const pwOk = await compareAsync(password, user.passwordHash);
       if (!pwOk) {
         return res.status(404).json({ error: 'Not found.' });
       }

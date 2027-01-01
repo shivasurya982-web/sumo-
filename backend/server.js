@@ -213,15 +213,15 @@ app.get('/healthz', async (req, res) => {
 
 if (STATIC_DIR) {
   app.get('/controller', (req, res) => {
-    sendTextCompressed(req, res, path.join(STATIC_DIR, 'controller.html'), 'text/html; charset=utf-8');
+    sendTextCompressed(req, res, path.join(STATIC_DIR, 'controller.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
   });
 
   app.get('/social', (req, res) => {
-    sendTextCompressed(req, res, path.join(STATIC_DIR, 'social.html'), 'text/html; charset=utf-8');
+    sendTextCompressed(req, res, path.join(STATIC_DIR, 'social.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
   });
 
   app.get('/', (req, res) => {
-    sendTextCompressed(req, res, path.join(STATIC_DIR, 'host.html'), 'text/html; charset=utf-8');
+    sendTextCompressed(req, res, path.join(STATIC_DIR, 'host.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
   });
 
   app.get('/shared/:file', (req, res, next) => {
@@ -362,63 +362,68 @@ function notifyRoomsDirectory() {
 
 app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
   if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
-  const meId = String(req.user._id);
-  const allRels = await friendshipsCol()
-    .find({
-      status: { $in: ['accepted', 'pending'] },
-      $or: [{ fromUser: meId }, { toUser: meId }]
-    })
-    .sort({ createdAt: -1 })
-    .toArray();
+  try {
+    const meId = String(req.user._id);
+    const allRels = await friendshipsCol()
+      .find({
+        status: { $in: ['accepted', 'pending'] },
+        $or: [{ fromUser: meId }, { toUser: meId }]
+      })
+      .sort({ createdAt: -1 })
+      .toArray();
 
-  const otherIdSet = new Set();
-  for (const d of allRels) {
-    otherIdSet.add(d.fromUser === meId ? d.toUser : d.fromUser);
-  }
-  const oids = Array.from(otherIdSet).map(toObjectId).filter(Boolean);
-  const otherUsers = oids.length
-    ? await usersCol().find({ _id: { $in: oids } }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }).toArray()
-    : [];
-  const userMap = new Map(otherUsers.map((u) => [String(u._id), u]));
-
-  const friends = [];
-  const incoming = [];
-  const outgoing = [];
-
-  for (const d of allRels) {
-    const isIncoming = d.toUser === meId;
-    const otherId = isIncoming ? d.fromUser : d.toUser;
-    const otherUser = userMap.get(otherId);
-    if (!otherUser) continue;
-    const prof = publicUserProfile(otherUser, presenceService.isOnline(otherId));
-    if (d.status === 'accepted') {
-      friends.push(prof);
-    } else if (d.status === 'pending') {
-      const item = { requestId: String(d._id), createdAt: d.createdAt, user: prof };
-      if (isIncoming) incoming.push(item);
-      else outgoing.push(item);
+    const otherIdSet = new Set();
+    for (const d of allRels) {
+      otherIdSet.add(d.fromUser === meId ? d.toUser : d.fromUser);
     }
-  }
-  friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username));
+    const oids = Array.from(otherIdSet).map(toObjectId).filter(Boolean);
+    const otherUsers = oids.length
+      ? await usersCol().find({ _id: { $in: oids } }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }).toArray()
+      : [];
+    const userMap = new Map(otherUsers.map((u) => [String(u._id), u]));
 
-  const activeRoom = inviteService.findUserActiveRoom(meId, rooms);
-  return res.json({
-    user: selfUserProfile(req.user, presenceService.isOnline(meId)),
-    friends,
-    incoming,
-    outgoing,
-    invites: inviteService.getPendingForUser(meId, rooms),
-    activeRoom: activeRoom
-      ? {
-        code: activeRoom.code,
-        maxPlayers: activeRoom.maxPlayers,
-        connectedCount: activeRoom.players.size,
-        spectatorCount: activeRoom.spectators ? activeRoom.spectators.size : 0,
-        matchStatus: activeRoom.matchStatus
+    const friends = [];
+    const incoming = [];
+    const outgoing = [];
+
+    for (const d of allRels) {
+      const isIncoming = d.toUser === meId;
+      const otherId = isIncoming ? d.fromUser : d.toUser;
+      const otherUser = userMap.get(otherId);
+      if (!otherUser) continue;
+      const prof = publicUserProfile(otherUser, presenceService.isOnline(otherId));
+      if (d.status === 'accepted') {
+        friends.push(prof);
+      } else if (d.status === 'pending') {
+        const item = { requestId: String(d._id), createdAt: d.createdAt, user: prof };
+        if (isIncoming) incoming.push(item);
+        else outgoing.push(item);
       }
-      : null,
-    liveRooms: buildPublicRoomsList(meId)
-  });
+    }
+    friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username));
+
+    const activeRoom = inviteService.findUserActiveRoom(meId, rooms);
+    return res.json({
+      user: selfUserProfile(req.user, presenceService.isOnline(meId)),
+      friends,
+      incoming,
+      outgoing,
+      invites: inviteService.getPendingForUser(meId, rooms),
+      activeRoom: activeRoom
+        ? {
+          code: activeRoom.code,
+          maxPlayers: activeRoom.maxPlayers,
+          connectedCount: activeRoom.players.size,
+          spectatorCount: activeRoom.spectators ? activeRoom.spectators.size : 0,
+          matchStatus: activeRoom.matchStatus
+        }
+        : null,
+      liveRooms: buildPublicRoomsList(meId)
+    });
+  } catch (err) {
+    console.error('[Bootstrap] Error:', sanitizeErrorMessage(err));
+    return res.status(500).json({ error: 'Could not load dashboard data.' });
+  }
 });
 
 app.get('/api/rooms/my-active', requireAuthLight, (req, res) => {
@@ -477,29 +482,46 @@ app.get('/api/invites/pending', requireAuthLight, (req, res) => {
   res.json({ invites });
 });
 
+function sanitizeErrorMessage(err) {
+  const raw = err && err.message ? String(err.message) : String(err || 'Unknown error');
+  return raw.replace(/mongodb(\+srv)?:\/\/[^\s'"]+/gi, '[REDACTED_MONGODB_URI]');
+}
+
 app.post('/api/invites/send', requireAuthLight, async (req, res) => {
-  const result = await inviteService.createInvite({
-    fromUser: req.user,
-    toUserId: req.body.toUserId,
-    roomCode: req.body.roomCode,
-    roomsMap: rooms,
-    presenceService
-  });
-  if (result.error) return res.status(400).json({ error: result.error });
-  return res.json(result);
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await inviteService.createInvite({
+      fromUser: req.user,
+      toUserId: body.toUserId,
+      roomCode: body.roomCode,
+      roomsMap: rooms,
+      presenceService
+    });
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    console.error('[Invites] Send error:', sanitizeErrorMessage(err));
+    return res.status(500).json({ error: 'Could not send invite.' });
+  }
 });
 
 app.post('/api/invites/respond', requireAuthLight, (req, res) => {
-  const result = inviteService.respondToInvite({
-    inviteId: String(req.body.inviteId || ''),
-    userId: String(req.user._id),
-    username: req.user.username,
-    accept: !!req.body.accept,
-    roomsMap: rooms,
-    presenceService
-  });
-  if (result.error) return res.status(400).json({ error: result.error });
-  return res.json(result);
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = inviteService.respondToInvite({
+      inviteId: String(body.inviteId || ''),
+      userId: String(req.user._id),
+      username: req.user.username,
+      accept: !!body.accept,
+      roomsMap: rooms,
+      presenceService
+    });
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.json(result);
+  } catch (err) {
+    console.error('[Invites] Respond error:', sanitizeErrorMessage(err));
+    return res.status(500).json({ error: 'Could not respond to invite.' });
+  }
 });
 
 const server = http.createServer(app);
@@ -564,6 +586,16 @@ async function evictUserFromRooms(userId, reason = 'Account disabled.') {
 }
 
 app.use('/api/admin', createAdminRouter(presenceService, rooms, wss, evictUserFromRooms));
+
+// Global Express error handler: invalid JSON or unexpected route failures return HTTP errors cleanly
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
+  console.error('[HTTP] Unhandled route error:', sanitizeErrorMessage(err));
+  if (res.headersSent) return next(err);
+  return res.status(500).json({ error: 'Internal server error. Please try again.' });
+});
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids confusion
 function makeRoomCode() {
@@ -1866,8 +1898,24 @@ wss.on('connection', (ws) => {
       }
     }
     if (roomChanged) notifyRoomsDirectory();
-    await presenceService.detachSocket(ws);
+    try {
+      await presenceService.detachSocket(ws);
+    } catch (err) {
+      console.error('[WS] Close detach error:', sanitizeErrorMessage(err));
+    }
   });
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Server] Unhandled promise rejection:', sanitizeErrorMessage(reason));
+});
+
+process.on('uncaughtException', (err) => {
+  if (err && (err.code === 'EADDRINUSE' || err.code === 'EACCES')) {
+    console.error('[Server] Fatal listen error:', sanitizeErrorMessage(err));
+    process.exit(1);
+  }
+  console.error('[Server] Uncaught exception:', sanitizeErrorMessage(err));
 });
 
 const wsHeartbeat = setInterval(() => {

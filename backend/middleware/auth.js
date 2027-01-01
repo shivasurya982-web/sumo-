@@ -125,24 +125,29 @@ function extractBearerToken(req) {
 
 function makeRequireAuth(opts = {}) {
   return async function authMiddleware(req, res, next) {
-    if (!isDbReady()) {
-      await waitForDbReady(3500);
+    try {
+      if (!isDbReady()) {
+        await waitForDbReady(3500);
+      }
+      if (!isDbReady()) {
+        return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
+      }
+      const token = extractBearerToken(req);
+      if (!token) {
+        return res.status(401).json({ error: 'Authentication required.' });
+      }
+      const verified = await verifyAuthToken(token, opts);
+      if (!verified) {
+        return res.status(401).json({ error: 'Invalid or expired session token.' });
+      }
+      req.user = verified.user;
+      req.authToken = token;
+      req.authDecoded = verified.decoded;
+      return next();
+    } catch (err) {
+      console.error('[Auth] Middleware error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(503).json({ error: 'Authentication service temporarily unavailable.' });
     }
-    if (!isDbReady()) {
-      return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
-    }
-    const token = extractBearerToken(req);
-    if (!token) {
-      return res.status(401).json({ error: 'Authentication required.' });
-    }
-    const verified = await verifyAuthToken(token, opts);
-    if (!verified) {
-      return res.status(401).json({ error: 'Invalid or expired session token.' });
-    }
-    req.user = verified.user;
-    req.authToken = token;
-    req.authDecoded = verified.decoded;
-    next();
   };
 }
 
@@ -150,40 +155,46 @@ const requireAuth = makeRequireAuth({ includeAvatarImage: true });
 const requireAuthLight = makeRequireAuth({ includeAvatarImage: false });
 
 async function requireAdmin(req, res, next) {
-  if (!isDbReady()) {
-    await waitForDbReady(3500);
-  }
-  if (!isDbReady()) {
+  try {
+    if (!isDbReady()) {
+      await waitForDbReady(3500);
+    }
+    if (!isDbReady()) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    const token = extractBearerToken(req);
+    if (!token) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    const verified = await verifyAuthToken(token, { includeAvatarImage: false, includeEmail: true });
+    if (!verified || !verified.decoded || verified.decoded.scope !== 'admin') {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    if (!isConfiguredAdminUser(verified.user)) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    req.adminUser = verified.user;
+    req.adminToken = token;
+    req.adminDecoded = verified.decoded;
+    return next();
+  } catch {
     return res.status(404).json({ error: 'Not found.' });
   }
-  const token = extractBearerToken(req);
-  if (!token) {
-    return res.status(404).json({ error: 'Not found.' });
-  }
-  const verified = await verifyAuthToken(token, { includeAvatarImage: false, includeEmail: true });
-  if (!verified || !verified.decoded || verified.decoded.scope !== 'admin') {
-    return res.status(404).json({ error: 'Not found.' });
-  }
-  if (!isConfiguredAdminUser(verified.user)) {
-    return res.status(404).json({ error: 'Not found.' });
-  }
-  req.adminUser = verified.user;
-  req.adminToken = token;
-  req.adminDecoded = verified.decoded;
-  return next();
 }
 
 async function optionalAuth(req, res, next) {
-  const token = extractBearerToken(req);
-  if (token) {
-    const verified = await verifyAuthToken(token);
-    if (verified) {
-      req.user = verified.user;
-      req.authToken = token;
-      req.authDecoded = verified.decoded;
+  try {
+    const token = extractBearerToken(req);
+    if (token) {
+      const verified = await verifyAuthToken(token);
+      if (verified) {
+        req.user = verified.user;
+        req.authToken = token;
+        req.authDecoded = verified.decoded;
+      }
     }
-  }
-  next();
+  } catch {}
+  return next();
 }
 
 module.exports = {

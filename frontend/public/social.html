@@ -1944,17 +1944,21 @@
       }
     }
 
-    let adminPanelLoaded = false;
+    let adminScriptPromise = null;
     function loadAdminScript() {
       if (window.SumoAdminUI) return Promise.resolve();
-      if (adminPanelLoaded) return Promise.resolve();
-      return new Promise((resolve, reject) => {
+      if (adminScriptPromise) return adminScriptPromise;
+      adminScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = '/shared/admin-panel.js?v=41';
-        s.onload = () => { adminPanelLoaded = true; resolve(); };
-        s.onerror = () => reject(new Error('Could not load admin module'));
+        s.src = '/shared/admin-panel.js?v=42';
+        s.onload = () => { resolve(); };
+        s.onerror = () => {
+          adminScriptPromise = null;
+          reject(new Error('Could not load admin module'));
+        };
         document.body.appendChild(s);
       });
+      return adminScriptPromise;
     }
 
     function hasActiveAdminSession() {
@@ -1969,8 +1973,34 @@
 
     async function showAdminConsoleView() {
       if (!hasActiveAdminSession()) return false;
-      await loadAdminScript();
       const mountEl = document.getElementById('adminMountView');
+      const dashEl = document.getElementById('dashView');
+      const authEl = document.getElementById('authView');
+      const loader = document.getElementById('socialLoadingView');
+      if (authEl) authEl.classList.add('hidden');
+      if (loader) loader.classList.add('hidden');
+      if (dashEl) dashEl.classList.add('hidden');
+      mountEl.classList.remove('hidden');
+
+      const sw = document.getElementById('switchAdminModeBtn');
+      sw.textContent = 'Player View';
+      sw.classList.remove('hidden');
+      document.getElementById('socialAudioBtn').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('createRoomTopBtn').classList.remove('hidden');
+      document.getElementById('joinRoomTopBtn').classList.remove('hidden');
+      document.getElementById('brandSub').textContent = 'Admin Operations Console';
+
+      if (!window.SumoAdminUI) {
+        mountEl.innerHTML = '<div class="tactile-panel" style="padding:24px;text-align:center;font-weight:800;color:var(--text-muted);">Loading Admin Console…</div>';
+      }
+      try {
+        await loadAdminScript();
+      } catch (err) {
+        mountEl.innerHTML = `<div class="tactile-panel" style="padding:24px;text-align:center;font-weight:800;color:#b91c1c;">Could not load Admin Console. <button type="button" class="btn btn-green btn-sm" style="margin-left:8px;" onclick="location.reload()">Retry</button></div>`;
+        return false;
+      }
+
       const ok = await window.SumoAdminUI.mount(mountEl, {
         onExpire: (msg) => {
           document.getElementById('adminMountView').classList.add('hidden');
@@ -1980,13 +2010,13 @@
           if (msg) showToast(msg);
         }
       });
-      if (!ok) return false;
-      document.getElementById('dashView').classList.add('hidden');
-      mountEl.classList.remove('hidden');
-      const sw = document.getElementById('switchAdminModeBtn');
-      sw.textContent = 'Player View';
-      sw.classList.remove('hidden');
-      document.getElementById('brandSub').textContent = 'Admin Operations Console';
+      if (!ok) {
+        mountEl.classList.add('hidden');
+        sw.classList.add('hidden');
+        if (dashEl) dashEl.classList.remove('hidden');
+        document.getElementById('brandSub').textContent = 'Play With Friends & Track Stats';
+        return false;
+      }
       return true;
     }
 
@@ -2004,10 +2034,17 @@
     });
 
     async function enterAdminOrDashboard(user, initialBootstrap, openAdminFirst = false) {
-      await enterDashboard(user, initialBootstrap);
       if (openAdminFirst || hasActiveAdminSession()) {
+        // Show Admin Console immediately instead of flashing or blocking on player dashboard bootstrap
+        renderProfile(user);
+        if (initialBootstrap) applyBootstrapPayload(initialBootstrap);
+        else loadFriendsAndRequests().catch(() => {});
+        if (window.SumoAudio) SumoAudio.setMusicState('lobby');
+        connectSocialWs();
         await showAdminConsoleView();
+        return;
       }
+      await enterDashboard(user, initialBootstrap);
     }
 
     async function enterDashboard(user, initialBootstrap) {

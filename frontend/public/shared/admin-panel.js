@@ -173,7 +173,7 @@
                 <th>Player</th><th>Email</th><th>Joined / Seen / Played</th><th>Live</th><th>Record</th><th>Status</th><th>Hint</th><th>Actions</th>
               </tr>
             </thead>
-            <tbody id="admUsersBody"></tbody>
+            <tbody id="admUsersBody"><tr><td colspan="8" style="text-align:center;color:var(--text-muted);font-weight:800;padding:18px;">Loading users…</td></tr></tbody>
           </table>
         </div>
         <div class="adm-pagination">
@@ -189,7 +189,7 @@
           <button id="admClearLogsBtn" type="button" class="btn btn-danger btn-sm">Clear All</button>
         </div>
         <div id="admLogsList" class="adm-log-list">
-          <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);">No actions logged yet.</div>
+          <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);">Loading admin logs…</div>
         </div>
       </div>
 
@@ -541,9 +541,21 @@
 
   async function refresh() {
     if (!getToken()) return;
-    try {
-      await Promise.all([loadOverview(), loadUsers(), loadLogs()]);
-    } catch {}
+    await Promise.all([
+      loadOverview().catch(() => {}),
+      loadUsers().catch((err) => {
+        const tbody = document.getElementById('admUsersBody');
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;font-weight:800;padding:18px;">${escapeHtml(err && err.message ? err.message : 'Could not load users.')}</td></tr>`;
+        }
+      }),
+      loadLogs().catch((err) => {
+        const list = document.getElementById('admLogsList');
+        if (list) {
+          list.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:#b91c1c;">${escapeHtml(err && err.message ? err.message : 'Could not load logs.')}</div>`;
+        }
+      })
+    ]);
   }
 
   async function mount(container, { onExpire } = {}) {
@@ -654,7 +666,7 @@
       }
     };
     document.addEventListener('visibilitychange', visHandler);
-    await refresh();
+    refresh();
     return true;
   }
 

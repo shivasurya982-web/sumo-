@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { compareAsync, hashAsync } = require('../services/bcrypt-pool');
 const {
   isDbReady,
   waitForDbReady,
@@ -93,8 +94,14 @@ function createAuthRouter(presenceService) {
 
   const loginLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
+    max: 120,
+    message: 'Too many login requests from this network. Please try again in a few minutes.'
+  });
+  const loginAccountLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
     max: 15,
-    message: 'Too many login attempts from this IP. Please try again in a few minutes.'
+    keyFn: (req) => normalizeIdentifier(req.body && (req.body.identifier || req.body.email || req.body.username)),
+    message: 'Too many failed or repeated login attempts for this account. Please try again in a few minutes.'
   });
   const registerLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
@@ -123,13 +130,14 @@ function createAuthRouter(presenceService) {
       return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
     }
     try {
-      const username = String(req.body.username || '').trim();
-      const email = normalizeEmail(req.body.email);
-      const password = String(req.body.password || '');
-      const confirmPassword = String(req.body.confirmPassword || '');
-      const rawHint = req.body.hint !== undefined
-        ? req.body.hint
-        : (req.body.secretHint !== undefined ? req.body.secretHint : req.body.hintAnswer);
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const username = String(body.username || '').trim();
+      const email = normalizeEmail(body.email);
+      const password = String(body.password || '');
+      const confirmPassword = String(body.confirmPassword || '');
+      const rawHint = body.hint !== undefined
+        ? body.hint
+        : (body.secretHint !== undefined ? body.secretHint : body.hintAnswer);
 
       if (!validateUsername(username)) {
         return res.status(400).json({ error: 'Username must be 3-20 characters (letters, numbers, _ or -).' });
@@ -162,36 +170,49 @@ function createAuthRouter(presenceService) {
       }
 
       const [passwordHash, hintAnswerHash] = await Promise.all([
-        bcrypt.hash(password, BCRYPT_ROUNDS),
-        bcrypt.hash(hintCheck.normalizedHint, BCRYPT_ROUNDS)
+        hashAsync(password, BCRYPT_ROUNDS),
+        hashAsync(hintCheck.normalizedHint, BCRYPT_ROUNDS)
       ]);
       const now = new Date();
-      let playerId = generatePlayerId();
-      while (await col.findOne({ playerId }, { projection: { _id: 1 } })) {
-        playerId = generatePlayerId();
+      let doc = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        let playerId = generatePlayerId();
+        while (await col.findOne({ playerId }, { projection: { _id: 1 } })) {
+          playerId = generatePlayerId();
+        }
+        const candidate = {
+          username,
+          usernameLower,
+          email,
+          passwordHash,
+          hintAnswerHash,
+          hasHint: true,
+          role: 'user',
+          suspended: false,
+          tokenVersion: 0,
+          playerId,
+          avatar: 'sumo-red',
+          createdAt: now,
+          lastSeen: now,
+          gamesPlayed: 0,
+          gamesWon: 0,
+          gamesLost: 0
+        };
+        try {
+          const result = await col.insertOne(candidate);
+          candidate._id = result.insertedId;
+          doc = candidate;
+          break;
+        } catch (insErr) {
+          if (insErr && insErr.code === 11000 && insErr.keyPattern && insErr.keyPattern.playerId && attempt < 4) {
+            continue;
+          }
+          throw insErr;
+        }
       }
-
-      const doc = {
-        username,
-        usernameLower,
-        email,
-        passwordHash,
-        hintAnswerHash,
-        hasHint: true,
-        role: 'user',
-        suspended: false,
-        tokenVersion: 0,
-        playerId,
-        avatar: 'sumo-red',
-        createdAt: now,
-        lastSeen: now,
-        gamesPlayed: 0,
-        gamesWon: 0,
-        gamesLost: 0
-      };
-
-      const result = await col.insertOne(doc);
-      doc._id = result.insertedId;
+      if (!doc) {
+        return res.status(500).json({ error: 'Registration failed. Please try again.' });
+      }
 
       const { token } = signAuthToken(doc);
       return res.status(201).json({
@@ -207,14 +228,15 @@ function createAuthRouter(presenceService) {
     }
   });
 
-  router.post('/login', loginLimiter, async (req, res) => {
+  router.post('/login', loginLimiter, loginAccountLimiter, async (req, res) => {
     if (!isDbReady()) await waitForDbReady(3500);
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
     }
     try {
-      const identifierRaw = String(req.body.identifier || req.body.email || req.body.username || '');
-      const password = String(req.body.password || '');
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const identifierRaw = String(body.identifier || body.email || body.username || '');
+      const password = String(body.password || '');
 
       if (!normalizeIdentifier(identifierRaw) || !password) {
         return res.status(400).json({ error: 'Email/username and password are required.' });
@@ -222,11 +244,11 @@ function createAuthRouter(presenceService) {
 
       const user = await findUserByIdentifier(identifierRaw, { hintAnswerHash: 0 });
       if (!user) {
-        await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+        await compareAsync(password, DUMMY_BCRYPT_HASH);
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
 
-      const ok = await bcrypt.compare(password, user.passwordHash);
+      const ok = await compareAsync(password, user.passwordHash);
       if (!ok) {
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
@@ -234,7 +256,7 @@ function createAuthRouter(presenceService) {
         return res.status(403).json({ error: 'Your account has been suspended.' });
       }
 
-      await usersCol().updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
+      await usersCol().updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } }).catch(() => {});
       const { token } = signAuthToken(user);
       const online = presenceService ? presenceService.isOnline(String(user._id)) : true;
 
@@ -358,7 +380,7 @@ function createAuthRouter(presenceService) {
       }
 
       const targetHash = (user && user.hintAnswerHash) ? user.hintAnswerHash : DUMMY_BCRYPT_HASH;
-      const hashMatched = await bcrypt.compare(normalizedHint, targetHash);
+      const hashMatched = await compareAsync(normalizedHint, targetHash);
       const matched = !!(user && user.hintAnswerHash && hashMatched);
 
       if (!matched) {
@@ -485,7 +507,7 @@ function createAuthRouter(presenceService) {
         return res.status(403).json({ error: 'This account has been suspended.' });
       }
 
-      const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+      const passwordHash = await hashAsync(newPassword, BCRYPT_ROUNDS);
       const upd = await usersCol().updateOne(
         { _id: oid },
         { $set: { passwordHash, passwordUpdatedAt: now }, $inc: { tokenVersion: 1 } }
@@ -531,10 +553,15 @@ function createAuthRouter(presenceService) {
   });
 
   router.get('/me', requireAuth, async (req, res) => {
-    const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
-    return res.json({
-      user: selfUserProfile(req.user, online)
-    });
+    try {
+      const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
+      return res.json({
+        user: selfUserProfile(req.user, online)
+      });
+    } catch (err) {
+      console.error('[Auth] /me error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not load profile.' });
+    }
   });
 
   return router;

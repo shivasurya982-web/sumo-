@@ -36,11 +36,14 @@ async function ensureIndexes(database) {
     challenges.createIndex({ tokenHash: 1 }, { unique: true }),
     challenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     resets.createIndex({ tokenHash: 1 }, { unique: true }),
+    resets.createIndex({ userId: 1, used: 1 }),
     resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     recoveryLocks.createIndex({ key: 1 }, { unique: true }),
     recoveryLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     pwaEvents.createIndex({ clientKey: 1 }, { unique: true }),
-    adminLogs.createIndex({ createdAt: -1 })
+    adminLogs.createIndex({ createdAt: -1 }),
+    adminLogs.createIndex({ adminEmail: 1, createdAt: -1 }),
+    users.createIndex({ suspended: 1 })
   ]);
 }
 
@@ -48,10 +51,18 @@ async function tryConnectClient(uri) {
   const c = new MongoClient(uri, {
     connectTimeoutMS: 7000,
     serverSelectionTimeoutMS: 7000,
+    waitQueueTimeoutMS: 10000,
     minPoolSize: 2,
-    maxPoolSize: 20
+    maxPoolSize: 50
   });
   await c.connect();
+  c.on('close', () => {
+    if (client === c) {
+      dbReady = false;
+      lastDbError = 'MongoDB connection closed.';
+      scheduleReconnect();
+    }
+  });
   return c;
 }
 
