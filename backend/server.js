@@ -4,10 +4,11 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, toObjectId, publicUserProfile } = require('./db/mongo');
-const { verifyAuthToken, requireAuth } = require('./middleware/auth');
+const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, toObjectId, publicUserProfile, selfUserProfile } = require('./db/mongo');
+const { verifyAuthToken, requireAuth, requireAuthLight } = require('./middleware/auth');
 const PresenceService = require('./services/presence');
 const InviteService = require('./services/invites');
 const SumoPhysics = require('./services/sumo-physics');
@@ -18,6 +19,73 @@ const createFriendsRouter = require('./routes/friends');
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
+
+// Lightweight built-in gzip compression for JSON & static HTML/CSS/JS payloads >= 1KB
+const gzipStaticCache = new Map();
+function sendTextCompressed(req, res, filePath, contentType, cacheControl) {
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (!/\bgzip\b/i.test(acceptEnc)) {
+    if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+    return res.sendFile(filePath);
+  }
+  fs.stat(filePath, (stErr, st) => {
+    if (stErr || !st || !st.isFile()) return res.status(404).end();
+    const cached = gzipStaticCache.get(filePath);
+    if (cached && cached.mtimeMs === st.mtimeMs) {
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', contentType);
+      if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+      res.setHeader('Content-Length', cached.gz.length);
+      return res.end(cached.gz);
+    }
+    fs.readFile(filePath, (rErr, raw) => {
+      if (rErr) return res.status(404).end();
+      if (raw.length < 1024) {
+        res.setHeader('Content-Type', contentType);
+        if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+        return res.end(raw);
+      }
+      zlib.gzip(raw, { level: 6 }, (zErr, gz) => {
+        if (zErr) {
+          res.setHeader('Content-Type', contentType);
+          return res.end(raw);
+        }
+        if (gzipStaticCache.size < 40) {
+          gzipStaticCache.set(filePath, { mtimeMs: st.mtimeMs, gz });
+        }
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Type', contentType);
+        if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+        res.setHeader('Content-Length', gz.length);
+        return res.end(gz);
+      });
+    });
+  });
+}
+
+app.use((req, res, next) => {
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (!/\bgzip\b/i.test(acceptEnc) || req.method === 'HEAD') return next();
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    const raw = JSON.stringify(body);
+    if (!raw || Buffer.byteLength(raw) < 1024 || res.headersSent) {
+      return origJson(body);
+    }
+    zlib.gzip(raw, { level: 6 }, (err, gz) => {
+      if (err || res.headersSent) return origJson(body);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Length', gz.length);
+      res.end(gz);
+    });
+    return res;
+  };
+  return next();
+});
 
 // CORS & WebSocket origin validation (supports Vercel production domain + local dev)
 const DEFAULT_PROD_ORIGINS = [
@@ -143,15 +211,23 @@ app.get('/healthz', async (req, res) => {
 
 if (STATIC_DIR) {
   app.get('/controller', (req, res) => {
-    res.sendFile(path.join(STATIC_DIR, 'controller.html'));
+    sendTextCompressed(req, res, path.join(STATIC_DIR, 'controller.html'), 'text/html; charset=utf-8');
   });
 
   app.get('/social', (req, res) => {
-    res.sendFile(path.join(STATIC_DIR, 'social.html'));
+    sendTextCompressed(req, res, path.join(STATIC_DIR, 'social.html'), 'text/html; charset=utf-8');
   });
 
   app.get('/', (req, res) => {
-    res.sendFile(path.join(STATIC_DIR, 'host.html'));
+    sendTextCompressed(req, res, path.join(STATIC_DIR, 'host.html'), 'text/html; charset=utf-8');
+  });
+
+  app.get('/shared/:file', (req, res, next) => {
+    const fn = path.basename(String(req.params.file || ''));
+    if (!/\.(js|css)$/i.test(fn)) return next();
+    const fp = path.join(STATIC_DIR, 'shared', fn);
+    const ct = fn.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8';
+    return sendTextCompressed(req, res, fp, ct, 'public, max-age=3600, stale-while-revalidate=86400');
   });
 } else {
   app.get('/', (req, res) => {
@@ -168,17 +244,43 @@ app.use('/api/auth', createAuthRouter(presenceService));
 app.use('/api/profile', createProfileRouter(presenceService, rooms));
 app.use('/api/friends', createFriendsRouter(presenceService));
 
+function isSlotOccupied(room, idx) {
+  if (!room || !Number.isInteger(idx) || idx < 0 || idx >= room.maxPlayers) return true;
+  return room.players.has(idx) || room.hostSlot === idx;
+}
+
+function findFirstFreeSlot(room) {
+  if (!room) return -1;
+  for (let i = 0; i < room.maxPlayers; i++) {
+    if (!isSlotOccupied(room, i)) return i;
+  }
+  return -1;
+}
+
+function getTeamCounts(room) {
+  let left = 0;
+  let right = 0;
+  if (!room) return { left, right };
+  for (let i = 0; i < room.maxPlayers; i++) {
+    if (isSlotOccupied(room, i)) {
+      if (i % 2 === 0) left++;
+      else right++;
+    }
+  }
+  return { left, right };
+}
+
 function buildPublicRoomsList(forUserId) {
   const uid = forUserId ? String(forUserId) : null;
   const list = [];
   for (const [, room] of rooms) {
     if (!room.hostWs || room.hostWs.readyState !== room.hostWs.OPEN) continue;
-    const minSlot = room.hostPlaysAsP1 ? 1 : 0;
     let freeSlots = 0;
-    for (let i = minSlot; i < room.maxPlayers; i++) {
-      if (!room.players.has(i)) freeSlots++;
+    for (let i = 0; i < room.maxPlayers; i++) {
+      if (!isSlotOccupied(room, i)) freeSlots++;
     }
-    const playerCount = room.players.size + (room.hostPlaysAsP1 && !room.players.has(0) ? 1 : 0);
+    const hostPlaying = room.hostSlot !== null && room.hostSlot >= 0 && room.hostSlot < room.maxPlayers && !room.players.has(room.hostSlot);
+    const playerCount = room.players.size + (hostPlaying ? 1 : 0);
     let myRelation = 'none';
     if (uid) {
       if (room.hostUserId === uid) myRelation = 'host';
@@ -212,7 +314,68 @@ function notifyRoomsDirectory() {
   }
 }
 
-app.get('/api/rooms/my-active', requireAuth, (req, res) => {
+app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
+  if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+  const meId = String(req.user._id);
+  const allRels = await friendshipsCol()
+    .find({
+      status: { $in: ['accepted', 'pending'] },
+      $or: [{ fromUser: meId }, { toUser: meId }]
+    })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  const otherIdSet = new Set();
+  for (const d of allRels) {
+    otherIdSet.add(d.fromUser === meId ? d.toUser : d.fromUser);
+  }
+  const oids = Array.from(otherIdSet).map(toObjectId).filter(Boolean);
+  const otherUsers = oids.length
+    ? await usersCol().find({ _id: { $in: oids } }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }).toArray()
+    : [];
+  const userMap = new Map(otherUsers.map((u) => [String(u._id), u]));
+
+  const friends = [];
+  const incoming = [];
+  const outgoing = [];
+
+  for (const d of allRels) {
+    const isIncoming = d.toUser === meId;
+    const otherId = isIncoming ? d.fromUser : d.toUser;
+    const otherUser = userMap.get(otherId);
+    if (!otherUser) continue;
+    const prof = publicUserProfile(otherUser, presenceService.isOnline(otherId));
+    if (d.status === 'accepted') {
+      friends.push(prof);
+    } else if (d.status === 'pending') {
+      const item = { requestId: String(d._id), createdAt: d.createdAt, user: prof };
+      if (isIncoming) incoming.push(item);
+      else outgoing.push(item);
+    }
+  }
+  friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username));
+
+  const activeRoom = inviteService.findUserActiveRoom(meId, rooms);
+  return res.json({
+    user: selfUserProfile(req.user, presenceService.isOnline(meId)),
+    friends,
+    incoming,
+    outgoing,
+    invites: inviteService.getPendingForUser(meId, rooms),
+    activeRoom: activeRoom
+      ? {
+        code: activeRoom.code,
+        maxPlayers: activeRoom.maxPlayers,
+        connectedCount: activeRoom.players.size,
+        spectatorCount: activeRoom.spectators ? activeRoom.spectators.size : 0,
+        matchStatus: activeRoom.matchStatus
+      }
+      : null,
+    liveRooms: buildPublicRoomsList(meId)
+  });
+});
+
+app.get('/api/rooms/my-active', requireAuthLight, (req, res) => {
   const room = inviteService.findUserActiveRoom(String(req.user._id), rooms);
   if (!room) return res.json({ room: null });
   return res.json({
@@ -226,7 +389,7 @@ app.get('/api/rooms/my-active', requireAuth, (req, res) => {
   });
 });
 
-app.get('/api/rooms/active', requireAuth, (req, res) => {
+app.get('/api/rooms/active', requireAuthLight, (req, res) => {
   return res.json({ rooms: buildPublicRoomsList(req.user._id) });
 });
 
@@ -263,12 +426,12 @@ app.post('/api/rooms/:code/request-join', requireAuth, (req, res) => {
   return res.status(201).json({ ok: true, status: 'pending', roomCode: room.code });
 });
 
-app.get('/api/invites/pending', requireAuth, (req, res) => {
+app.get('/api/invites/pending', requireAuthLight, (req, res) => {
   const invites = inviteService.getPendingForUser(String(req.user._id), rooms);
   res.json({ invites });
 });
 
-app.post('/api/invites/send', requireAuth, async (req, res) => {
+app.post('/api/invites/send', requireAuthLight, async (req, res) => {
   const result = await inviteService.createInvite({
     fromUser: req.user,
     toUserId: req.body.toUserId,
@@ -280,7 +443,7 @@ app.post('/api/invites/send', requireAuth, async (req, res) => {
   return res.json(result);
 });
 
-app.post('/api/invites/respond', requireAuth, (req, res) => {
+app.post('/api/invites/respond', requireAuthLight, (req, res) => {
   const result = inviteService.respondToInvite({
     inviteId: String(req.body.inviteId || ''),
     userId: String(req.user._id),
@@ -392,7 +555,8 @@ const simGlobalPerf = {
 
 function syncSimRoster(room) {
   if (!room || !room.sim) return;
-  room.sim.hostPlaysAsP1 = !!room.hostPlaysAsP1;
+  room.sim.hostSlot = room.hostSlot !== undefined ? room.hostSlot : null;
+  room.sim.hostPlaysAsP1 = room.hostSlot !== null;
   room.sim.hostUsername = room.hostUsername || 'Host';
   room.sim.slot0Controller = room.players.has(0);
   room.sim.playerNames = room.playerNames.slice(0, room.maxPlayers);
@@ -537,12 +701,46 @@ function ensureServerSimLoop() {
   simLoopTimer = setInterval(stepServerSimTick, 15);
 }
 
+function buildRoomPlayerAvatars(room) {
+  if (!room) return [];
+  const count = room.maxPlayers || 4;
+  return Array.from({ length: count }, (_, idx) => {
+    const pws = room.players && room.players.get(idx);
+    if (pws) {
+      if (pws.userId || pws.avatar || pws.avatarImage) {
+        return {
+          username: room.playerNames[idx] || pws.username || `P${idx + 1}`,
+          avatar: pws.avatar || 'sumo-red',
+          avatarImage: pws.avatarImage || ''
+        };
+      }
+      return null;
+    }
+    if (room.hostSlot === idx && (room.hostUserId || room.hostAvatar || room.hostAvatarImage)) {
+      return {
+        username: room.playerNames[idx] || room.hostUsername || 'Host',
+        avatar: room.hostAvatar || 'sumo-red',
+        avatarImage: room.hostAvatarImage || ''
+      };
+    }
+    return null;
+  });
+}
+
 function broadcastRoomPlayers(room) {
   syncSimRoster(room);
   const payload = {
     type: 'room_players_update',
     playerNames: room.playerNames,
+    playerAvatars: buildRoomPlayerAvatars(room),
     connectedSlots: Array.from(room.players.keys()),
+    hostSlot: room.hostSlot !== undefined ? room.hostSlot : null,
+    hostPlaysAsP1: room.hostSlot !== null,
+    hostUsername: room.hostUsername || 'Host',
+    maxPlayers: room.maxPlayers,
+    teamMode: !!room.teamMode,
+    colors: room.colors,
+    matchStatus: room.matchStatus,
     spectatorCount: room.spectators ? room.spectators.size : 0,
     spectators: room.spectators
       ? Array.from(room.spectators).map((s) => ({
@@ -599,10 +797,10 @@ async function recordMatchStats(room, statePayload) {
     }
   }
 
-  // Credit authenticated controllers + authenticated host (if slot 0 has no controller)
+  // Credit authenticated controllers + authenticated host (at hostSlot when host is playing)
   const slotUsers = new Map(room.playerUserIds);
-  if (room.hostWs && room.hostWs.userId && !room.players.has(0) && !slotUsers.has(0)) {
-    slotUsers.set(0, room.hostWs.userId);
+  if (room.hostWs && room.hostWs.userId && room.hostSlot !== null && room.hostSlot >= 0 && room.hostSlot < room.maxPlayers && !room.players.has(room.hostSlot) && !slotUsers.has(room.hostSlot)) {
+    slotUsers.set(room.hostSlot, room.hostWs.userId);
   }
 
   const seenUserIds = new Set();
@@ -621,13 +819,13 @@ async function recordMatchStats(room, statePayload) {
     usersCol().findOneAndUpdate(
       { _id: oid },
       { $inc: inc },
-      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+      { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
     ).then((resDoc) => {
       const updated = (resDoc && resDoc.value !== undefined) ? resDoc.value : resDoc;
       if (updated) {
         presenceService.sendToUser(uid, {
           type: 'profile_updated',
-          profile: publicUserProfile(updated, presenceService.isOnline(uid))
+          profile: selfUserProfile(updated, presenceService.isOnline(uid))
         });
       }
     }).catch((err) => {
@@ -733,7 +931,7 @@ wss.on('connection', (ws) => {
       if (ws.role === 'controller' && ws.playerIndex !== null && room.players.get(ws.playerIndex) === ws) {
         targetSlot = ws.playerIndex;
       } else if (ws.role === 'host' && room.hostWs === ws && room.serverAuth) {
-        const reqIdx = Number.isInteger(parsed.index) ? parsed.index : (room.hostPlaysAsP1 ? 0 : -1);
+        const reqIdx = Number.isInteger(parsed.index) ? parsed.index : (room.hostSlot !== null ? room.hostSlot : -1);
         // Host may only control slots not occupied by a connected remote controller
         if (reqIdx >= 0 && reqIdx < room.maxPlayers && !room.players.has(reqIdx)) {
           targetSlot = reqIdx;
@@ -815,7 +1013,7 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      await presenceService.attachSocket(verified.user, ws);
+      await presenceService.attachSocket(verified.user, ws, verified.decoded);
 
       // Update active room name if this socket is already in a room
       if (ws.roomCode) {
@@ -825,8 +1023,20 @@ wss.on('connection', (ws) => {
             room.playerNames[ws.playerIndex] = verified.user.username;
             room.playerUserIds.set(ws.playerIndex, String(verified.user._id));
             broadcastRoomPlayers(room);
-          } else if (ws.role === 'host' && room.hostPlaysAsP1 && !room.players.has(0) && room.playerNames[0] === 'P1') {
-            room.playerNames[0] = verified.user.username;
+          } else if (ws.role === 'host' && room.hostSlot !== null && !room.players.has(room.hostSlot)) {
+            room.hostUsername = verified.user.username;
+            room.hostUserId = String(verified.user._id);
+            room.hostAvatar = verified.user.avatar || 'sumo-red';
+            room.hostAvatarImage = verified.user.avatarImage || '';
+            if (/^P\d+$|^Host/i.test(room.playerNames[room.hostSlot] || '')) {
+              room.playerNames[room.hostSlot] = verified.user.username;
+            }
+            broadcastRoomPlayers(room);
+          } else if (ws.role === 'host') {
+            room.hostUsername = verified.user.username;
+            room.hostUserId = String(verified.user._id);
+            room.hostAvatar = verified.user.avatar || 'sumo-red';
+            room.hostAvatarImage = verified.user.avatarImage || '';
             broadcastRoomPlayers(room);
           }
         }
@@ -834,7 +1044,7 @@ wss.on('connection', (ws) => {
 
       send(ws, {
         type: 'authenticated',
-        user: publicUserProfile(verified.user, true),
+        user: selfUserProfile(verified.user, true),
         pendingInvites: inviteService.getPendingForUser(String(verified.user._id), rooms)
       });
       return;
@@ -854,8 +1064,11 @@ wss.on('connection', (ws) => {
       const maxPlayers = Math.min(Math.max(parseInt(msg.maxPlayers, 10) || 4, 2), 6);
       const colors = Array.isArray(msg.colors) ? msg.colors.slice(0, 6) : [];
       const defaultNames = Array.from({ length: maxPlayers }, (_, i) => `P${i + 1}`);
-      if (ws.username && msg.hostPlaysAsP1) {
-        defaultNames[0] = ws.username;
+      const reqHostSlot = Number.isInteger(msg.hostSlot) && msg.hostSlot >= 0 && msg.hostSlot < maxPlayers
+        ? msg.hostSlot
+        : ((msg.hostPlaysAsP1 || msg.hostPlays) ? 0 : null);
+      if (reqHostSlot !== null) {
+        defaultNames[reqHostSlot] = ws.username || `Host (P${reqHostSlot + 1})`;
       }
       const room = {
         code,
@@ -863,7 +1076,9 @@ wss.on('connection', (ws) => {
         hostUserId: ws.userId || null,
         hostUsername: ws.username || 'Host',
         hostAvatar: ws.avatar || 'sumo-red',
-        hostPlaysAsP1: !!msg.hostPlaysAsP1,
+        hostAvatarImage: ws.avatarImage || '',
+        hostSlot: reqHostSlot,
+        hostPlaysAsP1: reqHostSlot !== null,
         serverAuth: Boolean(msg.serverAuth),
         maxPlayers,
         teamMode: !!msg.teamMode,
@@ -895,7 +1110,8 @@ wss.on('connection', (ws) => {
           ...room.matchConfig,
           colors: room.colors,
           playerNames: room.playerNames,
-          hostPlaysAsP1: room.hostPlaysAsP1,
+          hostSlot: room.hostSlot,
+          hostPlaysAsP1: room.hostSlot !== null,
           hostUsername: room.hostUsername,
           status: 'waiting'
         });
@@ -909,10 +1125,14 @@ wss.on('connection', (ws) => {
         type: 'room_created',
         code,
         maxPlayers: room.maxPlayers,
-        hostPlaysAsP1: room.hostPlaysAsP1,
+        hostSlot: room.hostSlot,
+        hostPlaysAsP1: room.hostSlot !== null,
+        hostUsername: room.hostUsername,
+        connectedSlots: [],
         colors: room.colors,
         matchConfig: room.matchConfig,
-        playerNames: room.playerNames
+        playerNames: room.playerNames,
+        playerAvatars: buildRoomPlayerAvatars(room)
       });
       notifyRoomsDirectory();
       return;
@@ -940,10 +1160,14 @@ wss.on('connection', (ws) => {
         type: 'room_created',
         code,
         maxPlayers: room.maxPlayers,
-        hostPlaysAsP1: room.hostPlaysAsP1,
+        hostSlot: room.hostSlot,
+        hostPlaysAsP1: room.hostSlot !== null,
+        hostUsername: room.hostUsername,
+        connectedSlots: Array.from(room.players.keys()),
         colors: room.colors,
         matchConfig: room.matchConfig,
         playerNames: room.playerNames,
+        playerAvatars: buildRoomPlayerAvatars(room),
         matchStatus: room.matchStatus,
         lastGameState: room.lastGameState
       });
@@ -1033,24 +1257,111 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // ---- HOST toggles whether slot 0 (P1) is reserved for Host ----
+    // ---- HOST toggles whether they are playing on this screen (uses first free slot, never forces P1) ----
     if (msg.type === 'set_host_slot') {
       if (ws.role !== 'host' || !ws.roomCode) return;
       const room = rooms.get(ws.roomCode);
       if (!room) return;
-      const wantHostP1 = !!msg.enabled;
-      if (wantHostP1 && room.players.has(0)) {
-        send(ws, { type: 'host_slot_error', message: 'Slot P1 is already taken by a joined controller.' });
-        return;
-      }
-      room.hostPlaysAsP1 = wantHostP1;
-      if (!room.players.has(0)) {
-        room.playerNames[0] = wantHostP1 ? (ws.username || 'Host (P1)') : 'P1';
+      const wantHost = !!msg.enabled;
+      if (wantHost) {
+        if (room.hostSlot !== null && room.hostSlot >= 0 && room.hostSlot < room.maxPlayers && !room.players.has(room.hostSlot)) {
+          room.playerNames[room.hostSlot] = room.hostUsername || ws.username || `Host (P${room.hostSlot + 1})`;
+        } else {
+          const freeSlot = findFirstFreeSlot(room);
+          if (freeSlot === -1) {
+            send(ws, { type: 'host_slot_error', message: 'All player slots are occupied.' });
+            return;
+          }
+          room.hostSlot = freeSlot;
+          room.playerNames[freeSlot] = room.hostUsername || ws.username || `Host (P${freeSlot + 1})`;
+        }
+        room.hostPlaysAsP1 = true;
+      } else {
+        if (room.hostSlot !== null && room.hostSlot >= 0 && room.hostSlot < room.maxPlayers && !room.players.has(room.hostSlot)) {
+          room.playerNames[room.hostSlot] = `P${room.hostSlot + 1}`;
+        }
+        room.hostSlot = null;
+        room.hostPlaysAsP1 = false;
       }
       syncSimRoster(room);
-      send(ws, { type: 'host_slot_updated', hostPlaysAsP1: room.hostPlaysAsP1, playerNames: room.playerNames });
+      send(ws, { type: 'host_slot_updated', hostSlot: room.hostSlot, hostPlaysAsP1: room.hostSlot !== null, playerNames: room.playerNames });
       broadcastRoomPlayers(room);
       notifyRoomsDirectory();
+      return;
+    }
+
+    // ---- HOST or CONTROLLER switches to a free slot before the match starts ----
+    if (msg.type === 'switch_slot') {
+      if (!ws.roomCode) return;
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+      if (room.matchStatus !== 'waiting') {
+        send(ws, { type: 'slot_switch_error', message: 'Slots can only be switched before the match starts.' });
+        return;
+      }
+      const targetIndex = parseInt(msg.targetIndex, 10);
+      if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= room.maxPlayers) {
+        send(ws, { type: 'slot_switch_error', message: 'Invalid slot selection.' });
+        return;
+      }
+
+      if (ws.role === 'host' && room.hostWs === ws) {
+        if (room.hostSlot === targetIndex) return;
+        if (isSlotOccupied(room, targetIndex)) {
+          send(ws, { type: 'slot_switch_error', message: `Slot P${targetIndex + 1} is already taken.` });
+          return;
+        }
+        if (room.hostSlot !== null && room.hostSlot >= 0 && room.hostSlot < room.maxPlayers && !room.players.has(room.hostSlot)) {
+          room.playerNames[room.hostSlot] = `P${room.hostSlot + 1}`;
+        }
+        room.hostSlot = targetIndex;
+        room.hostPlaysAsP1 = true;
+        room.playerNames[targetIndex] = room.hostUsername || ws.username || `Host (P${targetIndex + 1})`;
+        syncSimRoster(room);
+        send(ws, { type: 'host_slot_updated', hostSlot: room.hostSlot, hostPlaysAsP1: true, playerNames: room.playerNames });
+        broadcastRoomPlayers(room);
+        notifyRoomsDirectory();
+        return;
+      }
+
+      if (ws.role === 'controller' && ws.playerIndex !== null && room.players.get(ws.playerIndex) === ws) {
+        const oldSlot = ws.playerIndex;
+        if (oldSlot === targetIndex) return;
+        if (isSlotOccupied(room, targetIndex)) {
+          send(ws, { type: 'slot_switch_error', message: `Slot P${targetIndex + 1} is already taken.` });
+          return;
+        }
+        const uid = room.playerUserIds.get(oldSlot) || ws.userId || null;
+        room.players.delete(oldSlot);
+        room.playerUserIds.delete(oldSlot);
+        room.playerNames[oldSlot] = `P${oldSlot + 1}`;
+
+        room.players.set(targetIndex, ws);
+        ws.playerIndex = targetIndex;
+        room.playerNames[targetIndex] = ws.username || `P${targetIndex + 1}`;
+        if (uid) room.playerUserIds.set(targetIndex, uid);
+        if (room.lastInputSeq) {
+          room.lastInputSeq[oldSlot] = 0;
+          room.lastInputSeq[targetIndex] = 0;
+        }
+        if (room.sim && room.sim.players) {
+          if (room.sim.players[oldSlot]) room.sim.players[oldSlot].lastAckSeq = 0;
+          if (room.sim.players[targetIndex]) room.sim.players[targetIndex].lastAckSeq = 0;
+        }
+
+        const color = room.colors[targetIndex] || '#ef4444';
+        send(ws, {
+          type: 'slot_assigned',
+          index: targetIndex,
+          color,
+          playerNames: room.playerNames,
+          hostSlot: room.hostSlot,
+          hostPlaysAsP1: room.hostSlot !== null,
+          connectedSlots: Array.from(room.players.keys())
+        });
+        broadcastRoomPlayers(room);
+        notifyRoomsDirectory();
+      }
       return;
     }
 
@@ -1079,12 +1390,16 @@ wss.on('connection', (ws) => {
           teamMode: room.teamMode,
           colors: room.colors,
           playerNames: room.playerNames,
+          playerAvatars: buildRoomPlayerAvatars(room),
           matchConfig: room.matchConfig,
           matchStatus: room.matchStatus,
           lastGameState: room.lastGameState,
           winnerInfo: room.winnerInfo,
           chatHistory: room.chatHistory,
           connectedSlots: Array.from(room.players.keys()),
+          hostSlot: room.hostSlot,
+          hostPlaysAsP1: room.hostSlot !== null,
+          hostUsername: room.hostUsername || 'Host',
           spectatorCount: room.spectators ? room.spectators.size : 0
         });
         return;
@@ -1101,12 +1416,16 @@ wss.on('connection', (ws) => {
           teamMode: room.teamMode,
           colors: room.colors,
           playerNames: room.playerNames,
+          playerAvatars: buildRoomPlayerAvatars(room),
           matchConfig: room.matchConfig,
           matchStatus: room.matchStatus,
           lastGameState: room.lastGameState,
           winnerInfo: room.winnerInfo,
           chatHistory: room.chatHistory,
           connectedSlots: Array.from(room.players.keys()),
+          hostSlot: room.hostSlot,
+          hostPlaysAsP1: room.hostSlot !== null,
+          hostUsername: room.hostUsername || 'Host',
           spectatorCount: room.spectators ? room.spectators.size : 0
         });
         return;
@@ -1114,14 +1433,11 @@ wss.on('connection', (ws) => {
 
       let freeIndex = -1;
       if (!msg.asSpectator) {
-        const minSlot = room.hostPlaysAsP1 ? 1 : 0;
         const preferred = Number.isInteger(msg.reconnectIndex) ? msg.reconnectIndex : -1;
-        if (preferred >= minSlot && preferred < room.maxPlayers && !room.players.has(preferred)) {
+        if (preferred >= 0 && preferred < room.maxPlayers && !isSlotOccupied(room, preferred)) {
           freeIndex = preferred;
         } else {
-          for (let i = minSlot; i < room.maxPlayers; i++) {
-            if (!room.players.has(i)) { freeIndex = i; break; }
-          }
+          freeIndex = findFirstFreeSlot(room);
         }
       }
 
@@ -1146,12 +1462,16 @@ wss.on('connection', (ws) => {
           teamMode: room.teamMode,
           colors: room.colors,
           playerNames: room.playerNames,
+          playerAvatars: buildRoomPlayerAvatars(room),
           matchConfig: room.matchConfig,
           matchStatus: room.matchStatus,
           lastGameState: room.lastGameState,
           winnerInfo: room.winnerInfo,
           chatHistory: room.chatHistory,
           connectedSlots: Array.from(room.players.keys()),
+          hostSlot: room.hostSlot,
+          hostPlaysAsP1: room.hostSlot !== null,
+          hostUsername: room.hostUsername || 'Host',
           spectatorCount: room.spectators.size
         });
         broadcastRoomPlayers(room);
@@ -1192,6 +1512,9 @@ wss.on('connection', (ws) => {
         winnerInfo: room.winnerInfo,
         chatHistory: room.chatHistory,
         connectedSlots: Array.from(room.players.keys()),
+        hostSlot: room.hostSlot,
+        hostPlaysAsP1: room.hostSlot !== null,
+        hostUsername: room.hostUsername || 'Host',
         spectatorCount: room.spectators ? room.spectators.size : 0
       });
       send(room.hostWs, {
@@ -1211,14 +1534,29 @@ wss.on('connection', (ws) => {
       if (ws.role !== 'host' || !ws.roomCode) return;
       const room = rooms.get(ws.roomCode);
       if (!room) return;
+      const nextCfg = (msg.matchConfig && typeof msg.matchConfig === 'object') ? { ...room.matchConfig, ...msg.matchConfig } : room.matchConfig;
+      const nextMax = Math.min(Math.max(parseInt(nextCfg.maxPlayers, 10) || room.maxPlayers, 2), 6);
+      const nextTeamMode = nextMax !== 2 && !!nextCfg.teamMode;
+      if (nextTeamMode) {
+        const { left, right } = getTeamCounts({ ...room, maxPlayers: nextMax });
+        if (left === 0 || left !== right) {
+          send(ws, {
+            type: 'match_start_error',
+            message: left === 0 && right === 0
+              ? 'Add at least 1 player to both Team Left and Team Right to start.'
+              : `Both teams must have the same number of players (${left} vs ${right}).`
+          });
+          return;
+        }
+      }
       room.matchStatus = 'playing';
       room.winnerInfo = null;
       room.statsRecordedForMatch = false;
       if (msg.serverAuth !== undefined) room.serverAuth = Boolean(msg.serverAuth);
       if (msg.matchConfig && typeof msg.matchConfig === 'object') {
         room.matchConfig = { ...room.matchConfig, ...msg.matchConfig };
-        room.maxPlayers = Math.min(Math.max(parseInt(room.matchConfig.maxPlayers, 10) || room.maxPlayers, 2), 6);
-        room.teamMode = !!room.matchConfig.teamMode;
+        room.maxPlayers = nextMax;
+        room.teamMode = nextTeamMode;
       }
       if (Array.isArray(msg.colors)) room.colors = msg.colors.slice(0, 6);
       if (Array.isArray(msg.playerNames)) {
@@ -1235,7 +1573,8 @@ wss.on('connection', (ws) => {
           teamMode: room.teamMode,
           colors: room.colors,
           playerNames: room.playerNames,
-          hostPlaysAsP1: room.hostPlaysAsP1,
+          hostSlot: room.hostSlot,
+          hostPlaysAsP1: room.hostSlot !== null,
           hostUsername: room.hostUsername,
           slot0Controller: room.players.has(0),
           status: 'playing',
@@ -1305,6 +1644,15 @@ wss.on('connection', (ws) => {
       if (!rawText || rawText.length > 300) {
         send(ws, { type: 'chat_error', message: 'Message must be 1 to 300 characters.' });
         return;
+      }
+      const isEmojiOnlyMsg = rawText.length <= 8 && !/[a-zA-Z0-9]/.test(rawText);
+      if (isEmojiOnlyMsg) {
+        const nowMs = Date.now();
+        if (nowMs - (ws._lastEmojiAt || 0) < 900) {
+          send(ws, { type: 'chat_error', message: 'Slow down on emoji reactions.' });
+          return;
+        }
+        ws._lastEmojiAt = nowMs;
       }
 
       const senderName = ws.role === 'spectator'

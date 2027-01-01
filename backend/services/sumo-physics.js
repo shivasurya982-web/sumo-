@@ -81,7 +81,10 @@
   function getDisplayName(sim, index) {
     const raw = (sim.playerNames && sim.playerNames[index]) ? String(sim.playerNames[index]).trim() : '';
     if (!raw || /^P\d+$/i.test(raw) || raw === `Host (P${index + 1})`) {
-      if (index === 0 && sim.hostPlaysAsP1 && sim.hostUsername && !sim.slot0Controller) {
+      const hostIdx = (sim.hostSlot !== null && sim.hostSlot !== undefined)
+        ? sim.hostSlot
+        : (sim.hostPlaysAsP1 ? 0 : null);
+      if (hostIdx !== null && index === hostIdx && sim.hostUsername) {
         return sim.hostUsername;
       }
       return `Player ${index + 1}`;
@@ -135,7 +138,8 @@
       timeMsLeft: matchRule === 'time' ? matchDuration * 1000 : 0,
       colors,
       playerNames,
-      hostPlaysAsP1: !!opts.hostPlaysAsP1,
+      hostPlaysAsP1: !!opts.hostPlaysAsP1 || (opts.hostSlot !== null && opts.hostSlot !== undefined),
+      hostSlot: (opts.hostSlot !== null && opts.hostSlot !== undefined) ? opts.hostSlot : (opts.hostPlaysAsP1 ? 0 : null),
       hostUsername: opts.hostUsername || '',
       slot0Controller: !!opts.slot0Controller,
       players,

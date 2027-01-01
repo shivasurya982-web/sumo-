@@ -177,6 +177,11 @@
       }
       .sumo-emoji-btn:hover { transform: translateY(-1.5px); }
       .sumo-emoji-btn:active { transform: translateY(2px); box-shadow: 0 0.5px 0 #8d5e31; }
+      .sumo-emoji-tray.is-cooldown .sumo-emoji-btn {
+        opacity: 0.52;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
       .sumo-chat-form {
         display: flex;
         align-items: center;
@@ -338,8 +343,35 @@
     }
   }
 
+  const EMOJI_COOLDOWN_MS = 1200;
+  let globalLastEmojiSentAt = 0;
+
+  function handleEmojiClick({ emoji, emojiTray, onSend }) {
+    if (!emoji || typeof onSend !== 'function') return false;
+    const now = Date.now();
+    if (now - globalLastEmojiSentAt < EMOJI_COOLDOWN_MS) return false;
+    const ok = onSend(emoji);
+    if (ok !== false) {
+      globalLastEmojiSentAt = now;
+      if (emojiTray) {
+        emojiTray.classList.add('is-cooldown');
+        clearTimeout(emojiTray._cooldownTimer);
+        emojiTray._cooldownTimer = setTimeout(() => {
+          emojiTray.classList.remove('is-cooldown');
+        }, EMOJI_COOLDOWN_MS);
+      }
+      return true;
+    }
+    return false;
+  }
+
   function createChatWidget({ mode, anchorEl, embedEl, onSend, enableFloating = true }) {
     injectChatStyles();
+
+    const mountTarget = mode === 'drawer' ? anchorEl : embedEl;
+    if (mountTarget && mountTarget._sumoChatApi) {
+      return mountTarget._sumoChatApi;
+    }
 
     let unread = 0;
     let isOpen = mode === 'embedded';
@@ -396,19 +428,30 @@
       b.type = 'button';
       b.className = 'sumo-emoji-btn';
       b.textContent = em;
-      b.addEventListener('click', () => {
-        inputEl.value += em;
-        inputEl.focus();
-        if (global.SumoAudio) global.SumoAudio.playSfx('emoji_reaction');
-      });
+      b.dataset.emoji = em;
       emojiTray.appendChild(b);
     });
 
-    emojiToggle.addEventListener('click', () => {
-      emojiTray.classList.toggle('hidden');
-    });
+    if (!emojiTray.dataset.emojiBound) {
+      emojiTray.dataset.emojiBound = '1';
+      emojiTray.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('.sumo-emoji-btn') : null;
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        handleEmojiClick({ emoji: btn.dataset.emoji || btn.textContent, emojiTray, onSend });
+      });
+    }
 
-    if (toggleBtn) {
+    if (!emojiToggle.dataset.toggleBound) {
+      emojiToggle.dataset.toggleBound = '1';
+      emojiToggle.addEventListener('click', () => {
+        emojiTray.classList.toggle('hidden');
+      });
+    }
+
+    if (toggleBtn && !toggleBtn.dataset.drawerToggleBound) {
+      toggleBtn.dataset.drawerToggleBound = '1';
       toggleBtn.addEventListener('click', () => {
         isOpen = !isOpen;
         box.classList.toggle('hidden', !isOpen);
@@ -420,25 +463,29 @@
       });
     }
 
-    if (closeBtn) {
+    if (closeBtn && !closeBtn.dataset.closeBound) {
+      closeBtn.dataset.closeBound = '1';
       closeBtn.addEventListener('click', () => {
         isOpen = false;
         box.classList.add('hidden');
       });
     }
 
-    formEl.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const text = inputEl.value.trim();
-      if (!text) return;
-      if (typeof onSend === 'function') {
-        const ok = onSend(text);
-        if (ok !== false) {
-          inputEl.value = '';
-          emojiTray.classList.add('hidden');
+    if (!formEl.dataset.submitBound) {
+      formEl.dataset.submitBound = '1';
+      formEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = inputEl.value.trim();
+        if (!text) return;
+        if (typeof onSend === 'function') {
+          const ok = onSend(text);
+          if (ok !== false) {
+            inputEl.value = '';
+            emojiTray.classList.add('hidden');
+          }
         }
-      }
-    });
+      });
+    }
 
     function updateBadge() {
       if (!badgeEl) return;
@@ -500,7 +547,7 @@
       updateBadge();
     }
 
-    return {
+    const api = {
       appendMessage,
       clearMessages,
       setVisible(visible) {
@@ -511,11 +558,14 @@
         }
       }
     };
+    if (mountTarget) mountTarget._sumoChatApi = api;
+    return api;
   }
 
   global.SumoChat = {
     EMOJIS,
     createChatWidget,
+    handleEmojiClick,
     spawnFloatingBubble
   };
 })(window);

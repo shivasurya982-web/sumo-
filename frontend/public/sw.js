@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v23';
+const CACHE_VERSION = 'v33';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell assets precached so repeat visits & cold-backend offline play open instantaneously
@@ -12,9 +12,9 @@ const STATIC_ASSETS = [
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
-  '/shared/theme.css',
-  '/shared/arena.css',
-  '/shared/arena-renderer.js',
+  '/shared/theme.css?v=24',
+  '/shared/arena.css?v=24',
+  '/shared/arena-renderer.js?v=24',
   '/shared/audio-engine.js',
   '/shared/audio-settings-ui.js',
   '/shared/auth-client.js',
@@ -22,8 +22,8 @@ const STATIC_ASSETS = [
   '/shared/config.js',
   '/shared/dojo-env.js',
   '/shared/loading-screen.js?v=18',
-  '/shared/sumo-physics.js?v=23',
-  '/shared/net-sync.js?v=23',
+  '/shared/sumo-physics.js?v=24',
+  '/shared/net-sync.js?v=24',
   '/shared/notifications.js',
   '/shared/pwa-install.js'
 ];

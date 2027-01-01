@@ -56,7 +56,7 @@ class PresenceService {
     }
   }
 
-  async attachSocket(user, ws) {
+  async attachSocket(user, ws, authMeta = null) {
     const userId = String(user._id);
     // If socket was previously authenticated as another user, detach first
     if (ws.userId && ws.userId !== userId) {
@@ -67,6 +67,9 @@ class PresenceService {
     ws.username = user.username;
     ws.playerId = user.playerId;
     ws.avatar = user.avatar || 'sumo-red';
+    ws.avatarImage = user.avatarImage || '';
+    ws.authJti = authMeta && authMeta.jti ? String(authMeta.jti) : null;
+    ws.authTokenVersion = authMeta && Number.isInteger(authMeta.tv) ? authMeta.tv : (user.tokenVersion || 0);
 
     let set = this.userSockets.get(userId);
     if (!set) {
@@ -84,7 +87,7 @@ class PresenceService {
     }
 
     if (wasOffline) {
-      await this.notifyFriendsPresence(userId, user.username, true);
+      this.notifyFriendsPresence(userId, user.username, true);
     }
   }
 
@@ -104,13 +107,37 @@ class PresenceService {
             usersCol().updateOne({ _id: oid }, { $set: { lastSeen: new Date() } }).catch(() => {});
           }
         }
-        await this.notifyFriendsPresence(userId, username, false);
+        this.notifyFriendsPresence(userId, username, false);
       }
     }
     ws.userId = null;
     ws.username = null;
     ws.playerId = null;
     ws.avatar = null;
+    ws.avatarImage = null;
+    ws.authJti = null;
+    ws.authTokenVersion = null;
+  }
+
+  async revokeSessionsForUser(userId, keepJti = null, reason = 'Your password was changed. Please sign in again.') {
+    const uid = String(userId || '');
+    if (!uid) return 0;
+    const set = this.userSockets.get(uid);
+    if (!set || set.size === 0) return 0;
+
+    let revokedCount = 0;
+    const snapshot = Array.from(set);
+    for (const sock of snapshot) {
+      if (keepJti && sock.authJti === keepJti) continue;
+      revokedCount += 1;
+      try {
+        if (sock.readyState === sock.OPEN) {
+          sock.send(JSON.stringify({ type: 'session_revoked', reason }));
+        }
+      } catch {}
+      await this.detachSocket(sock);
+    }
+    return revokedCount;
   }
 }
 

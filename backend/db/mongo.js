@@ -16,16 +16,26 @@ async function ensureIndexes(database) {
   const users = database.collection('users');
   const friendships = database.collection('friendships');
   const revoked = database.collection('revoked_tokens');
+  const challenges = database.collection('password_reset_challenges');
+  const resets = database.collection('password_resets');
+  const recoveryLocks = database.collection('recovery_locks');
 
   await Promise.all([
     users.createIndex({ usernameLower: 1 }, { unique: true }),
     users.createIndex({ email: 1 }, { unique: true }),
     users.createIndex({ playerId: 1 }, { unique: true }),
     friendships.createIndex({ pairKey: 1 }, { unique: true }),
-    friendships.createIndex({ fromUser: 1, status: 1 }),
-    friendships.createIndex({ toUser: 1, status: 1 }),
+    friendships.createIndex({ fromUser: 1, status: 1, createdAt: -1 }),
+    friendships.createIndex({ toUser: 1, status: 1, createdAt: -1 }),
+    friendships.createIndex({ status: 1 }),
     revoked.createIndex({ jti: 1 }, { unique: true }),
-    revoked.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+    revoked.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    challenges.createIndex({ tokenHash: 1 }, { unique: true }),
+    challenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    resets.createIndex({ tokenHash: 1 }, { unique: true }),
+    resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    recoveryLocks.createIndex({ key: 1 }, { unique: true }),
+    recoveryLocks.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   ]);
 }
 
@@ -163,6 +173,21 @@ function revokedTokensCol() {
   return db.collection('revoked_tokens');
 }
 
+function passwordResetChallengesCol() {
+  if (!db) throw new Error('Database not connected');
+  return db.collection('password_reset_challenges');
+}
+
+function passwordResetsCol() {
+  if (!db) throw new Error('Database not connected');
+  return db.collection('password_resets');
+}
+
+function recoveryLocksCol() {
+  if (!db) throw new Error('Database not connected');
+  return db.collection('recovery_locks');
+}
+
 function toObjectId(id) {
   if (id instanceof ObjectId) return id;
   if (typeof id === 'string' && ObjectId.isValid(id)) return new ObjectId(id);
@@ -190,6 +215,16 @@ function publicUserProfile(user, isOnline = false) {
   };
 }
 
+function selfUserProfile(user, isOnline = false) {
+  const pub = publicUserProfile(user, isOnline);
+  if (!pub) return null;
+  const hasHint = Boolean(user.hasHint || user.hintQuestion || user.hintAnswerHash);
+  return {
+    ...pub,
+    hasHint
+  };
+}
+
 module.exports = {
   connectMongo,
   getDb,
@@ -199,6 +234,10 @@ module.exports = {
   usersCol,
   friendshipsCol,
   revokedTokensCol,
+  passwordResetChallengesCol,
+  passwordResetsCol,
+  recoveryLocksCol,
   toObjectId,
-  publicUserProfile
+  publicUserProfile,
+  selfUserProfile
 };

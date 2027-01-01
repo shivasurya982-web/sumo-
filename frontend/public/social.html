@@ -44,6 +44,7 @@
       min-height: 100dvh;
       padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
       overflow-x: hidden;
+      overflow-x: clip;
     }
 
     .hidden {
@@ -317,6 +318,53 @@
       border-color: var(--mint-mid);
     }
 
+    .auth-link-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -6px;
+      margin-bottom: 14px;
+    }
+
+    .auth-text-link {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--mint-dark);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .auth-text-link:hover {
+      color: #0b5130;
+    }
+
+    .hint-warn-box {
+      background: linear-gradient(180deg, #fff6db 0%, #fdecc2 100%);
+      border: 2px solid #d49a3a;
+      border-radius: 12px;
+      padding: 8px 11px;
+      margin-bottom: 13px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #7c3f0c;
+      line-height: 1.35;
+    }
+
+    .hint-question-card {
+      background: linear-gradient(180deg, #eefaf2 0%, #d9f3e2 100%);
+      border: 2px solid var(--mint-mid);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 13px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0b5130;
+      line-height: 1.4;
+    }
+
     .form-msg {
       margin-top: 12px;
       font-size: 13px;
@@ -343,6 +391,16 @@
       .dash-grid {
         grid-template-columns: 350px 1fr;
         align-items: start;
+      }
+
+      #dashView > :first-child {
+        position: sticky;
+        top: 16px;
+        align-self: start;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        scrollbar-width: thin;
       }
     }
 
@@ -382,8 +440,8 @@
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      border: 3.5px solid var(--mint-mid);
-      outline: 2.5px solid var(--mint-rim);
+      border: 4px solid var(--avatar-color, var(--mint-mid));
+      outline: 2px solid rgba(59, 32, 16, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -392,7 +450,7 @@
       font-weight: 700;
       color: #fff;
       flex-shrink: 0;
-      box-shadow: 0 4px 0 var(--mint-dark), 0 8px 14px rgba(34, 15, 4, 0.32);
+      box-shadow: 0 4px 10px rgba(34, 15, 4, 0.32);
     }
 
     .status-dot {
@@ -498,7 +556,7 @@
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      border: 2.5px solid #fffdf5;
+      border: 3px solid var(--avatar-color, #fffdf5);
       outline: 2px solid rgba(59, 32, 16, 0.35);
       display: flex;
       align-items: center;
@@ -643,7 +701,9 @@
           </svg>Install App
         </button>
         <a href="/" id="homeTopBtn" class="btn btn-ghost btn-sm">Home</a>
-        <button type="button" id="socialAudioBtn" data-audio-settings class="btn btn-ghost btn-sm">Audio</button>
+        <button type="button" id="socialAudioBtn" data-audio-settings class="btn btn-ghost btn-sm hidden" style="min-width:38px; padding:6px 10px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <a href="/?screen=setup" id="createRoomTopBtn" class="btn btn-green btn-sm hidden">+ Create Room</a>
         <a href="/controller" id="joinRoomTopBtn" class="btn btn-ghost btn-sm hidden">Join Room</a>
         <button id="logoutBtn" class="btn btn-danger btn-sm hidden" type="button">Logout</button>
@@ -673,6 +733,9 @@
           <label for="loginPassword">Password</label>
           <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
         </div>
+        <div class="auth-link-row">
+          <button type="button" id="openForgotBtn" class="auth-text-link">Forgot password?</button>
+        </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
       </form>
 
@@ -686,15 +749,68 @@
           <input id="regEmail" type="email" required placeholder="you@example.com">
         </div>
         <div class="field">
-          <label for="regPassword">Password (min 6 chars)</label>
-          <input id="regPassword" type="password" required minlength="6" placeholder="••••••••">
+          <label for="regPassword">Password (min 8 chars)</label>
+          <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
         </div>
         <div class="field">
           <label for="regConfirm">Confirm Password</label>
-          <input id="regConfirm" type="password" required minlength="6" placeholder="••••••••">
+          <input id="regConfirm" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+        </div>
+        <div class="field">
+          <label for="regHintAnswer">Secret hint</label>
+          <input id="regHintAnswer" type="password" required minlength="2" maxlength="100" autocomplete="off" placeholder="Your secret recovery hint">
+        </div>
+        <div class="hint-warn-box">
+          Do not use your password, username, or anything easy to guess. Capital letters and extra spaces are ignored when checking your hint.
         </div>
         <button type="submit" class="btn btn-green" style="width:100%;">Create Account</button>
       </form>
+
+      <div id="forgotFlowWrap" class="hidden">
+        <div style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--text-dark); margin-bottom:10px;">
+          Reset Password
+        </div>
+
+        <form id="forgotStartForm">
+          <div class="field">
+            <label for="forgotIdentifier">Email or Username</label>
+            <input id="forgotIdentifier" type="text" required autocomplete="username" placeholder="rikishi@example.com or username">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" id="forgotContinueBtn" class="btn btn-primary" style="flex:1;">Continue</button>
+            <button type="button" id="forgotBackBtn1" class="btn btn-ghost">Back</button>
+          </div>
+        </form>
+
+        <form id="forgotVerifyForm" class="hidden">
+          <div class="hint-question-card">
+            Enter the secret hint for this account. Capital letters and extra spaces are ignored.
+          </div>
+          <div class="field">
+            <label for="forgotHintAnswer">Secret hint</label>
+            <input id="forgotHintAnswer" type="password" required autocomplete="off" placeholder="Enter your secret hint">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" id="forgotVerifyBtn" class="btn btn-primary" style="flex:1;">Verify Hint</button>
+            <button type="button" id="forgotBackBtn2" class="btn btn-ghost">Back</button>
+          </div>
+        </form>
+
+        <form id="forgotResetForm" class="hidden">
+          <div class="field">
+            <label for="forgotNewPassword">New password (min 8 chars)</label>
+            <input id="forgotNewPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+          </div>
+          <div class="field">
+            <label for="forgotConfirmPassword">Confirm password</label>
+            <input id="forgotConfirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" id="forgotResetSubmitBtn" class="btn btn-green" style="flex:1;">Reset Password</button>
+            <button type="button" id="forgotBackBtn3" class="btn btn-ghost">Cancel</button>
+          </div>
+        </form>
+      </div>
 
       <div id="authMsg" class="form-msg"></div>
     </div>
@@ -717,7 +833,14 @@
           </div>
 
           <div style="font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--mint-dark); margin-bottom:7px;">Choose Avatar Color</div>
-          <div class="avatar-picker" id="avatarPicker"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+            <div class="avatar-picker" id="avatarPicker" style="margin-bottom:0;"></div>
+            <button type="button" id="saveDashColorBtn" class="btn btn-primary btn-sm" disabled>Save</button>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <div id="dashAvatarColorMsg" style="font-size:12px; font-weight:800; min-height:16px;"></div>
+            <button type="button" id="dashRemoveAvatarBtn" class="btn btn-danger btn-sm hidden">Remove Image</button>
+          </div>
 
           <div class="stats-grid">
             <div class="stat-box">
@@ -845,66 +968,212 @@
     const tabRegister = document.getElementById('tabRegister');
     const loginForm = document.getElementById('loginForm');
     const registerForm = document.getElementById('registerForm');
+    const forgotFlowWrap = document.getElementById('forgotFlowWrap');
+    const forgotStartForm = document.getElementById('forgotStartForm');
+    const forgotVerifyForm = document.getElementById('forgotVerifyForm');
+    const forgotResetForm = document.getElementById('forgotResetForm');
+    const authTabs = document.querySelector('.auth-tabs');
     const authMsg = document.getElementById('authMsg');
 
+    let forgotState = { identifier: '', challengeToken: '', resetToken: '' };
+
+    if (window.SumoAuth && typeof SumoAuth.initPasswordToggles === 'function') {
+      SumoAuth.initPasswordToggles(document.getElementById('authView'));
+    }
+
+    function showAuthMode(mode, preserveMsg = false) {
+      if (!preserveMsg) authMsg.textContent = '';
+      if (authTabs) authTabs.classList.toggle('hidden', mode === 'forgot');
+      loginForm.classList.toggle('hidden', mode !== 'login');
+      registerForm.classList.toggle('hidden', mode !== 'register');
+      forgotFlowWrap.classList.toggle('hidden', mode !== 'forgot');
+      if (mode === 'login') {
+        tabLogin.classList.add('active');
+        tabRegister.classList.remove('active');
+      } else if (mode === 'register') {
+        tabRegister.classList.add('active');
+        tabLogin.classList.remove('active');
+      }
+    }
+
+    function resetForgotUI() {
+      forgotState = { identifier: '', challengeToken: '', resetToken: '' };
+      forgotStartForm.classList.remove('hidden');
+      forgotVerifyForm.classList.add('hidden');
+      forgotResetForm.classList.add('hidden');
+      document.getElementById('forgotHintAnswer').value = '';
+      document.getElementById('forgotNewPassword').value = '';
+      document.getElementById('forgotConfirmPassword').value = '';
+    }
+
     tabLogin.addEventListener('click', () => {
-      tabLogin.classList.add('active');
-      tabRegister.classList.remove('active');
-      loginForm.classList.remove('hidden');
-      registerForm.classList.add('hidden');
-      authMsg.textContent = '';
+      resetForgotUI();
+      showAuthMode('login');
     });
 
     tabRegister.addEventListener('click', () => {
-      tabRegister.classList.add('active');
-      tabLogin.classList.remove('active');
-      registerForm.classList.remove('hidden');
-      loginForm.classList.add('hidden');
+      resetForgotUI();
+      showAuthMode('register');
+    });
+
+    document.getElementById('openForgotBtn').addEventListener('click', () => {
+      resetForgotUI();
+      const typed = document.getElementById('loginIdentifier').value.trim();
+      if (typed) document.getElementById('forgotIdentifier').value = typed;
+      showAuthMode('forgot');
+    });
+
+    ['forgotBackBtn1', 'forgotBackBtn2', 'forgotBackBtn3'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.addEventListener('click', () => {
+          resetForgotUI();
+          showAuthMode('login');
+        });
+      }
+    });
+
+    forgotStartForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
       authMsg.textContent = '';
+      const identifier = document.getElementById('forgotIdentifier').value.trim();
+      if (!identifier) {
+        authMsg.className = 'form-msg err';
+        authMsg.textContent = 'Enter your email address or username.';
+        return;
+      }
+      const submitBtn = document.getElementById('forgotContinueBtn') || forgotStartForm.querySelector('button[type="submit"]');
+      await withButtonLock(submitBtn, 'Checking…', async () => {
+        try {
+          const data = await SumoAuth.apiFetch('/api/auth/forgot/start', {
+            method: 'POST',
+            body: JSON.stringify({ identifier })
+          });
+          forgotState = {
+            identifier,
+            challengeToken: data.challengeToken || '',
+            resetToken: ''
+          };
+          document.getElementById('forgotHintAnswer').value = '';
+          forgotStartForm.classList.add('hidden');
+          forgotVerifyForm.classList.remove('hidden');
+        } catch (err) {
+          authMsg.className = 'form-msg err';
+          authMsg.textContent = err.message || 'Unable to reach the server. Please try again.';
+        }
+      });
+    });
+
+    forgotVerifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = '';
+      const submitBtn = document.getElementById('forgotVerifyBtn') || forgotVerifyForm.querySelector('button[type="submit"]');
+      await withButtonLock(submitBtn, 'Verifying…', async () => {
+        try {
+          const hint = document.getElementById('forgotHintAnswer').value;
+          const data = await SumoAuth.apiFetch('/api/auth/forgot/verify', {
+            method: 'POST',
+            body: JSON.stringify({
+              identifier: forgotState.identifier,
+              challengeToken: forgotState.challengeToken,
+              hint
+            })
+          });
+          forgotState.resetToken = data.resetToken || '';
+          document.getElementById('forgotHintAnswer').value = '';
+          forgotVerifyForm.classList.add('hidden');
+          forgotResetForm.classList.remove('hidden');
+          authMsg.className = 'form-msg ok';
+          authMsg.textContent = 'Hint verified! Set a new password within 10 minutes.';
+        } catch (err) {
+          if (window.SumoAudio) SumoAudio.playSfx('login_failure');
+          authMsg.className = 'form-msg err';
+          authMsg.textContent = err.message || 'Unable to reach the server. Please try again.';
+        }
+      });
+    });
+
+    forgotResetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = '';
+      const submitBtn = forgotResetForm.querySelector('button[type="submit"]');
+      await withButtonLock(submitBtn, 'Resetting…', async () => {
+        try {
+          const newPassword = document.getElementById('forgotNewPassword').value;
+          const confirmPassword = document.getElementById('forgotConfirmPassword').value;
+          const data = await SumoAuth.apiFetch('/api/auth/forgot/reset', {
+            method: 'POST',
+            body: JSON.stringify({
+              resetToken: forgotState.resetToken,
+              newPassword,
+              confirmPassword
+            })
+          });
+          const prefillId = forgotState.identifier;
+          resetForgotUI();
+          showAuthMode('login', true);
+          if (prefillId) document.getElementById('loginIdentifier').value = prefillId;
+          document.getElementById('loginPassword').value = '';
+          authMsg.className = 'form-msg ok';
+          authMsg.textContent = data.message || 'Password reset! Please sign in with your new password.';
+          if (window.SumoAudio) SumoAudio.playSfx('login_success');
+        } catch (err) {
+          if (window.SumoAudio) SumoAudio.playSfx('login_failure');
+          authMsg.className = 'form-msg err';
+          authMsg.textContent = err.message;
+        }
+      });
     });
 
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       authMsg.textContent = '';
-      try {
-        const data = await SumoAuth.apiFetch('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({
-            identifier: document.getElementById('loginIdentifier').value.trim(),
-            password: document.getElementById('loginPassword').value
-          })
-        });
-        SumoAuth.setSession(data.token, data.user);
-        if (window.SumoAudio) SumoAudio.playSfx('login_success');
-        enterDashboard(data.user);
-      } catch (err) {
-        if (window.SumoAudio) SumoAudio.playSfx('login_failure');
-        authMsg.className = 'form-msg err';
-        authMsg.textContent = err.message;
-      }
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      await withButtonLock(submitBtn, 'Logging in…', async () => {
+        try {
+          const data = await SumoAuth.apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({
+              identifier: document.getElementById('loginIdentifier').value.trim(),
+              password: document.getElementById('loginPassword').value
+            })
+          });
+          SumoAuth.setSession(data.token, data.user);
+          if (window.SumoAudio) SumoAudio.playSfx('login_success');
+          await enterDashboard(data.user);
+        } catch (err) {
+          if (window.SumoAudio) SumoAudio.playSfx('login_failure');
+          authMsg.className = 'form-msg err';
+          authMsg.textContent = err.message;
+        }
+      });
     });
 
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       authMsg.textContent = '';
-      try {
-        const data = await SumoAuth.apiFetch('/api/auth/register', {
-          method: 'POST',
-          body: JSON.stringify({
-            username: document.getElementById('regUsername').value.trim(),
-            email: document.getElementById('regEmail').value.trim(),
-            password: document.getElementById('regPassword').value,
-            confirmPassword: document.getElementById('regConfirm').value
-          })
-        });
-        SumoAuth.setSession(data.token, data.user);
-        if (window.SumoAudio) SumoAudio.playSfx('register_success');
-        enterDashboard(data.user);
-      } catch (err) {
-        if (window.SumoAudio) SumoAudio.playSfx('login_failure');
-        authMsg.className = 'form-msg err';
-        authMsg.textContent = err.message;
-      }
+      const submitBtn = registerForm.querySelector('button[type="submit"]');
+      await withButtonLock(submitBtn, 'Creating…', async () => {
+        try {
+          const data = await SumoAuth.apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({
+              username: document.getElementById('regUsername').value.trim(),
+              email: document.getElementById('regEmail').value.trim(),
+              password: document.getElementById('regPassword').value,
+              confirmPassword: document.getElementById('regConfirm').value,
+              hint: document.getElementById('regHintAnswer').value
+            })
+          });
+          SumoAuth.setSession(data.token, data.user);
+          if (window.SumoAudio) SumoAudio.playSfx('register_success');
+          await enterDashboard(data.user);
+        } catch (err) {
+          if (window.SumoAudio) SumoAudio.playSfx('login_failure');
+          authMsg.className = 'form-msg err';
+          authMsg.textContent = err.message;
+        }
+      });
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
@@ -912,6 +1181,7 @@
       if (ws) { try { ws.close(); } catch { } ws = null; }
       currentUser = null;
       document.getElementById('dashView').classList.add('hidden');
+      document.getElementById('socialAudioBtn').classList.add('hidden');
       document.getElementById('logoutBtn').classList.add('hidden');
       document.getElementById('createRoomTopBtn').classList.add('hidden');
       document.getElementById('joinRoomTopBtn').classList.add('hidden');
@@ -920,11 +1190,55 @@
       if (window.SumoAudio) SumoAudio.setMusicState('home');
     });
 
+    async function withButtonLock(btn, busyText, fn) {
+      if (!btn) return fn();
+      if (btn.dataset.busy === '1' || btn.disabled) return;
+      btn.dataset.busy = '1';
+      const prevDisabled = btn.disabled;
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      if (busyText) btn.textContent = busyText;
+      try {
+        return await fn();
+      } finally {
+        btn.dataset.busy = '0';
+        if (btn.isConnected) {
+          btn.disabled = prevDisabled;
+          if (busyText) btn.textContent = prevText;
+        }
+      }
+    }
+
+    let savedAvatarColor = 'sumo-red';
+    let pendingAvatarColor = 'sumo-red';
+    let savingAvatarColor = false;
+
+    function syncDashAvatarControls() {
+      const avatarEl = document.getElementById('profileAvatar');
+      if (avatarEl && currentUser) {
+        SumoAuth.renderAvatarEl(avatarEl, { ...currentUser, avatar: pendingAvatarColor });
+      }
+      const picker = document.getElementById('avatarPicker');
+      if (picker) {
+        picker.querySelectorAll('.avatar-swatch').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.avatarId === pendingAvatarColor);
+        });
+      }
+      const saveBtn = document.getElementById('saveDashColorBtn');
+      if (saveBtn && !savingAvatarColor) {
+        saveBtn.disabled = (pendingAvatarColor === savedAvatarColor);
+        saveBtn.textContent = 'Save';
+      }
+    }
+
     // ---- Profile Rendering ----
     function renderProfile(user) {
+      const hadUnsaved = currentUser && pendingAvatarColor !== savedAvatarColor;
       currentUser = user;
-      const avatarEl = document.getElementById('profileAvatar');
-      SumoAuth.renderAvatarEl(avatarEl, user);
+      savedAvatarColor = user.avatar || 'sumo-red';
+      if (!hadUnsaved) {
+        pendingAvatarColor = savedAvatarColor;
+      }
 
       document.getElementById('profileUsername').textContent = user.username;
       document.getElementById('profilePlayerId').textContent = `ID: ${user.playerId}`;
@@ -933,50 +1247,116 @@
       document.getElementById('statLost').textContent = user.gamesLost || 0;
       document.getElementById('statWinPct').textContent = `${user.winPercentage || 0}%`;
 
+      const dashRemoveBtn = document.getElementById('dashRemoveAvatarBtn');
+      if (dashRemoveBtn) dashRemoveBtn.classList.toggle('hidden', !(user.avatarImage && String(user.avatarImage).startsWith('data:image/')));
+
       const picker = document.getElementById('avatarPicker');
       picker.innerHTML = '';
       Object.entries(SumoAuth.AVATAR_STYLES).forEach(([id, info]) => {
         const sw = document.createElement('button');
         sw.type = 'button';
-        sw.className = 'avatar-swatch' + (!user.avatarImage && user.avatar === id ? ' active' : '');
+        sw.className = 'avatar-swatch' + (pendingAvatarColor === id ? ' active' : '');
+        sw.dataset.avatarId = id;
         sw.style.background = info.bg;
         sw.title = info.label;
-        sw.addEventListener('click', async () => {
-          try {
-            const res = await SumoAuth.apiFetch('/api/profile/avatar', {
-              method: 'PATCH',
-              body: JSON.stringify({ avatar: id, avatarImage: '' })
-            });
-            SumoAuth.setSession(SumoAuth.getToken(), res.profile);
-            renderProfile(res.profile);
-            showToast('Avatar color updated!');
-          } catch (err) {
-            showToast(err.message);
-          }
+        sw.addEventListener('click', () => {
+          if (savingAvatarColor) return;
+          pendingAvatarColor = id;
+          const msgEl = document.getElementById('dashAvatarColorMsg');
+          if (msgEl) msgEl.textContent = '';
+          syncDashAvatarControls();
         });
         picker.appendChild(sw);
       });
+      syncDashAvatarControls();
+    }
+
+    const saveDashColorBtn = document.getElementById('saveDashColorBtn');
+    if (saveDashColorBtn) {
+      saveDashColorBtn.addEventListener('click', async () => {
+        if (savingAvatarColor || pendingAvatarColor === savedAvatarColor) return;
+        const msgEl = document.getElementById('dashAvatarColorMsg');
+        savingAvatarColor = true;
+        saveDashColorBtn.disabled = true;
+        saveDashColorBtn.textContent = 'Saving...';
+        if (msgEl) { msgEl.style.color = '#7a5534'; msgEl.textContent = ''; }
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+            method: 'PATCH',
+            body: JSON.stringify({ avatar: pendingAvatarColor })
+          });
+          savedAvatarColor = res.profile.avatar || pendingAvatarColor;
+          pendingAvatarColor = savedAvatarColor;
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          renderProfile(res.profile);
+          if (msgEl) { msgEl.style.color = '#15803d'; msgEl.textContent = 'Avatar color saved!'; }
+          showToast('Avatar color saved!');
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Failed to save color.'; }
+          showToast(err.message || 'Failed to save color.');
+        } finally {
+          savingAvatarColor = false;
+          saveDashColorBtn.textContent = 'Save';
+          saveDashColorBtn.disabled = (pendingAvatarColor === savedAvatarColor);
+        }
+      });
+    }
+
+    const dashRemoveAvatarBtn = document.getElementById('dashRemoveAvatarBtn');
+    if (dashRemoveAvatarBtn) {
+      dashRemoveAvatarBtn.addEventListener('click', async () => {
+        if (dashRemoveAvatarBtn.disabled) return;
+        const confirmed = await SumoAuth.confirmDialog({
+          title: 'Remove Profile Photo?',
+          message: 'Your uploaded photo will be removed and your avatar will fill with your chosen colour.',
+          confirmLabel: 'Remove Image',
+          cancelLabel: 'Cancel'
+        });
+        if (!confirmed) return;
+        const msgEl = document.getElementById('dashAvatarColorMsg');
+        dashRemoveAvatarBtn.disabled = true;
+        dashRemoveAvatarBtn.textContent = 'Removing...';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+            method: 'PATCH',
+            body: JSON.stringify({ avatarImage: '' })
+          });
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          renderProfile(res.profile);
+          if (msgEl) { msgEl.style.color = '#15803d'; msgEl.textContent = 'Profile image removed.'; }
+          showToast('Profile image removed.');
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Could not remove image.'; }
+          showToast(err.message || 'Could not remove image.');
+        } finally {
+          dashRemoveAvatarBtn.disabled = false;
+          dashRemoveAvatarBtn.textContent = 'Remove Image';
+        }
+      });
+    }
+
+    function applyBootstrapPayload(data) {
+      if (!data) return;
+      if (data.user) {
+        SumoAuth.setSession(SumoAuth.getToken(), data.user);
+        renderProfile(data.user);
+      }
+      friendsCache = data.friends || [];
+      pendingInvites = data.invites || [];
+      activeRoomCode = data.activeRoom ? data.activeRoom.code : null;
+      liveRoomsCache = data.liveRooms || [];
+      renderActiveRoomBanner();
+      renderLiveRooms();
+      renderFriends();
+      renderRequests(data.incoming || [], data.outgoing || []);
+      renderInvites();
     }
 
     // ---- Friends & Requests ----
     async function loadFriendsAndRequests() {
       try {
-        const [fData, rData, iData, roomData, liveData] = await Promise.all([
-          SumoAuth.apiFetch('/api/friends/list'),
-          SumoAuth.apiFetch('/api/friends/requests'),
-          SumoAuth.apiFetch('/api/invites/pending'),
-          SumoAuth.apiFetch('/api/rooms/my-active'),
-          SumoAuth.apiFetch('/api/rooms/active')
-        ]);
-        friendsCache = fData.friends || [];
-        pendingInvites = iData.invites || [];
-        activeRoomCode = roomData.room ? roomData.room.code : null;
-        liveRoomsCache = liveData.rooms || [];
-        renderActiveRoomBanner();
-        renderLiveRooms();
-        renderFriends();
-        renderRequests(rData.incoming || [], rData.outgoing || []);
-        renderInvites();
+        const boot = await SumoAuth.apiFetch('/api/social/bootstrap');
+        applyBootstrapPayload(boot);
       } catch (err) {
         showToast(err.message);
       }
@@ -998,7 +1378,7 @@
         const statusTxt = r.matchStatus === 'playing' ? 'Live Match' : 'In Lobby';
         row.innerHTML = `
           <div class="user-mini">
-            <div class="avatar-sm" style="background:${SumoAuth.avatarColor(r.hostAvatar)}">${escapeHtml((r.hostUsername || 'H')[0].toUpperCase())}</div>
+            <div class="avatar-sm" data-room-avatar></div>
             <div>
               <div class="user-name">${escapeHtml(r.hostUsername)}'s Room (${escapeHtml(r.code)})</div>
               <div class="user-meta">${statusTxt} &bull; ${r.playerCount}/${r.maxPlayers} Players${specTxt}</div>
@@ -1006,6 +1386,11 @@
           </div>
           <div class="row-actions"></div>
         `;
+        SumoAuth.renderAvatarEl(row.querySelector('[data-room-avatar]'), {
+          username: r.hostUsername || 'Host',
+          avatar: r.hostAvatar || 'sumo-red',
+          avatarImage: r.hostAvatarImage || ''
+        });
         const actions = row.querySelector('.row-actions');
         if (r.myRelation === 'approved' || r.myRelation === 'joined') {
           const joinA = document.createElement('a');
@@ -1025,7 +1410,7 @@
           reqBtn.type = 'button';
           reqBtn.className = 'btn btn-primary btn-sm';
           reqBtn.textContent = r.freeSlots > 0 ? 'Request to Join' : 'Request Slot';
-          reqBtn.addEventListener('click', async () => {
+          reqBtn.addEventListener('click', () => withButtonLock(reqBtn, 'Requesting…', async () => {
             try {
               const res = await SumoAuth.apiFetch(`/api/rooms/${encodeURIComponent(r.code)}/request-join`, { method: 'POST' });
               if (res.status === 'approved') {
@@ -1033,11 +1418,11 @@
                 return;
               }
               showToast(`Join request sent to ${r.hostUsername}!`);
-              loadFriendsAndRequests();
+              await loadFriendsAndRequests();
             } catch (err) {
               showToast(err.message);
             }
-          });
+          }));
           actions.appendChild(reqBtn);
         }
 
@@ -1062,12 +1447,9 @@
       }
     }
 
-    function makeSmallAvatarHtml(user) {
-      const bg = SumoAuth.avatarColor(user && user.avatar);
-      if (user && user.avatarImage && String(user.avatarImage).startsWith('data:image/')) {
-        return `<div class="avatar-sm" style="background:${bg}; overflow:hidden;"><img src="${escapeHtml(user.avatarImage)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></div>`;
-      }
-      return `<div class="avatar-sm" style="background:${bg}">${escapeHtml((user && user.username ? user.username : 'S')[0].toUpperCase())}</div>`;
+    function applySmallAvatar(row, user) {
+      const slot = row && row.querySelector('[data-small-avatar]');
+      if (slot) SumoAuth.renderAvatarEl(slot, user);
     }
 
     function renderFriends() {
@@ -1082,7 +1464,7 @@
         row.className = 'list-row';
         row.innerHTML = `
           <div class="user-mini">
-            ${makeSmallAvatarHtml(f)}
+            <div class="avatar-sm" data-small-avatar></div>
             <div>
               <div class="user-name">${escapeHtml(f.username)}</div>
               <div class="user-meta">
@@ -1093,6 +1475,7 @@
           </div>
           <div class="row-actions"></div>
         `;
+        applySmallAvatar(row, f);
         const actions = row.querySelector('.row-actions');
 
         const invBtn = document.createElement('button');
@@ -1101,7 +1484,7 @@
         invBtn.textContent = 'Invite to Game';
         invBtn.disabled = !f.online;
         invBtn.title = f.online ? 'Send live game invite' : 'Friend must be online';
-        invBtn.addEventListener('click', async () => {
+        invBtn.addEventListener('click', () => withButtonLock(invBtn, 'Sending…', async () => {
           try {
             const res = await SumoAuth.apiFetch('/api/invites/send', {
               method: 'POST',
@@ -1111,21 +1494,21 @@
           } catch (err) {
             showToast(err.message);
           }
-        });
+        }));
 
         const remBtn = document.createElement('button');
         remBtn.type = 'button';
         remBtn.className = 'btn btn-danger btn-sm';
         remBtn.textContent = 'Remove';
-        remBtn.addEventListener('click', async () => {
+        remBtn.addEventListener('click', () => withButtonLock(remBtn, 'Removing…', async () => {
           try {
             await SumoAuth.apiFetch(`/api/friends/${encodeURIComponent(f.id)}`, { method: 'DELETE' });
             showToast(`Removed ${f.username}`);
-            loadFriendsAndRequests();
+            await loadFriendsAndRequests();
           } catch (err) {
             showToast(err.message);
           }
-        });
+        }));
 
         actions.appendChild(invBtn);
         actions.appendChild(remBtn);
@@ -1147,7 +1530,7 @@
           row.className = 'list-row';
           row.innerHTML = `
             <div class="user-mini">
-              ${makeSmallAvatarHtml(req.user)}
+              <div class="avatar-sm" data-small-avatar></div>
               <div>
                 <div class="user-name">${escapeHtml(req.user.username)}</div>
                 <div class="user-meta">${escapeHtml(req.user.playerId)}</div>
@@ -1155,23 +1538,24 @@
             </div>
             <div class="row-actions"></div>
           `;
+          applySmallAvatar(row, req.user);
           const actions = row.querySelector('.row-actions');
           const acc = document.createElement('button');
           acc.className = 'btn btn-green btn-sm';
           acc.textContent = 'Accept';
-          acc.addEventListener('click', async () => {
+          acc.addEventListener('click', () => withButtonLock(acc, 'Accepting…', async () => {
             await SumoAuth.apiFetch('/api/friends/accept', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
             if (window.SumoAudio) SumoAudio.playSfx('friend_accepted');
             showToast(`You and ${req.user.username} are now friends!`);
-            loadFriendsAndRequests();
-          });
+            await loadFriendsAndRequests();
+          }));
           const rej = document.createElement('button');
           rej.className = 'btn btn-danger btn-sm';
           rej.textContent = 'Reject';
-          rej.addEventListener('click', async () => {
+          rej.addEventListener('click', () => withButtonLock(rej, 'Rejecting…', async () => {
             await SumoAuth.apiFetch('/api/friends/reject', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
-            loadFriendsAndRequests();
-          });
+            await loadFriendsAndRequests();
+          }));
           actions.appendChild(acc);
           actions.appendChild(rej);
           inEl.appendChild(row);
@@ -1186,7 +1570,7 @@
           row.className = 'list-row';
           row.innerHTML = `
             <div class="user-mini">
-              ${makeSmallAvatarHtml(req.user)}
+              <div class="avatar-sm" data-small-avatar></div>
               <div>
                 <div class="user-name">${escapeHtml(req.user.username)}</div>
                 <div class="user-meta">Pending acceptance</div>
@@ -1194,13 +1578,14 @@
             </div>
             <div class="row-actions"></div>
           `;
+          applySmallAvatar(row, req.user);
           const cancel = document.createElement('button');
           cancel.className = 'btn btn-ghost btn-sm';
           cancel.textContent = 'Cancel';
-          cancel.addEventListener('click', async () => {
+          cancel.addEventListener('click', () => withButtonLock(cancel, 'Cancelling…', async () => {
             await SumoAuth.apiFetch('/api/friends/cancel', { method: 'POST', body: JSON.stringify({ requestId: req.requestId }) });
-            loadFriendsAndRequests();
-          });
+            await loadFriendsAndRequests();
+          }));
           row.querySelector('.row-actions').appendChild(cancel);
           outEl.appendChild(row);
         });
@@ -1229,7 +1614,7 @@
         const acc = document.createElement('button');
         acc.className = 'btn btn-green btn-sm';
         acc.textContent = 'Accept & Join';
-        acc.addEventListener('click', async () => {
+        acc.addEventListener('click', () => withButtonLock(acc, 'Joining…', async () => {
           try {
             const res = await SumoAuth.apiFetch('/api/invites/respond', {
               method: 'POST',
@@ -1240,13 +1625,13 @@
           } catch (err) {
             if (window.SumoAudio) SumoAudio.playSfx('invalid_input');
             showToast(err.message);
-            loadFriendsAndRequests();
+            await loadFriendsAndRequests();
           }
-        });
+        }));
         const dec = document.createElement('button');
         dec.className = 'btn btn-danger btn-sm';
         dec.textContent = 'Decline';
-        dec.addEventListener('click', async () => {
+        dec.addEventListener('click', () => withButtonLock(dec, 'Declining…', async () => {
           try {
             await SumoAuth.apiFetch('/api/invites/respond', {
               method: 'POST',
@@ -1258,7 +1643,7 @@
           } catch (err) {
             showToast(err.message);
           }
-        });
+        }));
         actions.appendChild(acc);
         actions.appendChild(dec);
         wrap.appendChild(row);
@@ -1274,76 +1659,81 @@
         wrap.innerHTML = '<div class="empty-note">Enter a username or Player ID to search players.</div>';
         return;
       }
-      try {
-        const data = await SumoAuth.apiFetch(`/api/friends/search?q=${encodeURIComponent(q)}`);
-        wrap.innerHTML = '';
-        if (!data.users.length) {
-          wrap.innerHTML = '<div class="empty-note">No matching players found.</div>';
-          return;
-        }
-        data.users.forEach((u) => {
-          const row = document.createElement('div');
-          row.className = 'list-row';
-          row.innerHTML = `
-            <div class="user-mini">
-              ${makeSmallAvatarHtml(u)}
-              <div>
-                <div class="user-name">${escapeHtml(u.username)}</div>
-                <div class="user-meta">
-                  <span class="status-dot ${u.online ? 'online' : 'offline'}"></span>
-                  ${u.online ? 'Online' : 'Offline'} &bull; ${escapeHtml(u.playerId)}
+      const searchBtn = document.querySelector('#searchForm button[type="submit"]');
+      await withButtonLock(searchBtn, 'Searching…', async () => {
+        try {
+          const data = await SumoAuth.apiFetch(`/api/friends/search?q=${encodeURIComponent(q)}`);
+          wrap.innerHTML = '';
+          if (!data.users.length) {
+            wrap.innerHTML = '<div class="empty-note">No matching players found.</div>';
+            return;
+          }
+          data.users.forEach((u) => {
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            row.innerHTML = `
+              <div class="user-mini">
+                <div class="avatar-sm" data-small-avatar></div>
+                <div>
+                  <div class="user-name">${escapeHtml(u.username)}</div>
+                  <div class="user-meta">
+                    <span class="status-dot ${u.online ? 'online' : 'offline'}"></span>
+                    ${u.online ? 'Online' : 'Offline'} &bull; ${escapeHtml(u.playerId)}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="row-actions"></div>
-          `;
-          const actions = row.querySelector('.row-actions');
-          if (u.relation === 'friends') {
-            const span = document.createElement('span');
-            span.style.cssText = 'font-size:12px; color:#15803d; font-weight:800;';
-            span.textContent = 'Friends ✓';
-            actions.appendChild(span);
-          } else if (u.relation === 'outgoing') {
-            const span = document.createElement('span');
-            span.style.cssText = 'font-size:12px; color:#b45309; font-weight:800;';
-            span.textContent = 'Request Sent';
-            actions.appendChild(span);
-          } else if (u.relation === 'incoming') {
-            const btn = document.createElement('button');
-            btn.className = 'btn btn-green btn-sm';
-            btn.textContent = 'Accept';
-            btn.addEventListener('click', async () => {
-              await SumoAuth.apiFetch('/api/friends/accept', { method: 'POST', body: JSON.stringify({ requestId: u.requestId }) });
-              document.getElementById('searchForm').dispatchEvent(new Event('submit'));
-              loadFriendsAndRequests();
-            });
-            actions.appendChild(btn);
-          } else {
-            const btn = document.createElement('button');
-            btn.className = 'btn btn-primary btn-sm';
-            btn.textContent = 'Add Friend';
-            btn.addEventListener('click', async () => {
-              try {
-                await SumoAuth.apiFetch('/api/friends/request', { method: 'POST', body: JSON.stringify({ toUserId: u.id }) });
-                showToast(`Friend request sent to ${u.username}`);
+              <div class="row-actions"></div>
+            `;
+            applySmallAvatar(row, u);
+            const actions = row.querySelector('.row-actions');
+            if (u.relation === 'friends') {
+              const span = document.createElement('span');
+              span.style.cssText = 'font-size:12px; color:#15803d; font-weight:800;';
+              span.textContent = 'Friends ✓';
+              actions.appendChild(span);
+            } else if (u.relation === 'outgoing') {
+              const span = document.createElement('span');
+              span.style.cssText = 'font-size:12px; color:#b45309; font-weight:800;';
+              span.textContent = 'Request Sent';
+              actions.appendChild(span);
+            } else if (u.relation === 'incoming') {
+              const btn = document.createElement('button');
+              btn.className = 'btn btn-green btn-sm';
+              btn.textContent = 'Accept';
+              btn.addEventListener('click', () => withButtonLock(btn, 'Accepting…', async () => {
+                await SumoAuth.apiFetch('/api/friends/accept', { method: 'POST', body: JSON.stringify({ requestId: u.requestId }) });
                 document.getElementById('searchForm').dispatchEvent(new Event('submit'));
                 loadFriendsAndRequests();
-              } catch (err) {
-                showToast(err.message);
-              }
-            });
-            actions.appendChild(btn);
-          }
-          wrap.appendChild(row);
-        });
-      } catch (err) {
-        showToast(err.message);
-      }
+              }));
+              actions.appendChild(btn);
+            } else {
+              const btn = document.createElement('button');
+              btn.className = 'btn btn-primary btn-sm';
+              btn.textContent = 'Add Friend';
+              btn.addEventListener('click', () => withButtonLock(btn, 'Sending…', async () => {
+                try {
+                  await SumoAuth.apiFetch('/api/friends/request', { method: 'POST', body: JSON.stringify({ toUserId: u.id }) });
+                  showToast(`Friend request sent to ${u.username}`);
+                  document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+                  loadFriendsAndRequests();
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }));
+              actions.appendChild(btn);
+            }
+            wrap.appendChild(row);
+          });
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
 
-    document.getElementById('refreshSocialBtn').addEventListener('click', loadFriendsAndRequests);
+    const refreshSocialBtn = document.getElementById('refreshSocialBtn');
+    refreshSocialBtn.addEventListener('click', () => withButtonLock(refreshSocialBtn, 'Refreshing…', loadFriendsAndRequests));
     const refreshRoomsBtn = document.getElementById('refreshRoomsBtn');
-    if (refreshRoomsBtn) refreshRoomsBtn.addEventListener('click', loadFriendsAndRequests);
+    if (refreshRoomsBtn) refreshRoomsBtn.addEventListener('click', () => withButtonLock(refreshRoomsBtn, 'Refreshing…', loadFriendsAndRequests));
 
     // ---- Real-Time WebSocket Presence & Invites ----
     let socialWsTimer = null;
@@ -1496,7 +1886,7 @@
           loadFriendsAndRequests();
           return;
         }
-        if (msg.type === 'account_deleted') {
+        if (msg.type === 'account_deleted' || msg.type === 'session_revoked') {
           SumoAuth.clearSession();
           location.reload();
           return;
@@ -1534,13 +1924,18 @@
       }
     }
 
-    async function enterDashboard(user) {
+    async function enterDashboard(user, initialBootstrap) {
       document.getElementById('authView').classList.add('hidden');
       renderProfile(user);
-      await loadFriendsAndRequests();
+      if (initialBootstrap) {
+        applyBootstrapPayload(initialBootstrap);
+      } else {
+        await loadFriendsAndRequests();
+      }
       const loader = document.getElementById('socialLoadingView');
       if (loader) loader.classList.add('hidden');
       document.getElementById('dashView').classList.remove('hidden');
+      document.getElementById('socialAudioBtn').classList.remove('hidden');
       document.getElementById('logoutBtn').classList.remove('hidden');
       document.getElementById('createRoomTopBtn').classList.remove('hidden');
       document.getElementById('joinRoomTopBtn').classList.remove('hidden');
@@ -1551,11 +1946,7 @@
 
     async function refreshSocialSnapshot() {
       if (!SumoAuth.getToken()) return;
-      const freshUser = await SumoAuth.fetchCurrentUser();
-      if (freshUser) {
-        renderProfile(freshUser);
-        loadFriendsAndRequests();
-      }
+      await loadFriendsAndRequests();
     }
 
     window.addEventListener('pageshow', (e) => {
@@ -1570,10 +1961,20 @@
       const authView = document.getElementById('authView');
       if (SumoAuth.getToken()) {
         if (loader) loader.classList.remove('hidden');
-        const user = await SumoAuth.fetchCurrentUser();
-        if (user) {
-          await enterDashboard(user);
-          return;
+        try {
+          const boot = await SumoAuth.apiFetch('/api/social/bootstrap');
+          if (boot && boot.user) {
+            await enterDashboard(boot.user, boot);
+            return;
+          }
+        } catch {
+          if (SumoAuth.getToken()) {
+            const cached = SumoAuth.getCachedUser();
+            if (cached) {
+              await enterDashboard(cached);
+              return;
+            }
+          }
         }
       }
       if (loader) loader.classList.add('hidden');

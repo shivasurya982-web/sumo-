@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/arena.css">
+  <link rel="stylesheet" href="/shared/theme.css?v=24">
+  <link rel="stylesheet" href="/shared/arena.css?v=24">
   <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
@@ -43,8 +43,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      height: 100%;
       height: 100vh;
       height: 100dvh;
+      height: var(--app-h, 100dvh);
       touch-action: manipulation;
     }
 
@@ -141,6 +143,23 @@
       cursor: pointer;
     }
 
+    .join-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 14px;
+    }
+
+    .join-secondary-btn {
+      min-height: 44px;
+      padding: 10px 16px;
+      font-size: 13px;
+      line-height: 1.1;
+    }
+
     .error-msg {
       color: #b91c1c;
       font-family: var(--font-body);
@@ -151,18 +170,20 @@
     }
 
     .status-pill {
-      position: fixed;
-      top: calc(8px + env(safe-area-inset-top));
-      right: calc(10px + env(safe-area-inset-right));
-      font-size: 10.5px;
+      position: static;
+      font-size: clamp(9.5px, 2.3vw, 11px);
       font-family: var(--font-body);
       font-weight: 800;
-      padding: 4px 10px;
+      padding: clamp(2px, 0.6vw, 4px) clamp(7px, 2vw, 10px);
       border-radius: 999px;
       background: #2b1608;
       border: 2px solid #6b4122;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-      z-index: 40;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+      flex-shrink: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .status-pill.ok {
@@ -182,6 +203,9 @@
       width: 100%;
       max-width: 960px;
       height: 100%;
+      height: 100dvh;
+      height: var(--app-h, 100dvh);
+      max-height: 100%;
       display: flex;
       flex-direction: column;
       background: #3d2210;
@@ -202,8 +226,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: calc(7px + env(safe-area-inset-top)) calc(114px + env(safe-area-inset-right)) 7px calc(12px + env(safe-area-inset-left));
+      flex-wrap: wrap;
+      gap: clamp(4px, 1.2vw, 8px);
+      padding: calc(clamp(5px, 1dvh, 8px) + env(safe-area-inset-top)) calc(clamp(8px, 2.5vw, 12px) + env(safe-area-inset-right)) clamp(5px, 1dvh, 7px) calc(clamp(8px, 2.5vw, 12px) + env(safe-area-inset-left));
       background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
       border-bottom: 2.5px solid #261408;
       flex-shrink: 0;
@@ -212,8 +237,18 @@
     .ctrl-room-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: clamp(4px, 1.2vw, 6px);
       flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .ctrl-header-right {
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 1.2vw, 6px);
+      flex-wrap: wrap;
+      margin-left: auto;
+      min-width: 0;
     }
 
     .room-badge {
@@ -222,11 +257,12 @@
       color: var(--text-dark);
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 11.5px;
-      padding: 3px 9px;
+      font-size: clamp(10px, 2.5vw, 11.5px);
+      padding: clamp(2px, 0.5vw, 3px) clamp(6px, 2vw, 9px);
       border-radius: 999px;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       box-shadow: 0 2px 0 var(--mint-rim);
+      white-space: nowrap;
     }
 
     .room-badge.rule-pill {
@@ -238,14 +274,15 @@
     .match-status-badge {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 11px;
-      padding: 3px 10px;
+      font-size: clamp(9.5px, 2.4vw, 11px);
+      padding: clamp(2px, 0.5vw, 3px) clamp(7px, 2vw, 10px);
       border-radius: 999px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       background: #4e2d18;
       color: #fde8c8;
       border: 2px solid #8a5832;
+      white-space: nowrap;
     }
 
     .match-status-badge.playing {
@@ -340,8 +377,9 @@
 
     .ctrl-arena-wrap {
       position: relative;
-      flex: 1 1 auto;
-      min-height: 170px;
+      flex: 1 1 0;
+      min-height: 0;
+      min-width: 0;
       display: flex;
       background: #6b4322;
       overflow: hidden;
@@ -435,22 +473,174 @@
       box-shadow: 0 2px 0 #c26108;
     }
 
-    .ctrl-bottom-dock {
-      background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
-      border-top: 3px solid #261408;
-      padding: 8px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    .ctrl-lobby-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(34, 16, 4, 0.72);
+      backdrop-filter: blur(4px);
+      padding: 10px;
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .ctrl-lobby-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 14px 14px 12px;
+      text-align: left;
+    }
+
+    .ctrl-lobby-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-dark);
+      text-align: center;
+      margin-bottom: 2px;
+    }
+
+    .ctrl-lobby-sub {
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-lobby-err {
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 800;
+      color: #b91c1c;
+      text-align: center;
+      min-height: 16px;
+      margin-bottom: 6px;
+    }
+
+    .ctrl-lobby-team-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 9px;
+      margin: 6px 0 5px;
+    }
+
+    .ctrl-lobby-team-head.team-L {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 2px solid #f87171;
+    }
+
+    .ctrl-lobby-team-head.team-R {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 2px solid #60a5fa;
+    }
+
+    .ctrl-lobby-slots {
       display: flex;
       flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-lobby-slot {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
       align-items: center;
       gap: 8px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 2px solid #cfa870;
+      background: linear-gradient(180deg, #f5e5c7 0%, #ebd3ab 100%);
+      color: var(--text-dark);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .ctrl-lobby-slot.team-L {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
+    }
+
+    .ctrl-lobby-slot.team-R {
+      border-color: #3b82f6;
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    }
+
+    .ctrl-lobby-slot.is-me {
+      border-color: var(--mint-mid);
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+      box-shadow: 0 2px 0 var(--mint-dark);
+    }
+
+    .ctrl-lobby-slot.is-free {
+      cursor: pointer;
+      border-style: dashed;
+    }
+
+    .ctrl-lobby-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid rgba(59, 32, 16, 0.45);
       flex-shrink: 0;
     }
 
-    @media (max-height: 520px) and (orientation: landscape) {
-      .ctrl-scoreboard { padding: 4px 6px; gap: 4px; }
-      .ctrl-score-chip { padding: 2px 8px; font-size: 10.5px; }
-      .ctrl-bottom-dock { padding: 5px calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); gap: 5px; }
-      .push-btn { height: clamp(50px, 14vh, 72px); font-size: 18px; border-radius: 18px; }
+    .ctrl-lobby-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 3px solid var(--avatar-color, var(--mint-mid));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .ctrl-lobby-tag {
+      margin-left: auto;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .ctrl-lobby-slot.is-me .ctrl-lobby-tag {
+      color: var(--mint-dark);
+    }
+
+    .ctrl-lobby-slot.is-free .ctrl-lobby-tag {
+      color: var(--mint-dark);
+    }
+
+    .ctrl-bottom-dock {
+      background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
+      border-top: 3px solid #261408;
+      padding: clamp(5px, 1.1dvh, 8px) calc(clamp(10px, 2.5vw, 14px) + env(safe-area-inset-right)) calc(clamp(8px, 1.5dvh, 11px) + env(safe-area-inset-bottom)) calc(clamp(10px, 2.5vw, 14px) + env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(4px, 0.9dvh, 8px);
+      flex-shrink: 0;
     }
 
     .self-status-row {
@@ -460,7 +650,7 @@
       justify-content: space-between;
       gap: 8px;
       font-family: var(--font-body);
-      font-size: 13px;
+      font-size: clamp(11.5px, 3vw, 13px);
       font-weight: 800;
       color: #fff5df;
     }
@@ -468,16 +658,19 @@
     .self-identity {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-weight: 800;
+      min-width: 0;
+      flex-wrap: wrap;
     }
 
     .self-color-dot {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       border: 2px solid #fffdf5;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
     }
 
     .push-controls-row {
@@ -486,18 +679,19 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
+      padding-bottom: 6px;
     }
 
     .push-btn {
       position: relative;
       flex: 1;
       max-width: 380px;
-      height: clamp(74px, 14vh, 112px);
-      border-radius: 26px;
+      height: clamp(50px, 11dvh, 98px);
+      border-radius: clamp(16px, 3.2vw, 24px);
       border: 3.5px solid rgba(40, 16, 6, 0.78);
       color: #ffffff;
       font-family: var(--font-display);
-      font-size: clamp(21px, 5vw, 27px);
+      font-size: clamp(17px, 4.4vw, 25px);
       font-weight: 700;
       text-shadow:
         -1.5px -1.5px 0 rgba(40, 16, 6, 0.8),
@@ -506,17 +700,52 @@
          1.5px  1.5px 0 rgba(40, 16, 6, 0.8),
          0px    2.5px 0 rgba(40, 16, 6, 0.8);
       box-shadow:
-        0 8px 0 rgba(40, 16, 6, 0.78),
-        0 12px 22px rgba(20, 8, 2, 0.5),
+        0 6px 0 rgba(40, 16, 6, 0.78),
+        0 10px 18px rgba(20, 8, 2, 0.45),
         inset 0 4px 0 rgba(255, 255, 255, 0.48),
         inset 0 -4px 0 rgba(0, 0, 0, 0.22);
       transition: transform 0.08s var(--spring), box-shadow 0.08s ease, opacity 0.15s ease;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: clamp(6px, 2vw, 10px);
       cursor: pointer;
       touch-action: none;
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .ctrl-header {
+        padding: calc(4px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left));
+      }
+      .ctrl-scoreboard { padding: 3px 6px; gap: 4px; }
+      .ctrl-score-chip { padding: 2px 7px; font-size: 10px; }
+      .ctrl-score-num { font-size: 13px; }
+      .ctrl-bottom-dock {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+        gap: 8px;
+      }
+      .self-status-row {
+        width: auto;
+        flex: 0 1 auto;
+        font-size: 12px;
+      }
+      .push-controls-row {
+        width: auto;
+        flex: 1 1 200px;
+        max-width: 300px;
+        padding-bottom: 5px;
+        justify-content: flex-end;
+      }
+      .push-btn {
+        height: clamp(42px, 11.5dvh, 56px);
+        font-size: clamp(15px, 3.6vw, 20px);
+        border-radius: 16px;
+        box-shadow: 0 5px 0 rgba(40, 16, 6, 0.78), 0 6px 12px rgba(20, 8, 2, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+      }
     }
 
     .push-btn:active:not(:disabled),
@@ -603,8 +832,6 @@
     }
   </script>
 
-  <div class="status-pill bad hidden" id="statusPill">connecting…</div>
-
   <!-- JOIN SCREEN -->
   <div class="screen" id="joinScreen">
     <div class="tactile-panel tactile-pop-in join-card">
@@ -630,10 +857,12 @@
         <a href="/social" id="ctrlSocialLink" style="color: #38bdf8; text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;">Social &amp; Friends</a>
       </div>
       <div id="ctrlAuthStatus" class="hidden" style="margin-top:10px; font-family:Arial,sans-serif; font-size:12px; color:#94a3b8;"></div>
-      <button type="button" data-audio-settings class="btn-3d btn-3d-cream" style="margin-top:14px; padding:7px 14px; font-size:12.5px;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-        Audio Settings
-      </button>
+      <div class="join-card-actions">
+        <button type="button" id="joinBackBtn" class="btn-3d btn-3d-cream join-secondary-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back
+        </button>
+      </div>
     </div>
   </div>
 
@@ -646,7 +875,10 @@
         <span class="match-status-badge" id="matchStatusBadge">Waiting</span>
         <span class="room-badge rule-pill" id="matchRuleBadge">First to 5</span>
       </div>
-      <span class="ctrl-timer hidden" id="ctrlTimer">01:00</span>
+      <div class="ctrl-header-right">
+        <span class="status-pill bad hidden" id="statusPill">connecting…</span>
+        <span class="ctrl-timer hidden" id="ctrlTimer">01:00</span>
+      </div>
     </div>
 
     <!-- 3. Live Scoreboard -->
@@ -670,6 +902,14 @@
           <div class="winner-scores-row" id="winnerScores"></div>
         </div>
       </div>
+      <div class="ctrl-lobby-overlay hidden" id="ctrlLobbyOverlay">
+        <div class="tactile-panel tactile-pop-in ctrl-lobby-card">
+          <div class="ctrl-lobby-title">Choose Your Slot</div>
+          <div class="ctrl-lobby-sub" id="ctrlLobbySub">Waiting for host to start. Tap any free slot to switch!</div>
+          <div class="ctrl-lobby-err" id="ctrlLobbyErr"></div>
+          <div class="ctrl-lobby-slots" id="ctrlLobbySlots"></div>
+        </div>
+      </div>
     </div>
 
     <!-- 4, 5, 6. Player Status + Individual PUSH Button + Chat Anchor -->
@@ -681,8 +921,8 @@
           <span id="selfSlotStatus" style="color:#86efac; font-weight:700;">• Ready</span>
         </div>
         <div class="chat-dock-slot" id="ctrlChatAnchor">
-          <button type="button" id="ctrlAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="padding:5px 10px; font-size:12px;" title="Audio &amp; Notification Settings" aria-label="Audio Settings">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <button type="button" id="ctrlAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="padding:6px 10px; min-width:38px; font-size:12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
       </div>
@@ -711,9 +951,9 @@
     </div>
   </div>
 
-  <script src="/shared/arena-renderer.js"></script>
-  <script src="/shared/sumo-physics.js?v=23"></script>
-  <script src="/shared/net-sync.js?v=23"></script>
+  <script src="/shared/arena-renderer.js?v=24"></script>
+  <script src="/shared/sumo-physics.js?v=24"></script>
+  <script src="/shared/net-sync.js?v=24"></script>
   <script src="/shared/auth-client.js"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
@@ -731,6 +971,9 @@
     let roomConfig = { maxPlayers: 2, teamMode: false, matchRule: 'rounds', targetWins: 5, matchDuration: 60 };
     let roomColors = ['#ef4444', '#3b82f6', '#10b981', '#a855f7', '#f472b6', '#fbbf24'];
     let roomPlayerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+    let roomPlayerAvatars = [null, null, null, null, null, null];
+    let roomConnectedSlots = new Set();
+    let roomHostSlot = null;
     let roomScores = [0, 0, 0, 0, 0, 0];
     let matchStatus = 'waiting';
     let myEliminated = false;
@@ -740,20 +983,22 @@
     let prevConnectedCount = null;
     if (window.SumoAudio) SumoAudio.setMusicState('home');
 
+    function sendControllerChat(text) {
+      if (!wsReady || !currentCode) return false;
+      ws.send(JSON.stringify({ type: 'chat_message', text }));
+      if (window.SumoAudio) {
+        const tTrim = String(text || '').trim();
+        const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
+        SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_sent');
+      }
+      return true;
+    }
+
     if (window.SumoChat) {
       chatWidget = SumoChat.createChatWidget({
         mode: 'drawer',
         anchorEl: document.getElementById('ctrlChatAnchor'),
-        onSend: (text) => {
-          if (!wsReady || !currentCode) return false;
-          ws.send(JSON.stringify({ type: 'chat_message', text }));
-          if (window.SumoAudio) {
-            const tTrim = String(text || '').trim();
-            const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
-            SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_sent');
-          }
-          return true;
-        }
+        onSend: sendControllerChat
       });
     }
 
@@ -799,22 +1044,36 @@
       return pos;
     }
 
+    function syncViewportHeight() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (h > 0) document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+    }
+    syncViewportHeight();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
+      window.visualViewport.addEventListener('scroll', syncViewportHeight, { passive: true });
+    }
+    window.addEventListener('resize', syncViewportHeight, { passive: true });
+
+    let updateArenaScale = function () {
+      SumoArena.computeScale(document.getElementById('arena'), document.getElementById('arenaScaler'));
+    };
+    let autoScaleBound = false;
+
     function ensureArenaReady() {
+      const arenaEl = document.getElementById('arena');
       const scaler = document.getElementById('arenaScaler');
       if (!arenaBuilt) {
         SumoArena.buildArenaDOM(scaler);
         arenaBuilt = true;
-        updateArenaScale();
       }
+      if (!autoScaleBound) {
+        autoScaleBound = true;
+        updateArenaScale = SumoArena.bindAutoScale(arenaEl, scaler);
+      }
+      updateArenaScale();
       SumoArena.configureWrestlers(roomConfig.maxPlayers, roomColors, roomPlayerNames, myRole === 'spectator' ? -1 : myIndex);
     }
-
-    function updateArenaScale() {
-      SumoArena.computeScale(document.getElementById('arena'), document.getElementById('arenaScaler'));
-    }
-    window.addEventListener('resize', updateArenaScale);
-    window.addEventListener('orientationchange', () => setTimeout(updateArenaScale, 150));
-    document.addEventListener('fullscreenchange', () => setTimeout(updateArenaScale, 100));
 
     function ctrlDisplayName(idx) {
       const raw = (roomPlayerNames && roomPlayerNames[idx]) ? String(roomPlayerNames[idx]).trim() : '';
@@ -883,6 +1142,10 @@
       const pushBtn = document.getElementById('pushBtn');
       const pushText = document.getElementById('pushBtnText');
       const winnerOverlay = document.getElementById('winnerOverlay');
+      const ctrlLobbyOverlay = document.getElementById('ctrlLobbyOverlay');
+      if (ctrlLobbyOverlay) {
+        ctrlLobbyOverlay.classList.toggle('hidden', !(matchStatus === 'waiting' && myRole === 'controller'));
+      }
 
       const labelMap = {
         waiting: 'Waiting',
@@ -1034,6 +1297,8 @@
     let lastStateSeq = 0;
     let rttInterval = null;
     let reconnectTimer = null;
+    let autoJoinTimer = null;
+    let isLeavingJoinScreen = false;
     let hasConnectedOnce = false;
     let pendingStatePacket = null;
     let queuedDust = [];
@@ -1247,6 +1512,7 @@
     let wsReconnectAttempt = 0;
 
     function connect(resetBackoff = false) {
+      if (isLeavingJoinScreen) return;
       if (resetBackoff) wsReconnectAttempt = 0;
       if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
         return;
@@ -1257,7 +1523,10 @@
         const sock = new WebSocket(getWsUrl());
         ws = sock;
         sock.addEventListener('open', () => {
-          if (ws !== sock) return;
+          if (isLeavingJoinScreen || ws !== sock) {
+            try { sock.close(1000, 'Cancelled'); } catch (_) {}
+            return;
+          }
           wsReady = true;
           wsReconnectAttempt = 0;
           if (window.SumoLoader) window.SumoLoader.markWsReady();
@@ -1281,9 +1550,11 @@
           if (ws !== sock) return;
           wsReady = false;
           ws = null;
-          if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           clearInterval(rttInterval);
+          rttInterval = null;
           stopHoldPush();
+          if (isLeavingJoinScreen) return;
+          if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           setStatus(false, 'disconnected');
           if (myIndex !== null) updateMatchStatusUI(matchStatus, null);
           clearTimeout(reconnectTimer);
@@ -1294,7 +1565,7 @@
           }
         });
         sock.addEventListener('error', () => {
-          if (ws !== sock) return;
+          if (isLeavingJoinScreen || ws !== sock) return;
           wsReady = false;
           if (window.SumoLoader) window.SumoLoader.notifyWsDisconnected();
           setStatus(false, 'disconnected');
@@ -1305,7 +1576,12 @@
 
           if (msg.type === 'pong_rtt' && typeof msg.t === 'number') {
             const rtt = netSync.onPongRtt(msg);
-            setStatus(rtt <= 260, `connected • ${rtt}ms • v23`);
+            setStatus(rtt <= 260, `connected • ${rtt}ms • v24`);
+            return;
+          }
+
+          if (msg.type === 'session_revoked' || msg.type === 'account_deleted') {
+            if (window.SumoAuth) SumoAuth.clearSession();
             return;
           }
 
@@ -1313,6 +1589,8 @@
             resetControllerRenderState();
             lastFinishedNotifiedSeq = -1;
             prevConnectedCount = Array.isArray(msg.connectedSlots) ? msg.connectedSlots.length : 0;
+            roomConnectedSlots = new Set(Array.isArray(msg.connectedSlots) ? msg.connectedSlots : []);
+            roomHostSlot = (typeof msg.hostSlot === 'number') ? msg.hostSlot : (msg.hostPlaysAsP1 ? 0 : null);
             myRole = msg.role || (msg.index === -1 ? 'spectator' : 'controller');
             myIndex = msg.index;
             myColor = msg.color || (myRole === 'spectator' ? '#38bdf8' : '#ef4444');
@@ -1324,7 +1602,9 @@
             else roomConfig = { ...roomConfig, maxPlayers: msg.maxPlayers || 2, teamMode: !!msg.teamMode };
             if (Array.isArray(msg.colors) && msg.colors.length) roomColors = msg.colors;
             if (Array.isArray(msg.playerNames) && msg.playerNames.length) roomPlayerNames = msg.playerNames;
+            if (Array.isArray(msg.playerAvatars)) roomPlayerAvatars = msg.playerAvatars;
             showPlayScreen(msg);
+            renderCtrlLobbySlots();
             if (window.SumoAudio) {
               SumoAudio.playSfx('player_join');
               SumoAudio.setMusicState((msg.matchStatus === 'playing') ? 'gameplay' : 'matchmaking');
@@ -1335,6 +1615,31 @@
                 msg.chatHistory.forEach((cm) => chatWidget.appendMessage(cm, true));
               }
             }
+            return;
+          }
+          if (msg.type === 'slot_assigned') {
+            myIndex = msg.index;
+            myColor = msg.color || roomColors[myIndex] || '#ef4444';
+            if (Array.isArray(msg.playerNames)) roomPlayerNames = msg.playerNames;
+            if (Array.isArray(msg.playerAvatars)) roomPlayerAvatars = msg.playerAvatars;
+            if (Array.isArray(msg.connectedSlots)) roomConnectedSlots = new Set(msg.connectedSlots);
+            if (msg.hostSlot !== undefined) roomHostSlot = (typeof msg.hostSlot === 'number') ? msg.hostSlot : null;
+            const errEl = document.getElementById('ctrlLobbyErr');
+            if (errEl) errEl.textContent = '';
+            document.getElementById('playerLabel').textContent = roomPlayerNames[myIndex] || `Player ${myIndex + 1}`;
+            document.getElementById('selfColorDot').style.background = myColor;
+            document.getElementById('pushBtn').style.background = myColor;
+            SumoArena.configureWrestlers(roomConfig.maxPlayers, roomColors, roomPlayerNames, myIndex);
+            renderScoreboard();
+            lastStatusUiKey = '';
+            updateMatchStatusUI(matchStatus, null);
+            renderCtrlLobbySlots();
+            return;
+          }
+          if (msg.type === 'slot_switch_error') {
+            const errEl = document.getElementById('ctrlLobbyErr');
+            if (errEl) errEl.textContent = msg.message || 'Could not switch to that slot.';
+            if (window.SumoAudio) SumoAudio.playSfx('invalid_input');
             return;
           }
           if (msg.type === 'chat_message_received') {
@@ -1390,8 +1695,14 @@
                 SumoNotify.notify({ title: 'Opponent Disconnected', text: `Players in room: ${nextCnt}/${roomConfig.maxPlayers}`, icon: 'leave', variant: 'danger', sfx: 'opponent_disconnect', dedupeKey: `opp:-:${nextCnt}` });
               }
               prevConnectedCount = nextCnt;
+              roomConnectedSlots = new Set(msg.connectedSlots);
             }
+            if (msg.hostSlot !== undefined) roomHostSlot = (typeof msg.hostSlot === 'number') ? msg.hostSlot : null;
+            if (Array.isArray(msg.colors) && msg.colors.length) roomColors = msg.colors;
+            if (typeof msg.maxPlayers === 'number') roomConfig.maxPlayers = msg.maxPlayers;
+            if (typeof msg.teamMode === 'boolean') roomConfig.teamMode = msg.teamMode;
             if (Array.isArray(msg.playerNames)) roomPlayerNames = msg.playerNames;
+            if (Array.isArray(msg.playerAvatars)) roomPlayerAvatars = msg.playerAvatars;
             if (typeof msg.spectatorCount === 'number') spectatorCount = msg.spectatorCount;
             if (myRole === 'spectator') {
               document.getElementById('playerLabel').textContent = 'Spectator';
@@ -1404,6 +1715,7 @@
               renderScoreboard();
               updateMatchStatusUI(matchStatus, null);
             }
+            renderCtrlLobbySlots();
             return;
           }
           if (msg.type === 'match_started') {
@@ -1414,6 +1726,7 @@
             if (msg.matchConfig) roomConfig = { ...roomConfig, ...msg.matchConfig };
             if (Array.isArray(msg.colors)) roomColors = msg.colors;
             if (Array.isArray(msg.playerNames)) roomPlayerNames = msg.playerNames;
+            if (Array.isArray(msg.playerAvatars)) roomPlayerAvatars = msg.playerAvatars;
             ensureArenaReady();
             updateMatchRuleUI();
             renderScoreboard();
@@ -1463,11 +1776,61 @@
         });
       } catch (e) {
         console.warn('WS Connect Error:', e);
+        ws = null;
+        if (isLeavingJoinScreen) return;
         setStatus(false, 'disconnected');
-        setTimeout(connect, 2000);
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connect, 2000);
       }
     }
     connect();
+
+    function cancelPendingJoinAndSocket() {
+      isLeavingJoinScreen = true;
+      if (autoJoinTimer) {
+        clearTimeout(autoJoinTimer);
+        autoJoinTimer = null;
+      }
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (rttInterval) {
+        clearInterval(rttInterval);
+        rttInterval = null;
+      }
+      if (calloutTimeout) {
+        clearTimeout(calloutTimeout);
+        calloutTimeout = null;
+      }
+      currentCode = null;
+      wsReady = false;
+      wsReconnectAttempt = 0;
+      if (ws) {
+        const sockToClose = ws;
+        ws = null;
+        try {
+          if (sockToClose.readyState === WebSocket.OPEN || sockToClose.readyState === WebSocket.CONNECTING) {
+            sockToClose.close(1000, 'Cancelled by user');
+          }
+        } catch (_) {}
+      }
+    }
+
+    function getJoinBackDestination() {
+      if (window.SumoAuth && typeof SumoAuth.getToken === 'function' && SumoAuth.getToken()) {
+        return '/social';
+      }
+      return '/';
+    }
+
+    const joinBackBtn = document.getElementById('joinBackBtn');
+    if (joinBackBtn) {
+      joinBackBtn.addEventListener('click', () => {
+        cancelPendingJoinAndSocket();
+        window.location.href = getJoinBackDestination();
+      });
+    }
 
     function attemptJoin(code, reconnectIndex) {
       currentCode = code;
@@ -1476,6 +1839,90 @@
         if (wantSpectator) payload.asSpectator = true;
         else if (Number.isInteger(reconnectIndex)) payload.reconnectIndex = reconnectIndex;
         ws.send(JSON.stringify(payload));
+      }
+    }
+
+    function makeCtrlSlotEl(i) {
+      const isMe = myRole === 'controller' && myIndex === i;
+      const isRemote = roomConnectedSlots.has(i);
+      const isHost = !isRemote && roomHostSlot === i;
+      const isFree = !isRemote && !isHost;
+      const isTeams = roomConfig.teamMode && roomConfig.maxPlayers !== 2;
+      const teamCls = isTeams ? (i % 2 === 0 ? ' team-L' : ' team-R') : '';
+
+      const el = document.createElement(isFree ? 'button' : 'div');
+      if (isFree) el.type = 'button';
+      el.className = 'ctrl-lobby-slot' + teamCls + (isMe ? ' is-me' : '') + (isFree ? ' is-free' : '');
+      el.dataset.slotIndex = String(i);
+
+      const dot = document.createElement('span');
+      dot.className = 'ctrl-lobby-dot';
+      dot.style.background = roomColors[i] || '#ef4444';
+      el.appendChild(dot);
+
+      const slotAv = !isFree && Array.isArray(roomPlayerAvatars) ? roomPlayerAvatars[i] : null;
+      if (slotAv && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+        const avEl = document.createElement('span');
+        avEl.className = 'ctrl-lobby-avatar';
+        SumoAuth.renderAvatarEl(avEl, slotAv);
+        el.appendChild(avEl);
+      }
+
+      const nm = document.createElement('span');
+      const disp = roomPlayerNames[i] || `P${i + 1}`;
+      nm.textContent = isFree ? `P${i + 1}` : `${disp} (P${i + 1})`;
+      el.appendChild(nm);
+
+      const tag = document.createElement('span');
+      tag.className = 'ctrl-lobby-tag';
+      tag.textContent = isMe ? 'You' : (isHost ? 'Host' : (isRemote ? 'Taken' : 'Free — Tap'));
+      el.appendChild(tag);
+
+      if (isFree) {
+        el.addEventListener('click', () => {
+          const errEl = document.getElementById('ctrlLobbyErr');
+          if (errEl) errEl.textContent = '';
+          if (wsReady && ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'switch_slot', targetIndex: i }));
+          }
+        });
+      }
+      return el;
+    }
+
+    function renderCtrlLobbySlots() {
+      const wrap = document.getElementById('ctrlLobbySlots');
+      const sub = document.getElementById('ctrlLobbySub');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      const count = roomConfig.maxPlayers || 2;
+      const isTeams = roomConfig.teamMode && count !== 2;
+      if (sub) {
+        sub.textContent = isTeams
+          ? 'Tap any free slot to switch slot & team before the match starts.'
+          : 'Waiting for host to start. Tap any free slot to switch!';
+      }
+      if (isTeams) {
+        const lIdx = [], rIdx = [];
+        for (let i = 0; i < count; i++) {
+          if (i % 2 === 0) lIdx.push(i);
+          else rIdx.push(i);
+        }
+        const hL = document.createElement('div');
+        hL.className = 'ctrl-lobby-team-head team-L';
+        hL.innerHTML = `<span>Team Left (Red)</span><span>${lIdx.filter(i => roomConnectedSlots.has(i) || roomHostSlot === i).length}/${lIdx.length}</span>`;
+        wrap.appendChild(hL);
+        lIdx.forEach((i) => wrap.appendChild(makeCtrlSlotEl(i)));
+
+        const hR = document.createElement('div');
+        hR.className = 'ctrl-lobby-team-head team-R';
+        hR.innerHTML = `<span>Team Right (Blue)</span><span>${rIdx.filter(i => roomConnectedSlots.has(i) || roomHostSlot === i).length}/${rIdx.length}</span>`;
+        wrap.appendChild(hR);
+        rIdx.forEach((i) => wrap.appendChild(makeCtrlSlotEl(i)));
+      } else {
+        for (let i = 0; i < count; i++) {
+          wrap.appendChild(makeCtrlSlotEl(i));
+        }
       }
     }
 
@@ -1501,6 +1948,7 @@
       const btn = document.getElementById('pushBtn');
       btn.style.background = myColor;
 
+      syncViewportHeight();
       ensureArenaReady();
       updateMatchRuleUI();
       renderScoreboard();
@@ -1512,6 +1960,7 @@
         bp.forEach((pos, i) => SumoArena.updateWrestlerTransform(i, pos.x, pos.y, pos.a, false));
         updateMatchStatusUI(joinMsg ? joinMsg.matchStatus : 'waiting', joinMsg ? joinMsg.winnerInfo : null);
       }
+      updateArenaScale();
       requestAnimationFrame(updateArenaScale);
     }
 
@@ -1534,14 +1983,22 @@
     }
 
     if (codeFromUrl && codeFromUrl.length === 4) {
-      setTimeout(() => attemptJoin(codeFromUrl), 300);
+      autoJoinTimer = setTimeout(() => {
+        autoJoinTimer = null;
+        if (!isLeavingJoinScreen) attemptJoin(codeFromUrl);
+      }, 300);
     }
 
     document.querySelectorAll('#spectatorCmds .spec-cmd-btn').forEach((b) => {
+      if (b.dataset.cmdBound) return;
+      b.dataset.cmdBound = '1';
       b.addEventListener('click', () => {
         const txt = b.getAttribute('data-cmd');
-        if (txt && wsReady && currentCode) {
-          ws.send(JSON.stringify({ type: 'chat_message', text: txt }));
+        if (!txt) return;
+        if (window.SumoChat && typeof SumoChat.handleEmojiClick === 'function') {
+          SumoChat.handleEmojiClick({ emoji: txt, emojiTray: null, onSend: sendControllerChat });
+        } else {
+          sendControllerChat(txt);
         }
       });
     });

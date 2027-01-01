@@ -81,9 +81,9 @@ function startTestServer() {
 
 (async () => {
   const suffix = Date.now().toString().slice(-6);
-  const userA = { username: `SumoTestA_${suffix}`, email: `sumoa_${suffix}@test.local`, password: 'Password123!' };
-  const userB = { username: `SumoTestB_${suffix}`, email: `sumob_${suffix}@test.local`, password: 'Password123!' };
-  const userC = { username: `SumoTestC_${suffix}`, email: `sumoc_${suffix}@test.local`, password: 'Password123!' };
+  const userA = { username: `SumoTestA_${suffix}`, email: `sumoa_${suffix}@test.local`, password: 'Password123!', hint: 'Sumo Pup' };
+  const userB = { username: `SumoTestB_${suffix}`, email: `sumob_${suffix}@test.local`, password: 'Password123!', hint: 'Emerald Green' };
+  const userC = { username: `SumoTestC_${suffix}`, email: `sumoc_${suffix}@test.local`, password: 'Password123!', hint: 'Tokyo Bay' };
   const createdIds = [];
 
   let srv = null;
@@ -275,15 +275,21 @@ function startTestServer() {
     console.log('3. Guest gameplay, serverAuth 60Hz sim + bunched push + mid-match reconnect + host-drop resilience verified');
 
     // ---- Accounts, Auth, Profiles ----
+    const shortPw = await httpRequest('POST', '/api/auth/register', { ...userA, password: 'short', confirmPassword: 'short' });
+    assert.strictEqual(shortPw.status, 400);
+
     const regA = await httpRequest('POST', '/api/auth/register', { ...userA, confirmPassword: userA.password });
     assert.strictEqual(regA.status, 201);
     assert.ok(regA.json.token);
+    assert.strictEqual(regA.json.user.hasHint, true);
+    assert.strictEqual(regA.json.user.hintAnswer, undefined);
+    assert.strictEqual(regA.json.user.hintAnswerHash, undefined);
     createdIds.push(regA.json.user.id);
 
-    const dupUsername = await httpRequest('POST', '/api/auth/register', { username: userA.username.toLowerCase(), email: 'other@test.local', password: 'Password123!', confirmPassword: 'Password123!' });
+    const dupUsername = await httpRequest('POST', '/api/auth/register', { username: userA.username.toLowerCase(), email: 'other@test.local', password: 'Password123!', confirmPassword: 'Password123!', hint: 'Mochi' });
     assert.strictEqual(dupUsername.status, 409);
 
-    const dupEmail = await httpRequest('POST', '/api/auth/register', { username: `Other_${suffix}`, email: userA.email, password: 'Password123!', confirmPassword: 'Password123!' });
+    const dupEmail = await httpRequest('POST', '/api/auth/register', { username: `Other_${suffix}`, email: userA.email, password: 'Password123!', confirmPassword: 'Password123!', hint: 'Mochi' });
     assert.strictEqual(dupEmail.status, 409);
 
     const regB = await httpRequest('POST', '/api/auth/register', { ...userB, confirmPassword: userB.password });
@@ -306,11 +312,13 @@ function startTestServer() {
     const loginUser = await httpRequest('POST', '/api/auth/login', { identifier: userA.username, password: userA.password });
     assert.strictEqual(loginUser.status, 200);
 
-    // Public profile privacy check (no email / passwordHash)
+    // Public profile privacy check (no email / passwordHash / hintAnswerHash)
     const pubProf = await httpRequest('GET', `/api/profile/${encodeURIComponent(userA.username)}`);
     assert.strictEqual(pubProf.status, 200);
     assert.strictEqual(pubProf.json.profile.email, undefined);
     assert.strictEqual(pubProf.json.profile.passwordHash, undefined);
+    assert.strictEqual(pubProf.json.profile.hintAnswerHash, undefined);
+    assert.strictEqual(pubProf.json.profile.hintAnswer, undefined);
 
     // Logout token revocation check
     const logoutRes = await httpRequest('POST', '/api/auth/logout', {}, loginUser.json.token);

@@ -154,12 +154,50 @@
   }
 
   function computeScale(arenaEl, scalerEl) {
-    if (!arenaEl || !scalerEl) return 1;
-    const availableWidth = arenaEl.clientWidth || window.innerWidth;
-    const availableHeight = arenaEl.clientHeight || (window.innerHeight - 100);
-    const scale = Math.max(0.25, Math.min(availableWidth / ARENA_WIDTH, availableHeight / ARENA_HEIGHT));
-    scalerEl.style.transform = `scale(${scale})`;
+    if (!arenaEl || !scalerEl) return null;
+    const w = arenaEl.clientWidth;
+    const h = arenaEl.clientHeight;
+    if (!w || !h) return null;
+    const availableWidth = Math.max(20, w - 12);
+    const availableHeight = Math.max(20, h - 10);
+    const scale = Math.max(0.18, Math.min(availableWidth / ARENA_WIDTH, availableHeight / ARENA_HEIGHT));
+    scalerEl.style.transform = `translate(-50%, -50%) scale(${scale})`;
     return scale;
+  }
+
+  function bindAutoScale(arenaEl, scalerEl) {
+    if (!arenaEl || !scalerEl) return function () {};
+    let rafId = 0;
+    function schedule() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        computeScale(arenaEl, scalerEl);
+      });
+    }
+    function delayedSweep() {
+      schedule();
+      setTimeout(schedule, 120);
+      setTimeout(schedule, 320);
+    }
+
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(schedule);
+      ro.observe(arenaEl);
+      if (arenaEl.parentElement) ro.observe(arenaEl.parentElement);
+    }
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('orientationchange', delayedSweep, { passive: true });
+    document.addEventListener('fullscreenchange', delayedSweep, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', schedule, { passive: true });
+      window.visualViewport.addEventListener('scroll', schedule, { passive: true });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(schedule).catch(() => {});
+    }
+    schedule();
+    return schedule;
   }
 
   global.SumoArena = {
@@ -170,6 +208,7 @@
     configureWrestlers,
     updateWrestlerTransform,
     spawnDustIn,
-    computeScale
+    computeScale,
+    bindAutoScale
   };
 })(window);

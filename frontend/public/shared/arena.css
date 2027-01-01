@@ -2,7 +2,9 @@
 .relative-ring-container {
   position: relative;
   width: 100%;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
   background-color: #7c4d27;
   background-image:
     radial-gradient(circle at 50% 50%, rgba(255, 234, 188, 0.30) 0%, rgba(44, 20, 6, 0.56) 86%),
@@ -48,10 +50,12 @@
 .relative-ring-container::after { right: 0; }
 
 .arena-scaler {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 500px;
   height: 420px;
-  position: relative;
-  flex-shrink: 0;
+  transform: translate(-50%, -50%) scale(1);
   transform-origin: center center;
   background: transparent;
   contain: layout style;

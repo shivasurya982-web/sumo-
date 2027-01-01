@@ -50,9 +50,8 @@ class InviteService {
 
   hasFreePlayerSlot(room) {
     if (!room) return false;
-    const minSlot = room.hostPlaysAsP1 ? 1 : 0;
-    for (let i = minSlot; i < room.maxPlayers; i++) {
-      if (!room.players.has(i)) return true;
+    for (let i = 0; i < room.maxPlayers; i++) {
+      if (!room.players.has(i) && room.hostSlot !== i) return true;
     }
     return false;
   }

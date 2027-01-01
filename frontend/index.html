@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/arena.css">
+  <link rel="stylesheet" href="/shared/theme.css?v=24">
+  <link rel="stylesheet" href="/shared/arena.css?v=24">
   <title>Sumo Party</title>
   <style>
     :root {
@@ -41,11 +41,10 @@
 
     html,
     body {
-      min-height: 100%;
+      height: 100%;
       margin: 0;
       padding: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
+      overflow: hidden;
     }
 
     body {
@@ -55,8 +54,10 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      min-height: 100dvh;
+      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+      height: var(--app-h, 100dvh);
       padding: 0;
       margin: 0;
       overflow: hidden;
@@ -65,8 +66,10 @@
     .game-wrapper {
       width: 100vw;
       max-width: 100vw;
+      height: 100%;
       height: 100vh;
       height: 100dvh;
+      height: var(--app-h, 100dvh);
       background: transparent;
       position: relative;
       z-index: 1;
@@ -108,9 +111,10 @@
       }
 
       #gameScreen:not(.hidden) .relative-ring-container {
-        flex: 1 1 auto;
+        flex: 1 1 0;
         height: 100%;
         min-width: 0;
+        min-height: 0;
       }
 
       .page-side-panel,
@@ -296,6 +300,11 @@
         inset 0 2px 0 rgba(255, 255, 255, 0.9);
     }
 
+    .side-panel .panel-section {
+      padding: clamp(9px, 1.3dvh, 12px) clamp(10px, 1.1vw, 13px);
+      margin-bottom: clamp(8px, 1.2dvh, 14px);
+    }
+
     .panel-section:last-child {
       margin-bottom: 0;
     }
@@ -468,9 +477,10 @@
     }
 
     .panel-gamepad-btn {
-      padding: 13px 10px;
-      font-size: 13.5px;
-      margin-bottom: 10px;
+      min-height: clamp(38px, 5.4dvh, 52px);
+      padding: clamp(7px, 1dvh, 12px) 10px;
+      font-size: clamp(12px, 1vw, 13.5px);
+      margin-bottom: clamp(6px, 0.9dvh, 10px);
     }
 
     .panel-gamepad-btn:last-child {
@@ -478,9 +488,10 @@
     }
 
     .sumo-btn {
-      min-height: clamp(54px, 9.5vh, 78px);
-      padding: 10px 12px;
-      font-size: clamp(13px, 2.8vw, 16px);
+      min-height: clamp(42px, 7.2dvh, 70px);
+      padding: clamp(6px, 1.2dvh, 10px) clamp(8px, 2vw, 12px);
+      font-size: clamp(11.5px, 2.8vw, 15.5px);
+      border-radius: clamp(14px, 3vw, 20px);
     }
 
     .panel-gamepad-btn:hover:not(:disabled),
@@ -543,16 +554,23 @@
 
     #gameScreen {
       flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       padding: 0;
+      width: 100%;
       height: 100%;
+      height: var(--app-h, 100dvh);
     }
 
     .game-top-bar,
     .game-bottom-bar {
-      display: contents;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      width: 100%;
     }
 
     .title {
@@ -969,6 +987,22 @@
       box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.5);
     }
 
+    .lobby-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid var(--avatar-color, var(--mint-mid));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
     .lobby-status {
       margin-left: auto;
       font-size: 11.5px;
@@ -979,6 +1013,123 @@
 
     .lobby-status.connected {
       color: var(--mint-dark);
+    }
+
+    .lobby-slot.is-host-self {
+      border-color: var(--mint-mid);
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+      box-shadow: 0 2px 0 var(--mint-dark);
+    }
+
+    .lobby-slot.team-L {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
+    }
+
+    .lobby-slot.team-R {
+      border-color: #3b82f6;
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    }
+
+    .lobby-slot.is-free {
+      cursor: pointer;
+      min-height: 44px;
+      border-style: dashed;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .lobby-slot.is-free:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 0 rgba(120, 78, 36, 0.25);
+    }
+
+    .lobby-slots-hint {
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin: -4px 0 8px;
+      line-height: 1.3;
+    }
+
+    .lobby-slot-move-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #dcff6e 0%, #52d14a 52%, #1d9a5b 100%);
+      border: 2px solid #0e593f;
+      color: #094532;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 0 #0e593f;
+      white-space: nowrap;
+    }
+
+    .host-switch-slot-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .lobby-team-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .lobby-team-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .lobby-team-head.team-L {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 2px solid #f87171;
+    }
+
+    .lobby-team-head.team-R {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 2px solid #60a5fa;
+    }
+
+    .lobby-team-hint {
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 2px solid #f59e0b;
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .lobby-team-hint.ok {
+      border-color: #22c55e;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .lobby-team-hint.err {
+      border-color: #ef4444;
+      background: #fee2e2;
+      color: #991b1b;
     }
 
     .host-p1-toggle-row {
@@ -1016,22 +1167,54 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: clamp(4px, 1.2vw, 8px);
       background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
-      padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
+      padding: calc(clamp(4px, 0.9dvh, 6px) + env(safe-area-inset-top)) calc(clamp(8px, 2.5vw, 12px) + env(safe-area-inset-right)) clamp(4px, 0.9dvh, 6px) calc(clamp(8px, 2.5vw, 12px) + env(safe-area-inset-left));
       border-bottom: 2.5px solid #261408;
-      font-size: clamp(11px, 2.7vw, 12.5px);
+      font-size: clamp(10px, 2.5vw, 12.5px);
+    }
+
+    .match-info-left,
+    .match-info-right {
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 1.2vw, 6px);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .match-info-right {
+      margin-left: auto;
     }
 
     .match-badge {
       background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-mid) 100%);
       color: var(--text-dark);
-      padding: 4px 11px;
+      padding: clamp(2px, 0.5vw, 4px) clamp(7px, 2vw, 11px);
       border-radius: 999px;
       font-family: var(--font-display);
+      font-size: clamp(10px, 2.5vw, 12px);
       font-weight: 700;
       border: 2px solid var(--mint-mid);
       box-shadow: 0 2px 0 var(--mint-rim);
+      white-space: nowrap;
     }
+
+    .host-conn-badge {
+      font-size: clamp(9.5px, 2.2vw, 11px);
+      font-family: var(--font-body);
+      font-weight: 800;
+      padding: clamp(2px, 0.5vw, 3px) clamp(7px, 1.8vw, 10px);
+      border-radius: 999px;
+      background: #2b1608;
+      border: 2px solid #6b4122;
+      color: #86efac;
+      white-space: nowrap;
+    }
+
+    .host-conn-badge.ok { color: #86efac; border-color: #26be72; }
+    .host-conn-badge.bad { color: #fca5a5; border-color: #ef4444; }
 
     .match-timer {
       font-family: var(--font-mono);
@@ -1101,14 +1284,14 @@
 
     .constraint-gamepad {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-      gap: 10px;
-      padding: 10px 14px;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: clamp(6px, 1.5vw, 10px);
+      padding: clamp(6px, 1.1dvh, 10px) calc(clamp(10px, 2.5vw, 14px) + env(safe-area-inset-right)) clamp(8px, 1.2dvh, 10px) calc(clamp(10px, 2.5vw, 14px) + env(safe-area-inset-left));
       background: linear-gradient(180deg, #54321a 0%, #3d2210 100%);
       border-top: 3px solid #261408;
     }
 
-    @media (max-width: 420px) {
+    @media (max-width: 440px) {
       .constraint-gamepad {
         grid-template-columns: 1fr 1fr;
       }
@@ -1122,8 +1305,8 @@
     .constraint-gamepad.single-push .sumo-btn {
       width: 100%;
       max-width: 360px;
-      min-height: clamp(64px, 12vh, 92px);
-      font-size: clamp(18px, 4.5vw, 23px);
+      min-height: clamp(48px, 9.5dvh, 84px);
+      font-size: clamp(16px, 4.2vw, 22px);
     }
 
     .host-status-row {
@@ -1131,11 +1314,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 7px 14px;
+      padding: clamp(4px, 0.8dvh, 7px) calc(clamp(10px, 2.5vw, 14px) + env(safe-area-inset-right)) clamp(4px, 0.8dvh, 7px) calc(clamp(10px, 2.5vw, 14px) + env(safe-area-inset-left));
       background: #3d2210;
       border-top: 2.5px solid #261408;
       font-family: var(--font-body);
-      font-size: 12.5px;
+      font-size: clamp(11px, 2.8vw, 12.5px);
       font-weight: 800;
       color: #fff5df;
     }
@@ -1143,21 +1326,46 @@
     .rematch-bar {
       display: flex;
       justify-content: center;
-      gap: 10px;
+      gap: clamp(6px, 1.5vw, 10px);
       flex-wrap: wrap;
-      padding: 8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+      padding: clamp(5px, 0.9dvh, 8px) calc(10px + env(safe-area-inset-right)) calc(clamp(6px, 1dvh, 8px) + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
       background: #331c0d;
       border-top: 2px solid #241207;
     }
 
     @media (max-height: 540px) and (orientation: landscape) {
-      .linear-scoreboard { padding: 4px 6px; }
-      .player-score { padding: 2px 7px; font-size: 10px; }
-      .score-val { font-size: 14px; }
-      .constraint-gamepad { padding: 6px 12px; gap: 8px; }
-      .sumo-btn { min-height: 46px; padding: 6px 10px; font-size: 13px; }
-      .rematch-bar { padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); }
-      .rematch-bar button { padding: 5px 12px; font-size: 11px; }
+      .controls-hint { display: none; }
+      .match-info-bar {
+        padding: calc(3px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 3px calc(10px + env(safe-area-inset-left));
+      }
+      .linear-scoreboard { padding: 3px 6px; gap: 4px; }
+      .player-score { flex-direction: row; gap: 5px; padding: 2px 7px; font-size: 10px; min-width: 0; }
+      .score-val { font-size: 13px; }
+      .team-banner { padding: 3px 10px; font-size: 10.5px; }
+      .host-status-row { padding: 3px calc(10px + env(safe-area-inset-right)) 3px calc(10px + env(safe-area-inset-left)); }
+      .constraint-gamepad {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 4px calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
+        gap: 6px;
+      }
+      .sumo-btn {
+        flex: 1 1 120px;
+        max-width: 240px;
+        min-height: clamp(34px, 9.5dvh, 46px);
+        padding: 4px 8px;
+        font-size: 11.5px;
+        border-radius: 14px;
+        box-shadow: 0 4px 0 rgba(40, 16, 6, 0.72), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+      }
+      .constraint-gamepad.single-push .sumo-btn {
+        max-width: 280px;
+        min-height: clamp(38px, 10.5dvh, 50px);
+        font-size: 14px;
+      }
+      .rematch-bar { padding: 4px calc(10px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); gap: 6px; }
+      .rematch-bar button { padding: 4px 10px; font-size: 11px; box-shadow: 0 2px 0 #7b4d27; }
     }
 
     .rematch-bar button {
@@ -1866,8 +2074,8 @@
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      border: 3.5px solid var(--mint-mid);
-      outline: 2.5px solid var(--mint-rim);
+      border: 4px solid var(--avatar-color, var(--mint-mid));
+      outline: 2px solid rgba(59, 32, 16, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1877,7 +2085,7 @@
       color: #fff;
       overflow: hidden;
       flex-shrink: 0;
-      box-shadow: 0 4px 0 var(--mint-dark), 0 8px 14px rgba(34, 15, 4, 0.35);
+      box-shadow: 0 4px 10px rgba(34, 15, 4, 0.35);
     }
 
     .home-avatar-swatches {
@@ -2159,7 +2367,7 @@
         <div id="welcomeProfileBar" class="hidden" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <button type="button" id="welcomeTopProfileBtn" class="welcome-join-pill" style="gap:8px; padding:5px 13px 5px 7px;">
             <span id="welcomeTopAvatar"
-              style="width:26px; height:26px; border-radius:50%; background:#ef4444; color:#fff; font-size:12px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--mint-rim); overflow:hidden; flex-shrink:0;">R</span>
+              style="width:26px; height:26px; border-radius:50%; background:#ef4444; color:#fff; font-size:12px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; border:2.5px solid var(--avatar-color, var(--mint-rim)); overflow:hidden; flex-shrink:0;">R</span>
             <span id="welcomeTopName">Signed in</span>
             <span style="font-size:11px; color:var(--mint-dark);">&#9881; Profile</span>
           </button>
@@ -2172,8 +2380,8 @@
             <svg class="badge-icon" viewBox="0 0 24 24" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Install App
           </button>
           <a href="/controller" id="welcomeJoinLink" class="welcome-join-pill hidden">Join with Code</a>
-          <button type="button" id="welcomeAudioBtn" data-audio-settings class="btn-3d btn-3d-mint info-icon-btn" title="Audio &amp; Notification Settings" aria-label="Audio and Notification Settings">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <button type="button" id="welcomeAudioBtn" data-audio-settings class="btn-3d btn-3d-mint info-icon-btn" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
           <button type="button" id="welcomeInfoBtn" class="btn-3d btn-3d-mint info-icon-btn" title="How to Play &amp; Rules" aria-label="How to Play and Rules">i</button>
         </div>
@@ -2288,7 +2496,10 @@
             </button>
           </div>
           <div id="homeAvatarMsg" style="font-size:12px; font-weight:800; color:#b91c1c; min-height:14px; margin-top:4px;"></div>
-          <div class="home-avatar-swatches" id="homeAvatarPicker"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:6px;">
+            <div class="home-avatar-swatches" id="homeAvatarPicker" style="margin-top:0;"></div>
+            <button type="button" id="saveHomeColorBtn" class="btn-3d btn-3d-orange" style="padding:7px 16px; font-size:12.5px;" disabled>Save</button>
+          </div>
         </div>
 
         <form id="editUsernameForm" style="display:flex; flex-direction:column; gap:8px; font-family:var(--font-body); text-align:left; padding-top:12px; border-top:2px dashed #d4b07e;">
@@ -2298,6 +2509,31 @@
             <button type="submit" id="saveEditUsernameBtn" class="btn-3d btn-3d-orange" style="padding:9px 18px; font-size:13px;">Save</button>
           </div>
           <div id="editUsernameMsg" style="font-size:12px; font-weight:800; color:#b91c1c; min-height:14px;"></div>
+        </form>
+
+        <form id="changePasswordForm" style="display:flex; flex-direction:column; gap:8px; font-family:var(--font-body); text-align:left; padding-top:12px; margin-top:4px; border-top:2px dashed #d4b07e;">
+          <div style="font-family:var(--font-display); font-size:13px; color:var(--mint-dark); font-weight:700;">Change Password</div>
+          <input id="homeNewPassword" class="tactile-input" type="password" required minlength="8" autocomplete="new-password" placeholder="New password (min 8 chars)">
+          <input id="homeConfirmPassword" class="tactile-input" type="password" required minlength="8" autocomplete="new-password" placeholder="Confirm new password">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div id="changePasswordMsg" style="font-size:12px; font-weight:800; color:#b91c1c; min-height:14px; flex:1;"></div>
+            <button type="submit" id="saveChangePasswordBtn" class="btn-3d btn-3d-orange" style="padding:8px 16px; font-size:12.5px;">Update Password</button>
+          </div>
+        </form>
+
+        <form id="editHintForm" style="display:flex; flex-direction:column; gap:8px; font-family:var(--font-body); text-align:left; padding-top:12px; margin-top:8px; border-top:2px dashed #d4b07e;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <label for="homeHintAnswer" style="font-family:var(--font-display); font-size:13px; color:var(--mint-dark); font-weight:700;">Your secret hint</label>
+            <span id="homeHintStatusBadge" style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:#fdecc2; color:#9a3412; border:1.5px solid #d49a3a;">No Hint Set</span>
+          </div>
+          <input id="homeHintAnswer" class="tactile-input" type="password" required minlength="2" maxlength="100" autocomplete="off" placeholder="Your secret hint">
+          <div style="font-size:11.5px; font-weight:800; color:#7c3f0c; background:#fff6db; border:1.5px solid #d49a3a; border-radius:10px; padding:6px 9px; line-height:1.35;">
+            Do not use your password, username, or anything easy to guess. Capital letters and extra spaces are ignored.
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div id="homeHintMsg" style="font-size:12px; font-weight:800; color:#b91c1c; min-height:14px; flex:1;"></div>
+            <button type="submit" id="saveHomeHintBtn" class="btn-3d btn-3d-mint" style="padding:8px 16px; font-size:12.5px;">Save Hint</button>
+          </div>
         </form>
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:12px; margin-top:8px; border-top:2px dashed #d4b07e; flex-wrap:wrap;">
@@ -2540,11 +2776,6 @@
               <button data-seconds="120">120s (2m)</button>
             </div>
           </div>
-
-          <button type="button" id="setupAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="width:100%; margin-top:auto; padding:9px 14px; font-size:13px;">
-            <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            Audio &amp; Notifications
-          </button>
         </div>
       </div>
 
@@ -2556,7 +2787,7 @@
               <line x1="19" y1="12" x2="5" y2="12" />
               <polyline points="12 19 5 12 12 5" />
             </svg>
-            Home
+            Back
           </button>
 
           <div class="brand-logo-emblem setup-logo-emblem">
@@ -2668,7 +2899,7 @@
             <img src="logo.png" alt="Sumo Party Logo">
           </div>
           <div class="cartoon-title" style="margin-bottom:6px; font-size:clamp(22px, 3.4vw, 32px);">Grab a phone &amp; join</div>
-          <div class="sub" style="margin-bottom:16px; text-align:center;">Scan or enter the room code to jump in!</div>
+          <div class="sub" style="margin-bottom:16px; text-align:center;">Enter the room code to jump in!</div>
 
           <div class="tactile-panel room-code-ticket">
             <div class="room-code" id="roomCodeDisplay">----</div>
@@ -2676,16 +2907,25 @@
           </div>
 
           <div style="width:100%; max-width:360px;">
-            <label class="host-p1-toggle-row">
-              <span>I'm playing as <strong>Player 1 (P1)</strong> on this screen</span>
+            <div class="host-p1-toggle-row" id="hostPlayToggleRow">
+              <label for="hostPlaysP1Check" style="display:flex; align-items:center; gap:8px; flex:1 1 auto; min-width:0; cursor:pointer;">
+                <span id="hostPlayToggleLabel">I'm playing on this screen</span>
+              </label>
+              <button type="button" id="hostSwitchSlotBtn" class="btn-3d btn-3d-cream host-switch-slot-btn hidden" title="Move to next free slot">Change Slot</button>
               <input type="checkbox" id="hostPlaysP1Check" class="tactile-switch">
-            </label>
+            </div>
+            <div id="lobbyTeamBalanceHint" class="lobby-team-hint hidden"></div>
             <button class="btn-3d btn-3d-orange big-btn start-instant-btn" id="startMatchBtn" style="width:100%; font-size:19px; padding:16px 28px;">
               <svg class="btn-icon-fill" viewBox="0 0 24 24">
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg> Start Game
             </button>
-            <button class="btn-3d btn-3d-cream big-btn secondary" id="backToSetupBtn" style="width:100%; margin-top:12px;">&larr; Back to setup</button>
+            <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+              <button class="btn-3d btn-3d-cream big-btn secondary" id="backToSetupBtn" style="flex:1 1 160px;">&larr; Back to setup</button>
+              <button type="button" id="lobbyAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="flex:0 0 auto; min-width:46px; min-height:44px; padding:10px 14px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2702,6 +2942,7 @@
             </svg>
             Connected Players
           </div>
+          <div class="lobby-slots-hint">Tap any free slot below to join or change your seat</div>
           <div class="lobby-slots" id="lobbySlots"></div>
           <div style="margin-top:auto; padding-top:12px; border-top:2px dashed #d4b07e; width:100%;">
             <div class="panel-header-title" style="margin-bottom:8px;">
@@ -2753,11 +2994,14 @@
       <!-- TOP BAR (small screens only) -->
       <div class="game-top-bar">
         <div class="match-info-bar">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div class="match-info-left">
             <span class="match-badge hidden" id="hostRoomBadge">ROOM ----</span>
             <span class="match-badge" id="matchGoalBadge">First to 5</span>
           </div>
-          <span class="match-timer hidden" id="matchTimer">01:00</span>
+          <div class="match-info-right">
+            <span class="host-conn-badge ok hidden" id="hostConnBadge">connected • v24</span>
+            <span class="match-timer hidden" id="matchTimer">01:00</span>
+          </div>
         </div>
         <div class="team-banner hidden" id="teamBanner">
           <span id="teamLLabel">Team Left: 0</span>
@@ -2824,7 +3068,7 @@
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg> Setup / New Room</button>
-          <button type="button" data-audio-settings><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Audio</button>
+          <button type="button" data-audio-settings style="min-width:42px; padding:8px 12px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         </div>
       </div>
 
@@ -2850,7 +3094,7 @@
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg> Setup / New Room</button>
-          <button type="button" class="panel-btn" data-audio-settings><svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Audio &amp; Alerts</button>
+          <button type="button" class="panel-btn" data-audio-settings title="Settings (Audio &amp; Notifications)" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         </div>
       </div>
     </div>
@@ -2886,8 +3130,9 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
-  <script src="shared/sumo-physics.js?v=23"></script>
-  <script src="shared/net-sync.js?v=23"></script>
+  <script src="shared/arena-renderer.js?v=24"></script>
+  <script src="shared/sumo-physics.js?v=24"></script>
+  <script src="shared/net-sync.js?v=24"></script>
   <script src="shared/auth-client.js"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
@@ -2986,7 +3231,10 @@
     let numPlayers = 2, teamMode = false;
     let chosenColors = DEFAULT_COLORS.slice();
     let playerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
-    let hostPlaysAsP1 = false;
+    let playerAvatars = [null, null, null, null, null, null];
+    let hostSlot = null;
+    function isHostPlaying() { return hostSlot !== null && hostSlot >= 0 && hostSlot < numPlayers; }
+    function getHostTargetSlot() { return aiMode ? 0 : (isHostPlaying() ? hostSlot : null); }
     let aiMode = false;
     let setupAiSelected = false;
     let useCountdown = false;
@@ -3017,9 +3265,9 @@
 
     function getHostOwnedSlotSet() {
       const owned = new Set();
-      if (hostPlaysAsP1 && !connectedSlots.has(0)) owned.add(0);
+      if (isHostPlaying() && !connectedSlots.has(hostSlot)) owned.add(hostSlot);
       for (let i = 0; i < numPlayers; i++) {
-        if (!connectedSlots.has(i) && !hostPlaysAsP1) owned.add(i);
+        if (!connectedSlots.has(i) && !isHostPlaying()) owned.add(i);
       }
       return owned;
     }
@@ -3124,16 +3372,17 @@
 
           if (msg.type === 'room_created') {
             roomCode = msg.code;
-            if (typeof msg.hostPlaysAsP1 === 'boolean') {
-              hostPlaysAsP1 = msg.hostPlaysAsP1;
-              const chk = document.getElementById('hostPlaysP1Check');
-              if (chk) chk.checked = hostPlaysAsP1;
-            }
+            hostSlot = (typeof msg.hostSlot === 'number') ? msg.hostSlot : (msg.hostPlaysAsP1 ? 0 : null);
+            const chk = document.getElementById('hostPlaysP1Check');
+            if (chk) chk.checked = isHostPlaying();
             if (Array.isArray(msg.playerNames)) {
               msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
             }
-            if (hostPlaysAsP1 && hostUser && hostUser.username && !connectedSlots.has(0) && /^P1$|^Host \(P1\)$/i.test(playerNames[0] || '')) {
-              playerNames[0] = hostUser.username;
+            if (Array.isArray(msg.playerAvatars)) {
+              playerAvatars = msg.playerAvatars;
+            }
+            if (isHostPlaying() && hostUser && hostUser.username && !connectedSlots.has(hostSlot) && /^P\d+$|^Host/i.test(playerNames[hostSlot] || '')) {
+              playerNames[hostSlot] = hostUser.username;
             }
             if (lobbyChatWidget) lobbyChatWidget.clearMessages();
             if (panelChatWidget) panelChatWidget.clearMessages();
@@ -3143,22 +3392,25 @@
             return;
           }
           if (msg.type === 'host_slot_updated') {
-            hostPlaysAsP1 = !!msg.hostPlaysAsP1;
+            hostSlot = (typeof msg.hostSlot === 'number') ? msg.hostSlot : (msg.hostPlaysAsP1 ? 0 : null);
             const chk = document.getElementById('hostPlaysP1Check');
-            if (chk) chk.checked = hostPlaysAsP1;
+            if (chk) chk.checked = isHostPlaying();
             if (Array.isArray(msg.playerNames)) {
               msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
             }
-            if (hostPlaysAsP1 && hostUser && hostUser.username && !connectedSlots.has(0) && /^P1$|^Host \(P1\)$/i.test(playerNames[0] || '')) {
-              playerNames[0] = hostUser.username;
+            if (Array.isArray(msg.playerAvatars)) {
+              playerAvatars = msg.playerAvatars;
+            }
+            if (isHostPlaying() && hostUser && hostUser.username && !connectedSlots.has(hostSlot) && /^P\d+$|^Host/i.test(playerNames[hostSlot] || '')) {
+              playerNames[hostSlot] = hostUser.username;
             }
             renderLobbySlots();
             return;
           }
-          if (msg.type === 'host_slot_error') {
+          if (msg.type === 'host_slot_error' || msg.type === 'slot_switch_error' || msg.type === 'match_start_error') {
             const chk = document.getElementById('hostPlaysP1Check');
-            if (chk) chk.checked = hostPlaysAsP1;
-            showHostToast(msg.message || 'Could not reserve P1 slot.');
+            if (chk) chk.checked = isHostPlaying();
+            showHostToast(msg.message || 'Could not update slot.');
             return;
           }
           if (msg.type === 'authenticated' && msg.user) {
@@ -3175,9 +3427,13 @@
             updateHostAccountUI(msg.profile);
             return;
           }
-          if (msg.type === 'account_deleted') {
+          if (msg.type === 'account_deleted' || msg.type === 'session_revoked') {
             if (window.SumoAuth) SumoAuth.clearSession();
             updateHostAccountUI(null);
+            closeHomeProfileModal();
+            if (msg.type === 'session_revoked') {
+              showHostToast(msg.reason || 'Signed out because your password changed.');
+            }
             return;
           }
           if (msg.type === 'chat_message_received') {
@@ -3276,7 +3532,7 @@
                 sfx: 'player_join',
                 dedupeKey: `pj:${msg.index}:${pDisp}`
               });
-              const filled = connectedSlots.size + (hostPlaysAsP1 && !connectedSlots.has(0) ? 1 : 0);
+              const filled = connectedSlots.size + (isHostPlaying() && !connectedSlots.has(hostSlot) ? 1 : 0);
               if (filled >= numPlayers) {
                 SumoNotify.notify({
                   title: 'All Players Ready!',
@@ -3298,6 +3554,7 @@
           if (msg.type === 'player_left') {
             connectedSlots.delete(msg.index);
             playerNames[msg.index] = `P${msg.index + 1}`;
+            if (Array.isArray(playerAvatars)) playerAvatars[msg.index] = null;
             renderLobbySlots();
             if (window.SumoNotify) {
               SumoNotify.notify({
@@ -3320,8 +3577,16 @@
             if (Array.isArray(msg.playerNames)) {
               msg.playerNames.forEach((n, idx) => { if (n) playerNames[idx] = n; });
             }
+            if (Array.isArray(msg.playerAvatars)) {
+              playerAvatars = msg.playerAvatars;
+            }
             if (Array.isArray(msg.connectedSlots)) {
               connectedSlots = new Set(msg.connectedSlots);
+            }
+            if (msg.hostSlot !== undefined) {
+              hostSlot = (typeof msg.hostSlot === 'number') ? msg.hostSlot : null;
+              const chk = document.getElementById('hostPlaysP1Check');
+              if (chk) chk.checked = isHostPlaying();
             }
             if (typeof msg.spectatorCount === 'number') {
               spectatorCount = msg.spectatorCount;
@@ -3340,7 +3605,14 @@
             return;
           }
           if (msg.type === 'pong_rtt' && typeof msg.t === 'number') {
-            hostNetSync.onPongRtt(msg);
+            const rtt = hostNetSync.onPongRtt(msg);
+            const hcb = document.getElementById('hostConnBadge');
+            if (hcb) {
+              hcb.textContent = `connected • ${rtt}ms • v24`;
+              hcb.classList.toggle('ok', rtt <= 260);
+              hcb.classList.toggle('bad', rtt > 260);
+              hcb.classList.toggle('hidden', !roomCode);
+            }
             return;
           }
           if (msg.type === 'game_state') {
@@ -3372,12 +3644,14 @@
 
     function sendCreateRoom() {
       const chk = document.getElementById('hostPlaysP1Check');
-      hostPlaysAsP1 = chk ? !!chk.checked : hostPlaysAsP1;
+      const wantHost = chk ? !!chk.checked : isHostPlaying();
+      hostSlot = wantHost ? 0 : null;
       serverAuthActive = true;
       wsSend({
         type: 'create_room',
         serverAuth: true,
-        hostPlaysAsP1,
+        hostPlaysAsP1: wantHost,
+        hostSlot,
         maxPlayers: numPlayers,
         teamMode,
         colors: chosenColors,
@@ -3536,7 +3810,7 @@
       }
       if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
       roomCode = null;
-      hostPlaysAsP1 = false;
+      hostSlot = null;
       aiMode = true;
       useCountdown = true;
       numPlayers = 2;
@@ -3582,23 +3856,19 @@
       if (roomCode) {
         wsSend({ type: 'close_room' });
         roomCode = null;
+        hostSlot = null;
         connectedSlots = new Set();
         lobbyJoinRequests = [];
         spectatorCount = 0;
         playerNames = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
       }
-      document.getElementById('setupScreen').classList.add('hidden');
-      document.getElementById('welcomeScreen').classList.remove('hidden');
-      if (window.SumoAudio) SumoAudio.setMusicState('home');
-      if (window.location.search) {
-        history.replaceState(null, '', '/');
-      }
+      window.location.href = '/social';
     });
 
     document.getElementById('instantStartBtn').addEventListener('click', () => {
       if (window.SumoPWA && SumoPWA.enterFullscreenIfSupported) SumoPWA.enterFullscreenIfSupported();
       roomCode = null;
-      hostPlaysAsP1 = false;
+      hostSlot = null;
       aiMode = setupAiSelected;
       useCountdown = setupAiSelected;
       playerNames = aiMode
@@ -3611,6 +3881,7 @@
     let currentJoinUrl = '';
 
     function showLobby() {
+      document.getElementById('welcomeScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('lobbyScreen').classList.remove('hidden');
       if (window.SumoAudio) SumoAudio.setMusicState('matchmaking');
@@ -3754,41 +4025,192 @@
       el._timer = setTimeout(() => el.classList.add('hidden'), 15000);
     }
 
+    function getNextFreeSlotForHost() {
+      const start = isHostPlaying() ? hostSlot + 1 : 0;
+      for (let step = 0; step < numPlayers; step++) {
+        const idx = (start + step) % numPlayers;
+        if (!connectedSlots.has(idx) && idx !== hostSlot) return idx;
+      }
+      return -1;
+    }
+
+    function updateLobbyStartState() {
+      const startBtn = document.getElementById('startMatchBtn');
+      const hintEl = document.getElementById('lobbyTeamBalanceHint');
+      const toggleLbl = document.getElementById('hostPlayToggleLabel');
+      const switchBtn = document.getElementById('hostSwitchSlotBtn');
+      if (toggleLbl) {
+        toggleLbl.innerHTML = isHostPlaying()
+          ? `I'm playing on this screen <strong style="color:var(--mint-dark);">(Slot P${hostSlot + 1})</strong>`
+          : `I'm playing on this screen`;
+      }
+      if (switchBtn) {
+        const hasOtherFree = isHostPlaying() && getNextFreeSlotForHost() !== -1;
+        switchBtn.classList.toggle('hidden', !hasOtherFree);
+      }
+      if (!startBtn) return;
+      if (teamMode && numPlayers !== 2) {
+        let leftCount = 0, rightCount = 0;
+        for (let i = 0; i < numPlayers; i++) {
+          if (connectedSlots.has(i) || (isHostPlaying() && hostSlot === i)) {
+            if (i % 2 === 0) leftCount++;
+            else rightCount++;
+          }
+        }
+        const balanced = leftCount > 0 && leftCount === rightCount;
+        startBtn.disabled = !balanced;
+        if (hintEl) {
+          hintEl.classList.remove('hidden', 'ok', 'err');
+          if (balanced) {
+            hintEl.classList.add('ok');
+            hintEl.textContent = `Teams balanced (${leftCount} vs ${rightCount}) — ready to start!`;
+          } else if (leftCount === 0 && rightCount === 0) {
+            hintEl.classList.add('err');
+            hintEl.textContent = 'Start disabled: both Team Left and Team Right need at least 1 player.';
+          } else {
+            hintEl.classList.add('err');
+            hintEl.textContent = `Start disabled: Team Left has ${leftCount} and Team Right has ${rightCount}. Both teams must have the same number of players.`;
+          }
+        }
+      } else {
+        startBtn.disabled = false;
+        if (hintEl) hintEl.classList.add('hidden');
+      }
+    }
+
+    function buildLobbySlotEl(i) {
+      const isHostHere = isHostPlaying() && hostSlot === i && !connectedSlots.has(i);
+      const isRemoteHere = connectedSlots.has(i);
+      const isFree = !isRemoteHere && !isHostHere;
+      const teamCls = (teamMode && numPlayers !== 2) ? (i % 2 === 0 ? ' team-L' : ' team-R') : '';
+
+      const row = document.createElement(isFree ? 'button' : 'div');
+      if (isFree) row.type = 'button';
+      row.className = 'lobby-slot' + teamCls + (isHostHere ? ' is-host-self' : '') + (isFree ? ' is-free' : '');
+      row.dataset.slotIndex = String(i);
+
+      const dot = document.createElement('div');
+      dot.className = 'lobby-dot';
+      dot.style.background = chosenColors[i];
+      row.appendChild(dot);
+
+      const slotAvatarUser = isFree
+        ? null
+        : ((Array.isArray(playerAvatars) && playerAvatars[i]) || (isHostHere && hostUser ? hostUser : null));
+      if (slotAvatarUser && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+        const av = document.createElement('span');
+        av.className = 'lobby-avatar';
+        SumoAuth.renderAvatarEl(av, slotAvatarUser);
+        row.appendChild(av);
+      }
+
+      const label = document.createElement('span');
+      const baseName = playerNames[i] || `P${i + 1}`;
+      label.textContent = isFree ? `P${i + 1}` : (isHostHere ? `${baseName} (P${i + 1})` : baseName);
+      row.appendChild(label);
+
+      const right = document.createElement('span');
+      right.style.cssText = 'display:inline-flex; align-items:center; gap:6px; margin-left:auto;';
+      if (isFree) {
+        const pill = document.createElement('span');
+        pill.className = 'lobby-slot-move-pill';
+        pill.textContent = isHostPlaying() ? 'Move Here' : 'Sit Here';
+        right.appendChild(pill);
+      } else {
+        const status = document.createElement('span');
+        status.className = 'lobby-status connected';
+        status.textContent = isHostHere ? 'host (you)' : 'connected';
+        right.appendChild(status);
+      }
+
+      if (isRemoteHere && roomCode) {
+        const kickBtn = document.createElement('button');
+        kickBtn.type = 'button';
+        kickBtn.className = 'kick-btn';
+        kickBtn.textContent = 'Kick';
+        kickBtn.title = `Kick ${playerNames[i] || ('P' + (i + 1))} from room`;
+        kickBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          wsSend({ type: 'kick_player', index: i });
+        });
+        right.appendChild(kickBtn);
+      }
+
+      if (isFree) {
+        row.addEventListener('click', () => {
+          if (roomCode && wsReady) {
+            wsSend({ type: 'switch_slot', targetIndex: i });
+          } else {
+            if (isHostPlaying() && !connectedSlots.has(hostSlot)) {
+              playerNames[hostSlot] = `P${hostSlot + 1}`;
+            }
+            hostSlot = i;
+            playerNames[i] = (hostUser && hostUser.username) ? hostUser.username : `Host (P${i + 1})`;
+            const chk = document.getElementById('hostPlaysP1Check');
+            if (chk) chk.checked = true;
+            renderLobbySlots();
+          }
+        });
+      }
+
+      row.appendChild(right);
+      return row;
+    }
+
     function renderLobbySlots() {
       const wrap = document.getElementById('lobbySlots');
       wrap.innerHTML = '';
-      for (let i = 0; i < numPlayers; i++) {
-        const row = document.createElement('div');
-        row.className = 'lobby-slot';
-        const dot = document.createElement('div');
-        dot.className = 'lobby-dot';
-        dot.style.background = chosenColors[i];
-        row.appendChild(dot);
-        const label = document.createElement('span');
-        label.textContent = playerNames[i] || `P${i + 1}`;
-        row.appendChild(label);
-        const right = document.createElement('span');
-        right.style.cssText = 'display:inline-flex; align-items:center; gap:6px; margin-left:auto;';
-        const status = document.createElement('span');
-        const isHostReserved = i === 0 && hostPlaysAsP1 && !connectedSlots.has(0);
-        const connected = connectedSlots.has(i) || isHostReserved;
-        status.className = 'lobby-status' + (connected ? ' connected' : '');
-        status.textContent = isHostReserved ? 'host (this screen)' : (connected ? 'connected' : 'waiting…');
-        right.appendChild(status);
-        if (connectedSlots.has(i) && roomCode) {
-          const kickBtn = document.createElement('button');
-          kickBtn.type = 'button';
-          kickBtn.className = 'kick-btn';
-          kickBtn.textContent = 'Kick';
-          kickBtn.title = `Kick ${playerNames[i] || ('P' + (i + 1))} from room`;
-          kickBtn.addEventListener('click', () => {
-            wsSend({ type: 'kick_player', index: i });
-          });
-          right.appendChild(kickBtn);
+      if (teamMode && numPlayers !== 2) {
+        const leftIndices = [];
+        const rightIndices = [];
+        for (let i = 0; i < numPlayers; i++) {
+          if (i % 2 === 0) leftIndices.push(i);
+          else rightIndices.push(i);
         }
-        row.appendChild(right);
-        wrap.appendChild(row);
+        const leftFilled = leftIndices.filter((i) => connectedSlots.has(i) || (isHostPlaying() && hostSlot === i)).length;
+        const rightFilled = rightIndices.filter((i) => connectedSlots.has(i) || (isHostPlaying() && hostSlot === i)).length;
+
+        const gL = document.createElement('div');
+        gL.className = 'lobby-team-group';
+        gL.innerHTML = `<div class="lobby-team-head team-L"><span>Team Left (Red)</span><span>${leftFilled}/${leftIndices.length}</span></div>`;
+        leftIndices.forEach((idx) => gL.appendChild(buildLobbySlotEl(idx)));
+
+        const gR = document.createElement('div');
+        gR.className = 'lobby-team-group';
+        gR.innerHTML = `<div class="lobby-team-head team-R"><span>Team Right (Blue)</span><span>${rightFilled}/${rightIndices.length}</span></div>`;
+        rightIndices.forEach((idx) => gR.appendChild(buildLobbySlotEl(idx)));
+
+        wrap.appendChild(gL);
+        wrap.appendChild(gR);
+      } else {
+        for (let i = 0; i < numPlayers; i++) {
+          wrap.appendChild(buildLobbySlotEl(i));
+        }
       }
+      updateLobbyStartState();
+    }
+
+    const hostSwitchSlotBtn = document.getElementById('hostSwitchSlotBtn');
+    if (hostSwitchSlotBtn) {
+      hostSwitchSlotBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const nextIdx = getNextFreeSlotForHost();
+        if (nextIdx === -1) {
+          showHostToast('No other free slot available right now.');
+          return;
+        }
+        if (roomCode && wsReady) {
+          wsSend({ type: 'switch_slot', targetIndex: nextIdx });
+        } else {
+          if (isHostPlaying() && !connectedSlots.has(hostSlot)) {
+            playerNames[hostSlot] = `P${hostSlot + 1}`;
+          }
+          hostSlot = nextIdx;
+          playerNames[nextIdx] = (hostUser && hostUser.username) ? hostUser.username : `Host (P${nextIdx + 1})`;
+          renderLobbySlots();
+        }
+      });
     }
 
     const hostPlaysP1Check = document.getElementById('hostPlaysP1Check');
@@ -3798,7 +4220,24 @@
         if (roomCode && wsReady) {
           wsSend({ type: 'set_host_slot', enabled: want });
         } else {
-          hostPlaysAsP1 = want;
+          if (want) {
+            let firstFree = -1;
+            for (let i = 0; i < numPlayers; i++) {
+              if (!connectedSlots.has(i) && hostSlot !== i) { firstFree = i; break; }
+            }
+            if (firstFree === -1) {
+              e.target.checked = false;
+              showHostToast('All player slots are occupied.');
+              return;
+            }
+            hostSlot = firstFree;
+            playerNames[firstFree] = (hostUser && hostUser.username) ? hostUser.username : `Host (P${firstFree + 1})`;
+          } else {
+            if (hostSlot !== null && !connectedSlots.has(hostSlot)) {
+              playerNames[hostSlot] = `P${hostSlot + 1}`;
+            }
+            hostSlot = null;
+          }
           renderLobbySlots();
         }
       });
@@ -3813,6 +4252,7 @@
       if (roomCode) {
         wsSend({ type: 'close_room' });
         roomCode = null;
+        hostSlot = null;
         connectedSlots = new Set();
         lobbyJoinRequests = [];
         spectatorCount = 0;
@@ -3972,7 +4412,8 @@
       if (panelScoreboard) panelScoreboard.innerHTML = '';
       if (panelGamepad) panelGamepad.innerHTML = '';
 
-      const singleHostMode = !!((roomCode && hostPlaysAsP1) || aiMode);
+      const hostTargetIdx = getHostTargetSlot();
+      const singleHostMode = !!((roomCode && isHostPlaying()) || aiMode);
       gamepad.classList.toggle('single-push', singleHostMode);
 
       players.forEach(p => {
@@ -3992,8 +4433,8 @@
         scoreDiv.appendChild(valSpan);
         scoreboard.appendChild(scoreDiv);
 
-        // Small-screen gamepad button (if Host Plays P1 in room, show only P1's big PUSH button)
-        if (!singleHostMode || p.index === 0) {
+        // Small-screen gamepad button (if Host is playing on this screen, show only Host's chosen slot PUSH button)
+        if (!singleHostMode || p.index === hostTargetIdx) {
           gamepad.appendChild(makePushPadButton(p, 'sumo-btn', singleHostMode));
         }
 
@@ -4032,7 +4473,7 @@
         }
 
         // Wide-screen panel gamepad button
-        if (panelGamepad && (!singleHostMode || p.index === 0)) {
+        if (panelGamepad && (!singleHostMode || p.index === hostTargetIdx)) {
           panelGamepad.appendChild(makePushPadButton(p, 'panel-gamepad-btn', singleHostMode));
         }
       });
@@ -4103,7 +4544,8 @@
           if (wasOut !== isOut) {
             setPlayerEliminatedUI(sp.i, isOut);
             if (!wasOut && isOut && window.SumoAudio) {
-              const hostLostRound = hostPlaysAsP1 && sp.i === 0;
+              const hostTarget = getHostTargetSlot();
+              const hostLostRound = hostTarget !== null && sp.i === hostTarget;
               SumoAudio.playSfx('ring_out');
               setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_fall'); }, 150);
               setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('ground_land'); }, 320);
@@ -4303,12 +4745,19 @@
       clearCountdown();
       document.getElementById('victoryModal').classList.add('hidden');
       buildPlayers();
+      document.getElementById('welcomeScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('lobbyScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
-      updateArenaScale();
-      requestAnimationFrame(updateArenaScale);
+      const hcb = document.getElementById('hostConnBadge');
+      if (hcb) hcb.classList.toggle('hidden', !(roomCode && wsReady));
       renderScoreboardAndPad();
+      syncViewportHeight();
+      updateArenaScale();
+      requestAnimationFrame(() => {
+        syncViewportHeight();
+        updateArenaScale();
+      });
       hostLastElim.length = 0;
 
       if (roomCode && wsReady) {
@@ -4510,7 +4959,15 @@
       }
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
-      const idx = KEYS.indexOf(e.key.toLowerCase());
+      const keyLower = e.key.toLowerCase();
+      if (roomCode && isHostPlaying()) {
+        if (keyLower === 'a' || keyLower === KEYS[hostSlot]) {
+          e.preventDefault();
+          lungePlayer(hostSlot);
+        }
+        return;
+      }
+      const idx = KEYS.indexOf(keyLower);
       if (idx !== -1) {
         e.preventDefault();
         lungePlayer(idx);
@@ -4738,7 +5195,8 @@
       outPlayer.pushUntil = 0;
       setPlayerEliminatedUI(outPlayer.index, true);
       if (window.SumoAudio) {
-        const hostLostRound = (aiMode || (roomCode && hostPlaysAsP1)) && outPlayer.index === 0;
+        const hostTarget = getHostTargetSlot();
+        const hostLostRound = hostTarget !== null && outPlayer.index === hostTarget;
         SumoAudio.playSfx('ring_out');
         setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('char_fall'); }, 150);
         setTimeout(() => { if (window.SumoAudio) SumoAudio.playSfx('ground_land'); }, 320);
@@ -4825,7 +5283,7 @@
     function getDisplayPlayerName(index) {
       const raw = (playerNames && playerNames[index]) ? String(playerNames[index]).trim() : '';
       if (!raw || /^P\d+$/i.test(raw) || raw === `Host (P${index + 1})`) {
-        if (index === 0 && roomCode && hostPlaysAsP1 && hostUser && hostUser.username && !connectedSlots.has(0)) {
+        if (roomCode && isHostPlaying() && index === hostSlot && hostUser && hostUser.username && !connectedSlots.has(index)) {
           return hostUser.username;
         }
         return `Player ${index + 1}`;
@@ -4939,15 +5397,17 @@
       broadcastGameState(true);
 
       let hostLostMatch = false;
-      if (aiMode || (roomCode && hostPlaysAsP1)) {
+      const hostTarget = getHostTargetSlot();
+      if (hostTarget !== null) {
         if (numPlayers !== 2 && teamMode) {
           const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
           const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
-          hostLostMatch = teamR > teamL;
+          const hostTeam = players[hostTarget] ? players[hostTarget].team : 'L';
+          hostLostMatch = hostTeam === 'L' ? (teamR > teamL) : (teamL > teamR);
         } else {
           const maxScore = Math.max(...players.map(p => p.score));
-          const p0Score = players[0] ? players[0].score : 0;
-          hostLostMatch = p0Score < maxScore || maxScore <= 0;
+          const myScore = players[hostTarget] ? players[hostTarget].score : 0;
+          hostLostMatch = myScore < maxScore || maxScore <= 0;
         }
       }
       if (window.SumoAudio) {
@@ -5008,25 +5468,20 @@
       if (pTR) pTR.innerText = `Team R: ${teamR}`;
     }
 
-    function updateArenaScale() {
-      const arena = document.getElementById('arena');
-      const scaler = document.getElementById('arenaScaler');
-      if (!arena || !scaler) return;
-
-      const availableWidth = arena.clientWidth || window.innerWidth;
-      const availableHeight = arena.clientHeight || (window.innerHeight - 100);
-      const scaleByW = availableWidth / 500;
-      const scaleByH = availableHeight / 420;
-      // Fill the container — pick the smaller axis so nothing is clipped
-      const scale = Math.max(0.3, Math.min(scaleByW, scaleByH));
-      scaler.style.transform = `scale(${scale})`;
+    function syncViewportHeight() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (h > 0) document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
     }
-    window.addEventListener('resize', updateArenaScale);
-    // Re-fit whenever the arena box itself changes size (bars, fonts, scoreboard loading at match start)
-    const arenaObsEl = document.getElementById('arena');
-    if (window.ResizeObserver && arenaObsEl) new ResizeObserver(() => requestAnimationFrame(updateArenaScale)).observe(arenaObsEl);
-    window.addEventListener('orientationchange', () => setTimeout(updateArenaScale, 150));
-    document.addEventListener('fullscreenchange', () => setTimeout(updateArenaScale, 100));
+    syncViewportHeight();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
+      window.visualViewport.addEventListener('scroll', syncViewportHeight, { passive: true });
+    }
+    window.addEventListener('resize', syncViewportHeight, { passive: true });
+
+    const updateArenaScale = (window.SumoArena && typeof window.SumoArena.bindAutoScale === 'function')
+      ? window.SumoArena.bindAutoScale(document.getElementById('arena'), document.getElementById('arenaScaler'))
+      : function () {};
 
     function flashCallout(text) {
       let el = document.getElementById('callout');
@@ -5122,19 +5577,37 @@
       }
       const summary = document.getElementById('hostRoleSummary');
       if (summary) {
-        if (activeRoom && hostPlaysAsP1) {
-          const nm = playerNames[0] || 'P1';
-          const c = chosenColors[0] || '#ef4444';
-          summary.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};border:1.5px solid #fff;margin-right:6px;vertical-align:middle;"></span>${nm} <span style="color:#4ade80;font-weight:normal;">• Host Player (Key A)</span>`;
+        if (activeRoom && isHostPlaying()) {
+          const nm = playerNames[hostSlot] || `P${hostSlot + 1}`;
+          const c = chosenColors[hostSlot] || '#ef4444';
+          const keyHint = KEY_LABELS[hostSlot] === 'A' ? 'Key A' : `Key A / ${KEY_LABELS[hostSlot]}`;
+          summary.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};border:1.5px solid #fff;margin-right:6px;vertical-align:middle;"></span>${escapeHtmlHost(nm)} <span style="color:#4ade80;font-weight:normal;">• Host P${hostSlot + 1} (${keyHint})</span>`;
         } else if (activeRoom) {
           summary.innerHTML = `Host Screen <span style="color:#f59e0b;font-weight:normal;">• Room ${roomCode}</span>`;
         }
       }
 
       const panelControlsSec = document.getElementById('panelControlsSection');
+      const panelControlsHint = document.getElementById('panelControlsHint');
       const topControlsHint = document.getElementById('topControlsHint');
       if (panelControlsSec) panelControlsSec.classList.toggle('hidden', !!aiMode);
       if (topControlsHint) topControlsHint.classList.toggle('hidden', !!aiMode);
+      if (activeRoom && isHostPlaying()) {
+        const keyHint = KEY_LABELS[hostSlot] === 'A' ? '<kbd>A</kbd>' : `<kbd>A</kbd> / <kbd>${KEY_LABELS[hostSlot]}</kbd>`;
+        if (panelControlsHint) {
+          panelControlsHint.innerHTML = `${keyHint} Push (${escapeHtmlHost(playerNames[hostSlot] || ('P' + (hostSlot + 1)))})<span style="margin-top:6px;display:block;color:var(--text-soft);">or tap your button &rarr;</span>`;
+        }
+        if (topControlsHint) {
+          topControlsHint.textContent = `Host Slot P${hostSlot + 1}: Press [A]${KEY_LABELS[hostSlot] !== 'A' ? ' or [' + KEY_LABELS[hostSlot] + ']' : ''} or tap PUSH below`;
+        }
+      } else {
+        if (panelControlsHint) {
+          panelControlsHint.innerHTML = `<kbd>A</kbd> P1 &nbsp; <kbd>C</kbd> P2<br><kbd>H</kbd> P3 &nbsp; <kbd>K</kbd> P4<br><kbd>4</kbd> P5 &nbsp; <kbd>3</kbd> P6<br><span style="margin-top:6px;display:block;color:var(--text-soft);">or tap player buttons &rarr;</span>`;
+        }
+        if (topControlsHint) {
+          topControlsHint.textContent = 'Keys: P1=[A] · P2=[c] · P3=[h] · P4=[k] · P5=[4] · P6=[3] (or tap player buttons below)';
+        }
+      }
 
       const backLabel = hostUser ? 'Setup / New Room' : 'Back to Home';
       const vBackLabel = hostUser ? 'Back to Setup' : 'Back to Home';
@@ -5200,8 +5673,8 @@
         if (wStartLbl) wStartLbl.innerHTML = 'Start Game &rarr;';
         if (sLink) sLink.textContent = `Signed in: ${user.username} · Friends & Stats (/social)`;
         if (wJoin) wJoin.classList.remove('hidden');
-        if (roomCode && hostPlaysAsP1 && !connectedSlots.has(0) && (playerNames[0] === 'P1' || (prevHostUsername && playerNames[0] === prevHostUsername))) {
-          playerNames[0] = user.username;
+        if (roomCode && isHostPlaying() && !connectedSlots.has(hostSlot) && (playerNames[hostSlot] === `P${hostSlot + 1}` || /^Host/i.test(playerNames[hostSlot] || '') || (prevHostUsername && playerNames[hostSlot] === prevHostUsername))) {
+          playerNames[hostSlot] = user.username;
           renderLobbySlots();
         }
       } else {
@@ -5241,11 +5714,34 @@
     const homeRemoveAvatarBtn = document.getElementById('homeRemoveAvatarBtn');
     const homeOpenDeleteAccountBtn = document.getElementById('homeOpenDeleteAccountBtn');
 
-    function renderHomeProfileModal(user) {
-      if (!user) return;
+    let homeSavedAvatar = 'sumo-red';
+    let homePendingAvatar = 'sumo-red';
+    let homeSavingColor = false;
+
+    function syncHomeColorControls() {
       const modalAv = document.getElementById('homeModalAvatar');
-      if (modalAv && window.SumoAuth && SumoAuth.renderAvatarEl) {
-        SumoAuth.renderAvatarEl(modalAv, user);
+      if (modalAv && hostUser && window.SumoAuth && SumoAuth.renderAvatarEl) {
+        SumoAuth.renderAvatarEl(modalAv, { ...hostUser, avatar: homePendingAvatar });
+      }
+      const picker = document.getElementById('homeAvatarPicker');
+      if (picker) {
+        picker.querySelectorAll('.home-avatar-swatch').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.avatarId === homePendingAvatar);
+        });
+      }
+      const saveBtn = document.getElementById('saveHomeColorBtn');
+      if (saveBtn && !homeSavingColor) {
+        saveBtn.disabled = (homePendingAvatar === homeSavedAvatar);
+        saveBtn.textContent = 'Save';
+      }
+    }
+
+    function renderHomeProfileModal(user, resetPending = false) {
+      if (!user) return;
+      const hadUnsaved = !resetPending && (homePendingAvatar !== homeSavedAvatar);
+      homeSavedAvatar = user.avatar || 'sumo-red';
+      if (!hadUnsaved) {
+        homePendingAvatar = homeSavedAvatar;
       }
       document.getElementById('homeModalUsername').textContent = user.username || '—';
       document.getElementById('homeModalPlayerId').textContent = `ID: ${user.playerId || '—'}`;
@@ -5253,8 +5749,33 @@
       document.getElementById('homeStatPct').textContent = `${user.winPercentage || 0}%`;
       document.getElementById('homeStatWon').textContent = user.gamesWon || 0;
       document.getElementById('homeStatLost').textContent = user.gamesLost || 0;
-      if (homeRemoveAvatarBtn) homeRemoveAvatarBtn.classList.toggle('hidden', !user.avatarImage);
+      if (homeRemoveAvatarBtn) homeRemoveAvatarBtn.classList.toggle('hidden', !(user.avatarImage && String(user.avatarImage).startsWith('data:image/')));
       if (editUsernameInput) editUsernameInput.value = user.username || '';
+
+      const hintBadge = document.getElementById('homeHintStatusBadge');
+      if (hintBadge) {
+        if (user.hasHint) {
+          hintBadge.textContent = 'Hint Set';
+          hintBadge.style.background = '#dcfce7';
+          hintBadge.style.color = '#166534';
+          hintBadge.style.borderColor = '#22c55e';
+        } else {
+          hintBadge.textContent = 'No Hint Set';
+          hintBadge.style.background = '#fdecc2';
+          hintBadge.style.color = '#9a3412';
+          hintBadge.style.borderColor = '#d49a3a';
+        }
+      }
+      if (resetPending) {
+        ['homeNewPassword', 'homeConfirmPassword', 'homeHintAnswer'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        const pwMsg = document.getElementById('changePasswordMsg');
+        const hMsg = document.getElementById('homeHintMsg');
+        if (pwMsg) pwMsg.textContent = '';
+        if (hMsg) hMsg.textContent = '';
+      }
 
       const picker = document.getElementById('homeAvatarPicker');
       if (picker && window.SumoAuth) {
@@ -5262,31 +5783,59 @@
         Object.entries(SumoAuth.AVATAR_STYLES).forEach(([id, info]) => {
           const sw = document.createElement('button');
           sw.type = 'button';
-          sw.className = 'home-avatar-swatch' + (!user.avatarImage && user.avatar === id ? ' active' : '');
+          sw.className = 'home-avatar-swatch' + (homePendingAvatar === id ? ' active' : '');
+          sw.dataset.avatarId = id;
           sw.style.background = info.bg;
           sw.title = info.label;
-          sw.addEventListener('click', async () => {
-            try {
-              const res = await SumoAuth.apiFetch('/api/profile/avatar', {
-                method: 'PATCH',
-                body: JSON.stringify({ avatar: id, avatarImage: '' })
-              });
-              SumoAuth.setSession(SumoAuth.getToken(), res.profile);
-              updateHostAccountUI(res.profile);
-              renderHomeProfileModal(res.profile);
-              showHostToast('Avatar color updated!');
-            } catch (err) {
-              showHostToast(err.message || 'Could not update avatar.');
-            }
+          sw.addEventListener('click', () => {
+            if (homeSavingColor) return;
+            homePendingAvatar = id;
+            const msgEl = document.getElementById('homeAvatarMsg');
+            if (msgEl) msgEl.textContent = '';
+            syncHomeColorControls();
           });
           picker.appendChild(sw);
         });
       }
+      syncHomeColorControls();
+    }
+
+    const saveHomeColorBtn = document.getElementById('saveHomeColorBtn');
+    if (saveHomeColorBtn) {
+      saveHomeColorBtn.addEventListener('click', async () => {
+        if (homeSavingColor || homePendingAvatar === homeSavedAvatar || !window.SumoAuth) return;
+        const msgEl = document.getElementById('homeAvatarMsg');
+        homeSavingColor = true;
+        saveHomeColorBtn.disabled = true;
+        saveHomeColorBtn.textContent = 'Saving...';
+        if (msgEl) msgEl.textContent = '';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/avatar', {
+            method: 'PATCH',
+            body: JSON.stringify({ avatar: homePendingAvatar })
+          });
+          homeSavedAvatar = res.profile.avatar || homePendingAvatar;
+          homePendingAvatar = homeSavedAvatar;
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          updateHostAccountUI(res.profile);
+          renderHomeProfileModal(res.profile, true);
+          if (msgEl) { msgEl.style.color = '#15803d'; msgEl.textContent = 'Avatar color saved!'; }
+          showHostToast('Avatar color saved!');
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Could not save color.'; }
+          showHostToast(err.message || 'Could not save color.');
+        } finally {
+          homeSavingColor = false;
+          saveHomeColorBtn.textContent = 'Save';
+          saveHomeColorBtn.disabled = (homePendingAvatar === homeSavedAvatar);
+        }
+      });
     }
 
     function closeHomeProfileModal() {
       if (homeProfileModal && !homeProfileModal.classList.contains('hidden')) {
         homeProfileModal.classList.add('hidden');
+        if (hostUser) homePendingAvatar = hostUser.avatar || 'sumo-red';
         if (window.SumoAudio) SumoAudio.playSfx('popup_close');
       }
     }
@@ -5295,14 +5844,16 @@
       welcomeTopProfileBtn.addEventListener('click', async () => {
         if (!hostUser) return;
         editUsernameMsg.textContent = '';
-        renderHomeProfileModal(hostUser);
+        const msgEl = document.getElementById('homeAvatarMsg');
+        if (msgEl) msgEl.textContent = '';
+        renderHomeProfileModal(hostUser, true);
         homeProfileModal.classList.remove('hidden');
         if (window.SumoAudio) SumoAudio.playSfx('popup_open');
         if (window.SumoAuth && SumoAuth.getToken()) {
           const fresh = await SumoAuth.fetchCurrentUser();
           if (fresh) {
             updateHostAccountUI(fresh);
-            renderHomeProfileModal(fresh);
+            renderHomeProfileModal(fresh, false);
           }
         }
       });
@@ -5320,8 +5871,11 @@
         homeAvatarFileInput.value = '';
         if (!file || !window.SumoAuth) return;
         try {
-          if (homeUploadAvatarLabel) homeUploadAvatarLabel.textContent = 'Uploading…';
-          const avatarImage = await SumoAuth.compressAvatarFile(file, 144);
+          if (homeUploadAvatarLabel) {
+            homeUploadAvatarLabel.textContent = 'Uploading…';
+            homeUploadAvatarLabel.style.pointerEvents = 'none';
+          }
+          const avatarImage = await SumoAuth.compressAvatarFile(file, 128);
           const res = await SumoAuth.apiFetch('/api/profile/avatar', {
             method: 'PATCH',
             body: JSON.stringify({ avatarImage })
@@ -5329,19 +5883,35 @@
           SumoAuth.setSession(SumoAuth.getToken(), res.profile);
           updateHostAccountUI(res.profile);
           renderHomeProfileModal(res.profile);
-          if (msgEl) { msgEl.style.color = '#4ade80'; msgEl.textContent = 'Profile image saved!'; }
+          if (msgEl) { msgEl.style.color = '#15803d'; msgEl.textContent = 'Profile image saved!'; }
           showHostToast('Profile image saved!');
         } catch (err) {
-          if (msgEl) { msgEl.style.color = '#f87171'; msgEl.textContent = err.message || 'Could not upload avatar image.'; }
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Could not upload avatar image.'; }
           showHostToast(err.message || 'Could not upload avatar image.');
         } finally {
-          if (homeUploadAvatarLabel) homeUploadAvatarLabel.textContent = 'Upload Image';
+          if (homeUploadAvatarLabel) {
+            homeUploadAvatarLabel.textContent = 'Upload Image';
+            homeUploadAvatarLabel.style.pointerEvents = '';
+          }
         }
       });
     }
 
     if (homeRemoveAvatarBtn) {
       homeRemoveAvatarBtn.addEventListener('click', async () => {
+        if (homeRemoveAvatarBtn.disabled) return;
+        const confirmed = window.SumoAuth && typeof SumoAuth.confirmDialog === 'function'
+          ? await SumoAuth.confirmDialog({
+            title: 'Remove Profile Photo?',
+            message: 'Your uploaded photo will be removed and your avatar will fill with your chosen colour.',
+            confirmLabel: 'Remove Image',
+            cancelLabel: 'Cancel'
+          })
+          : true;
+        if (!confirmed) return;
+        const msgEl = document.getElementById('homeAvatarMsg');
+        homeRemoveAvatarBtn.disabled = true;
+        homeRemoveAvatarBtn.textContent = 'Removing...';
         try {
           const res = await SumoAuth.apiFetch('/api/profile/avatar', {
             method: 'PATCH',
@@ -5350,9 +5920,14 @@
           SumoAuth.setSession(SumoAuth.getToken(), res.profile);
           updateHostAccountUI(res.profile);
           renderHomeProfileModal(res.profile);
-          showHostToast('Custom avatar image removed.');
+          if (msgEl) { msgEl.style.color = '#15803d'; msgEl.textContent = 'Profile image removed.'; }
+          showHostToast('Profile image removed.');
         } catch (err) {
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Could not remove image.'; }
           showHostToast(err.message || 'Could not remove image.');
+        } finally {
+          homeRemoveAvatarBtn.disabled = false;
+          homeRemoveAvatarBtn.textContent = 'Remove Image';
         }
       });
     }
@@ -5385,6 +5960,97 @@
         } finally {
           saveEditUsernameBtn.disabled = false;
           saveEditUsernameBtn.textContent = 'Save';
+        }
+      });
+    }
+
+    const changePasswordForm = document.getElementById('changePasswordForm');
+    const changePasswordMsg = document.getElementById('changePasswordMsg');
+    const saveChangePasswordBtn = document.getElementById('saveChangePasswordBtn');
+    const editHintForm = document.getElementById('editHintForm');
+    const homeHintMsg = document.getElementById('homeHintMsg');
+    const saveHomeHintBtn = document.getElementById('saveHomeHintBtn');
+
+    if (homeProfileModal && window.SumoAuth && typeof SumoAuth.initPasswordToggles === 'function') {
+      SumoAuth.initPasswordToggles(homeProfileModal);
+    }
+
+    if (changePasswordForm) {
+      changePasswordForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (changePasswordMsg) { changePasswordMsg.style.color = '#b91c1c'; changePasswordMsg.textContent = ''; }
+        const newPassword = document.getElementById('homeNewPassword').value;
+        const confirmPassword = document.getElementById('homeConfirmPassword').value;
+        if (newPassword.length < 8) {
+          if (changePasswordMsg) changePasswordMsg.textContent = 'New password must be at least 8 characters.';
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          if (changePasswordMsg) changePasswordMsg.textContent = 'New passwords do not match.';
+          return;
+        }
+        saveChangePasswordBtn.disabled = true;
+        saveChangePasswordBtn.textContent = 'Updating…';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/password', {
+            method: 'PATCH',
+            body: JSON.stringify({ newPassword, confirmPassword })
+          });
+          SumoAuth.setSession(res.token, res.profile);
+          if (wsReady && res.token) {
+            wsSend({ type: 'authenticate', token: res.token });
+          }
+          updateHostAccountUI(res.profile);
+          document.getElementById('homeNewPassword').value = '';
+          document.getElementById('homeConfirmPassword').value = '';
+          if (changePasswordMsg) {
+            changePasswordMsg.style.color = '#15803d';
+            changePasswordMsg.textContent = res.message || 'Password updated!';
+          }
+          if (window.SumoAudio) SumoAudio.playSfx('login_success');
+          showHostToast('Password updated! Other sessions signed out.');
+        } catch (err) {
+          if (window.SumoAudio) SumoAudio.playSfx('login_failure');
+          if (changePasswordMsg) {
+            changePasswordMsg.style.color = '#b91c1c';
+            changePasswordMsg.textContent = err.message || 'Could not update password.';
+          }
+        } finally {
+          saveChangePasswordBtn.disabled = false;
+          saveChangePasswordBtn.textContent = 'Update Password';
+        }
+      });
+    }
+
+    if (editHintForm) {
+      editHintForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (homeHintMsg) { homeHintMsg.style.color = '#b91c1c'; homeHintMsg.textContent = ''; }
+        const hint = document.getElementById('homeHintAnswer').value;
+        saveHomeHintBtn.disabled = true;
+        saveHomeHintBtn.textContent = 'Saving…';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/hint', {
+            method: 'PATCH',
+            body: JSON.stringify({ hint })
+          });
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          updateHostAccountUI(res.profile);
+          renderHomeProfileModal(res.profile, false);
+          document.getElementById('homeHintAnswer').value = '';
+          if (homeHintMsg) {
+            homeHintMsg.style.color = '#15803d';
+            homeHintMsg.textContent = res.message || 'Recovery hint saved!';
+          }
+          showHostToast('Recovery hint saved!');
+        } catch (err) {
+          if (homeHintMsg) {
+            homeHintMsg.style.color = '#b91c1c';
+            homeHintMsg.textContent = err.message || 'Could not save recovery hint.';
+          }
+        } finally {
+          saveHomeHintBtn.disabled = false;
+          saveHomeHintBtn.textContent = 'Save Hint';
         }
       });
     }
@@ -5484,7 +6150,23 @@
           const row = document.createElement('div');
           row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fffdf6; padding:7px 9px; border-radius:12px; border:2px solid #cfa870; font-family:var(--font-body); font-size:12.5px; font-weight:800; color:var(--text-dark);';
           const left = document.createElement('span');
-          left.innerHTML = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${f.online ? '#22c55e' : '#94a3b8'};border:1.5px solid rgba(59,32,16,0.4);margin-right:6px;"></span>${f.username}`;
+          left.style.cssText = 'display:inline-flex; align-items:center; gap:7px; min-width:0;';
+          if (window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+            const av = document.createElement('span');
+            av.className = 'lobby-avatar';
+            av.style.width = '24px';
+            av.style.height = '24px';
+            av.style.fontSize = '11px';
+            av.style.borderWidth = '2.5px';
+            SumoAuth.renderAvatarEl(av, f);
+            left.appendChild(av);
+          }
+          const dot = document.createElement('span');
+          dot.style.cssText = `display:inline-block;width:9px;height:9px;border-radius:50%;background:${f.online ? '#22c55e' : '#94a3b8'};border:1.5px solid rgba(59,32,16,0.4);flex-shrink:0;`;
+          left.appendChild(dot);
+          const nameTxt = document.createElement('span');
+          nameTxt.textContent = f.username;
+          left.appendChild(nameTxt);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = f.online ? 'btn-3d btn-3d-emerald' : 'btn-3d btn-3d-cream';

@@ -8,6 +8,22 @@
 
   const recentKeys = new Map();
   const MAX_VISIBLE = 3;
+  const POPUP_PREF_KEY = 'sumo_notify_popups_enabled';
+
+  function isPopupsEnabled() {
+    try {
+      return localStorage.getItem(POPUP_PREF_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
+  function setPopupsEnabled(enabled) {
+    try {
+      localStorage.setItem(POPUP_PREF_KEY, enabled ? '1' : '0');
+    } catch {}
+    return Boolean(enabled);
+  }
 
   const ICONS = {
     invite: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
@@ -198,7 +214,8 @@
     durationMs = 4200,
     actionLabel = '',
     actionHref = '',
-    onAction = null
+    onAction = null,
+    forceShow = false
   }) {
     const now = Date.now();
     if (dedupeKey) {
@@ -214,6 +231,10 @@
 
     if (sfx && global.SumoAudio && typeof global.SumoAudio.playSfx === 'function') {
       global.SumoAudio.playSfx(sfx);
+    }
+
+    if (!forceShow && !isPopupsEnabled()) {
+      return null;
     }
 
     const stack = getStack();
@@ -283,6 +304,8 @@
 
   global.SumoNotify = {
     notify,
+    isPopupsEnabled,
+    setPopupsEnabled,
     dismissAll() {
       const stack = document.getElementById('sumoNotifyStack');
       if (stack) stack.innerHTML = '';

@@ -1,6 +1,11 @@
 const express = require('express');
-const { isDbReady, usersCol, friendshipsCol, publicUserProfile } = require('../db/mongo');
+const bcrypt = require('bcryptjs');
+const { isDbReady, usersCol, friendshipsCol, publicUserProfile, selfUserProfile } = require('../db/mongo');
 const { requireAuth, optionalAuth, signAuthToken, revokeToken } = require('../middleware/auth');
+const { validateSecretHint } = require('./auth');
+
+const PASSWORD_MIN_LEN = 8;
+const BCRYPT_ROUNDS = 10;
 
 const ALLOWED_AVATARS = new Set([
   'sumo-red',
@@ -14,7 +19,7 @@ const ALLOWED_AVATARS = new Set([
 ]);
 
 const AVATAR_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
-const MAX_AVATAR_IMAGE_LEN = 450000;
+const MAX_AVATAR_IMAGE_LEN = 120000;
 
 function validateUsername(username) {
   return /^[a-zA-Z0-9_-]{3,20}$/.test(username);
@@ -25,7 +30,7 @@ function createProfileRouter(presenceService, roomsMap) {
 
   router.get('/me', requireAuth, (req, res) => {
     const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
-    return res.json({ profile: publicUserProfile(req.user, online) });
+    return res.json({ profile: selfUserProfile(req.user, online) });
   });
 
   router.patch('/avatar', requireAuth, async (req, res) => {
@@ -39,16 +44,12 @@ function createProfileRouter(presenceService, roomsMap) {
         return res.status(400).json({ error: 'Invalid avatar choice.' });
       }
       updates.avatar = avatar;
-      if (req.body.avatarImage === undefined) {
-        // Switching back to a preset color clears custom uploaded photo
-        updates.avatarImage = '';
-      }
     }
     if (req.body.avatarImage !== undefined) {
       const img = String(req.body.avatarImage || '').trim();
       if (img !== '') {
         if (img.length > MAX_AVATAR_IMAGE_LEN || !AVATAR_DATA_URL_RE.test(img)) {
-          return res.status(400).json({ error: 'Avatar image must be a valid PNG/JPG/WebP/GIF image under 200KB.' });
+          return res.status(400).json({ error: 'Avatar image must be a valid resized PNG/JPG/WebP/GIF image under 90KB.' });
         }
       }
       updates.avatarImage = img;
@@ -61,18 +62,54 @@ function createProfileRouter(presenceService, roomsMap) {
     const result = await usersCol().findOneAndUpdate(
       { _id: req.user._id },
       { $set: updates },
-      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+      { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
     );
     const updated = (result && result.value !== undefined) ? result.value : result;
     const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
-    const profile = publicUserProfile(updated || { ...req.user, ...updates }, online);
+    const profile = selfUserProfile(updated || { ...req.user, ...updates }, online);
 
     if (presenceService) {
       const socks = presenceService.userSockets.get(String(req.user._id));
       if (socks) {
-        for (const s of socks) s.avatar = profile.avatar;
+        for (const s of socks) {
+          s.avatar = profile.avatar;
+          s.avatarImage = profile.avatarImage || '';
+        }
       }
       presenceService.sendToUser(String(req.user._id), { type: 'profile_updated', profile });
+    }
+
+    if (roomsMap) {
+      const uid = String(req.user._id);
+      for (const [, room] of roomsMap) {
+        let changed = false;
+        if (room.hostUserId === uid) {
+          room.hostAvatar = profile.avatar;
+          room.hostAvatarImage = profile.avatarImage || '';
+          changed = true;
+        }
+        for (const [, pws] of room.players) {
+          if (pws && pws.userId === uid) changed = true;
+        }
+        if (changed) {
+          const playerAvatars = Array.from({ length: room.maxPlayers }, (_, idx) => {
+            const pws = room.players.get(idx);
+            if (pws) return { username: room.playerNames[idx] || pws.username || `P${idx + 1}`, avatar: pws.avatar || 'sumo-red', avatarImage: pws.avatarImage || '' };
+            if (room.hostSlot === idx) return { username: room.playerNames[idx] || room.hostUsername || 'Host', avatar: room.hostAvatar || 'sumo-red', avatarImage: room.hostAvatarImage || '' };
+            return null;
+          });
+          const payload = JSON.stringify({
+            type: 'room_players_update',
+            playerNames: room.playerNames,
+            playerAvatars,
+            connectedSlots: Array.from(room.players.keys())
+          });
+          if (room.hostWs && room.hostWs.readyState === room.hostWs.OPEN) room.hostWs.send(payload);
+          for (const [, pws] of room.players) {
+            if (pws && pws.readyState === pws.OPEN) pws.send(payload);
+          }
+        }
+      }
     }
 
     return res.json({ profile });
@@ -99,11 +136,11 @@ function createProfileRouter(presenceService, roomsMap) {
     const result = await usersCol().findOneAndUpdate(
       { _id: req.user._id },
       { $set: { username, usernameLower } },
-      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+      { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
     );
     const updated = (result && result.value !== undefined) ? result.value : (result || { ...req.user, username, usernameLower });
     const online = presenceService ? presenceService.isOnline(uid) : false;
-    const profile = publicUserProfile(updated, online);
+    const profile = selfUserProfile(updated, online);
     const { token } = signAuthToken(updated);
 
     if (presenceService) {
@@ -144,6 +181,108 @@ function createProfileRouter(presenceService, roomsMap) {
     return res.json({ token, profile });
   });
 
+  router.patch('/password', requireAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    try {
+      const newPassword = String(req.body.newPassword || '');
+      const confirmPassword = String(req.body.confirmPassword || '');
+
+      if (!newPassword) {
+        return res.status(400).json({ error: 'New password is required.' });
+      }
+      if (newPassword.length < PASSWORD_MIN_LEN) {
+        return res.status(400).json({ error: `New password must be at least ${PASSWORD_MIN_LEN} characters.` });
+      }
+      if (newPassword !== confirmPassword) {
+        return res.status(400).json({ error: 'New passwords do not match.' });
+      }
+
+      const newHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+      const now = new Date();
+      const result = await usersCol().findOneAndUpdate(
+        { _id: req.user._id },
+        { $set: { passwordHash: newHash, passwordUpdatedAt: now }, $inc: { tokenVersion: 1 } },
+        { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
+      );
+      const updated = (result && result.value !== undefined) ? result.value : result;
+      if (!updated) {
+        return res.status(404).json({ error: 'Account not found.' });
+      }
+      const uid = String(req.user._id);
+      const online = presenceService ? presenceService.isOnline(uid) : false;
+      const profile = selfUserProfile(updated, online);
+      const { token } = signAuthToken(updated);
+
+      if (presenceService && typeof presenceService.revokeSessionsForUser === 'function') {
+        const keepJti = req.authDecoded && req.authDecoded.jti ? String(req.authDecoded.jti) : null;
+        await presenceService.revokeSessionsForUser(
+          uid,
+          keepJti,
+          'Password changed on another device. Please sign in again.'
+        );
+      }
+
+      return res.json({
+        ok: true,
+        token,
+        profile,
+        message: 'Password updated. Other sessions have been signed out.'
+      });
+    } catch (err) {
+      console.error('[Profile] Password update error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not update password.' });
+    }
+  });
+
+  router.patch('/hint', requireAuth, async (req, res) => {
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    try {
+      const rawHint = req.body.hint !== undefined
+        ? req.body.hint
+        : (req.body.secretHint !== undefined ? req.body.secretHint : req.body.hintAnswer);
+
+      const hintCheck = validateSecretHint(
+        rawHint,
+        '',
+        req.user.usernameLower || String(req.user.username || '').toLowerCase()
+      );
+      if (hintCheck.error) {
+        return res.status(400).json({ error: hintCheck.error });
+      }
+
+      const hintAnswerHash = await bcrypt.hash(hintCheck.normalizedHint, BCRYPT_ROUNDS);
+      const result = await usersCol().findOneAndUpdate(
+        { _id: req.user._id },
+        {
+          $set: { hintAnswerHash, hasHint: true, hintUpdatedAt: new Date() },
+          $unset: { hintQuestion: '' }
+        },
+        { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
+      );
+      const updated = (result && result.value !== undefined) ? result.value : result;
+      const uid = String(req.user._id);
+      const online = presenceService ? presenceService.isOnline(uid) : false;
+      const profile = selfUserProfile(updated || { ...req.user, hasHint: true }, online);
+
+      if (presenceService) {
+        presenceService.sendToUser(uid, { type: 'profile_updated', profile });
+      }
+
+      return res.json({
+        ok: true,
+        profile,
+        message: 'Recovery hint saved!'
+      });
+    } catch (err) {
+      console.error('[Profile] Hint update error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not save recovery hint.' });
+    }
+  });
+
   router.post('/record-local-match', requireAuth, async (req, res) => {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
@@ -160,11 +299,11 @@ function createProfileRouter(presenceService, roomsMap) {
     const result = await usersCol().findOneAndUpdate(
       { _id: req.user._id },
       { $inc: inc },
-      { returnDocument: 'after', projection: { passwordHash: 0, email: 0 } }
+      { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
     );
     const updated = (result && result.value !== undefined) ? result.value : result;
     const online = presenceService ? presenceService.isOnline(uid) : false;
-    const profile = publicUserProfile(updated, online);
+    const profile = selfUserProfile(updated, online);
 
     if (presenceService && profile) {
       presenceService.sendToUser(uid, { type: 'profile_updated', profile });
@@ -213,7 +352,7 @@ function createProfileRouter(presenceService, roomsMap) {
     if (!usernameLower) {
       return res.status(400).json({ error: 'Username is required.' });
     }
-    const user = await usersCol().findOne({ usernameLower }, { projection: { passwordHash: 0, email: 0 } });
+    const user = await usersCol().findOne({ usernameLower }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } });
     if (!user) {
       return res.status(404).json({ error: 'Player not found.' });
     }

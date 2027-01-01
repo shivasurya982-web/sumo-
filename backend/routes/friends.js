@@ -1,6 +1,6 @@
 const express = require('express');
 const { isDbReady, usersCol, friendshipsCol, toObjectId, publicUserProfile } = require('../db/mongo');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireAuthLight } = require('../middleware/auth');
 
 function pairKey(a, b) {
   const s1 = String(a);
@@ -15,10 +15,8 @@ function escapeRegex(str) {
 function createFriendsRouter(presenceService) {
   const router = express.Router();
 
-  router.use(requireAuth);
-
   // Search users by username or Player ID (e.g. SUMO-85AC7D)
-  router.get('/search', async (req, res) => {
+  router.get('/search', requireAuthLight, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const qRaw = String(req.query.q || '').trim();
     if (qRaw.length < 1) {
@@ -28,14 +26,14 @@ function createFriendsRouter(presenceService) {
     const meId = String(req.user._id);
     const qLower = qRaw.toLowerCase();
     const qUpper = qRaw.toUpperCase();
-    const regex = new RegExp(escapeRegex(qLower), 'i');
-    const playerIdRegex = new RegExp(escapeRegex(qUpper), 'i');
+    const regex = new RegExp(escapeRegex(qLower));
+    const playerIdRegex = new RegExp(escapeRegex(qUpper));
     const orConditions = [
       { usernameLower: regex },
       { playerId: playerIdRegex }
     ];
     if (/^[A-F0-9]{4,6}$/.test(qUpper)) {
-      orConditions.push({ playerId: new RegExp(`SUMO-${escapeRegex(qUpper)}`, 'i') });
+      orConditions.push({ playerId: new RegExp(`SUMO-${escapeRegex(qUpper)}`) });
     }
     const qOid = toObjectId(qRaw);
     if (qOid && String(qOid) !== meId) {
@@ -50,7 +48,7 @@ function createFriendsRouter(presenceService) {
             { $or: orConditions }
           ]
         },
-        { projection: { passwordHash: 0, email: 0 } }
+        { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
       )
       .limit(20)
       .toArray();
@@ -82,7 +80,7 @@ function createFriendsRouter(presenceService) {
   });
 
   // Get accepted friends list
-  router.get('/list', async (req, res) => {
+  router.get('/list', requireAuthLight, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const meId = String(req.user._id);
     const docs = await friendshipsCol()
@@ -97,7 +95,7 @@ function createFriendsRouter(presenceService) {
     const friendIds = docs.map((d) => (d.fromUser === meId ? d.toUser : d.fromUser));
     const friendOids = friendIds.map(toObjectId).filter(Boolean);
     const friendUsers = await usersCol()
-      .find({ _id: { $in: friendOids } }, { projection: { passwordHash: 0, email: 0 } })
+      .find({ _id: { $in: friendOids } }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } })
       .toArray();
 
     const friends = friendUsers
@@ -108,7 +106,7 @@ function createFriendsRouter(presenceService) {
   });
 
   // Get incoming and outgoing pending requests
-  router.get('/requests', async (req, res) => {
+  router.get('/requests', requireAuthLight, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const meId = String(req.user._id);
     const docs = await friendshipsCol()
@@ -122,7 +120,7 @@ function createFriendsRouter(presenceService) {
     const otherIds = docs.map((d) => (d.fromUser === meId ? d.toUser : d.fromUser));
     const oids = otherIds.map(toObjectId).filter(Boolean);
     const users = oids.length
-      ? await usersCol().find({ _id: { $in: oids } }, { projection: { passwordHash: 0, email: 0 } }).toArray()
+      ? await usersCol().find({ _id: { $in: oids } }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }).toArray()
       : [];
     const userMap = new Map(users.map((u) => [String(u._id), u]));
 
@@ -146,8 +144,8 @@ function createFriendsRouter(presenceService) {
     return res.json({ incoming, outgoing });
   });
 
-  // Send a friend request
-  router.post('/request', async (req, res) => {
+  // Send a friend request (needs full req.user for notification avatarImage)
+  router.post('/request', requireAuth, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const meId = String(req.user._id);
     const toUserIdRaw = req.body.toUserId ? String(req.body.toUserId).trim() : null;
@@ -158,11 +156,11 @@ function createFriendsRouter(presenceService) {
     if (toUserIdRaw) {
       const oid = toObjectId(toUserIdRaw);
       if (!oid) return res.status(400).json({ error: 'Invalid user ID.' });
-      target = await usersCol().findOne({ _id: oid }, { projection: { passwordHash: 0, email: 0 } });
+      target = await usersCol().findOne({ _id: oid }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } });
     } else if (playerIdRaw) {
-      target = await usersCol().findOne({ playerId: playerIdRaw }, { projection: { passwordHash: 0, email: 0 } });
+      target = await usersCol().findOne({ playerId: playerIdRaw }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } });
     } else if (usernameRaw) {
-      target = await usersCol().findOne({ usernameLower: usernameRaw }, { projection: { passwordHash: 0, email: 0 } });
+      target = await usersCol().findOne({ usernameLower: usernameRaw }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } });
     } else {
       return res.status(400).json({ error: 'Target user is required.' });
     }
@@ -210,8 +208,8 @@ function createFriendsRouter(presenceService) {
     });
   });
 
-  // Accept incoming friend request
-  router.post('/accept', async (req, res) => {
+  // Accept incoming friend request (needs full req.user for acceptance notification)
+  router.post('/accept', requireAuth, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const meId = String(req.user._id);
     const requestId = req.body.requestId ? String(req.body.requestId).trim() : null;
@@ -243,7 +241,7 @@ function createFriendsRouter(presenceService) {
       friend: publicUserProfile(req.user, true)
     });
     const senderOid = toObjectId(doc.fromUser);
-    const senderDoc = senderOid ? await usersCol().findOne({ _id: senderOid }, { projection: { passwordHash: 0, email: 0 } }) : null;
+    const senderDoc = senderOid ? await usersCol().findOne({ _id: senderOid }, { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }) : null;
     if (senderDoc) {
       presenceService.sendToUser(meId, {
         type: 'friend_request_accepted',
@@ -255,7 +253,7 @@ function createFriendsRouter(presenceService) {
   });
 
   // Reject incoming friend request
-  router.post('/reject', async (req, res) => {
+  router.post('/reject', requireAuthLight, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const meId = String(req.user._id);
     const requestId = req.body.requestId ? String(req.body.requestId).trim() : null;
@@ -270,7 +268,7 @@ function createFriendsRouter(presenceService) {
   });
 
   // Cancel outgoing friend request
-  router.post('/cancel', async (req, res) => {
+  router.post('/cancel', requireAuthLight, async (req, res) => {
     if (!isDbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const meId = String(req.user._id);
     const requestId = req.body.requestId ? String(req.body.requestId).trim() : null;
@@ -305,8 +303,8 @@ function createFriendsRouter(presenceService) {
     return res.json({ ok: true });
   }
 
-  router.delete('/:friendId', removeFriendHandler);
-  router.post('/remove', removeFriendHandler);
+  router.delete('/:friendId', requireAuthLight, removeFriendHandler);
+  router.post('/remove', requireAuthLight, removeFriendHandler);
 
   return router;
 }

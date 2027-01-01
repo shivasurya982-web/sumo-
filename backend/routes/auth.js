@@ -1,29 +1,122 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const { isDbReady, waitForDbReady, usersCol, publicUserProfile } = require('../db/mongo');
+const {
+  isDbReady,
+  waitForDbReady,
+  usersCol,
+  passwordResetChallengesCol,
+  passwordResetsCol,
+  recoveryLocksCol,
+  toObjectId,
+  selfUserProfile
+} = require('../db/mongo');
 const { signAuthToken, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
+const { createRateLimiter } = require('../middleware/rateLimit');
+
+const PASSWORD_MIN_LEN = 8;
+const BCRYPT_ROUNDS = 10;
+const RECOVERY_MAX_ATTEMPTS = 5;
+const RECOVERY_LOCK_MS = 15 * 60 * 1000;
+const CHALLENGE_TTL_MS = 15 * 60 * 1000;
+const RESET_TOKEN_TTL_MS = 10 * 60 * 1000;
+
+const DUMMY_BCRYPT_HASH = bcrypt.hashSync('sumo_party_dummy_constant_compare_key_!@#987', BCRYPT_ROUNDS);
+
+function normalizeEmail(email) {
+  return String(email || '').replace(/\s+/g, '').toLowerCase();
+}
+
+function normalizeIdentifier(identifier) {
+  return String(identifier || '').replace(/\s+/g, '').toLowerCase();
+}
+
+function validateEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validateUsername(username) {
+  return /^[a-zA-Z0-9_-]{3,20}$/.test(username);
+}
+
+function normalizeSecretHint(hint) {
+  return String(hint || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function validateSecretHint(hintRaw, passwordRaw = '', usernameLower = '') {
+  const normalizedHint = normalizeSecretHint(hintRaw);
+  if (normalizedHint.length < 2 || normalizedHint.length > 100) {
+    return { error: 'Secret hint must be at least 2 characters.' };
+  }
+  if (usernameLower && normalizedHint === usernameLower) {
+    return { error: 'Secret hint cannot be your username.' };
+  }
+  if (passwordRaw && normalizedHint === normalizeSecretHint(passwordRaw)) {
+    return { error: 'Secret hint cannot be the same as your password.' };
+  }
+  return { normalizedHint };
+}
+
+function escapeRegex(str) {
+  return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function sha256Hex(val) {
+  return crypto.createHash('sha256').update(String(val || '')).digest('hex');
+}
+
+function generatePlayerId() {
+  return 'SUMO-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+}
+
+async function findUserByIdentifier(identifierRaw, projection) {
+  const col = usersCol();
+  const normalized = normalizeIdentifier(identifierRaw);
+  if (!normalized) return null;
+  if (normalized.includes('@')) {
+    return col.findOne({ email: normalized }, { projection });
+  }
+  let user = await col.findOne({ usernameLower: normalized }, { projection });
+  if (!user) {
+    // Fallback for any legacy account missing usernameLower
+    user = await col.findOne(
+      { username: new RegExp(`^${escapeRegex(normalized)}$`, 'i') },
+      { projection }
+    );
+  }
+  return user;
+}
 
 function createAuthRouter(presenceService) {
   const router = express.Router();
 
-  function normalizeEmail(email) {
-    return String(email || '').trim().toLowerCase();
-  }
+  const loginLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    message: 'Too many login attempts from this IP. Please try again in a few minutes.'
+  });
+  const registerLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: 'Too many registration attempts from this IP. Please try again later.'
+  });
+  const forgotStartLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    message: 'Too many recovery requests from this IP. Please try again later.'
+  });
+  const forgotVerifyLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: 'Too many recovery verification attempts from this IP. Please try again in 15 minutes.'
+  });
+  const forgotResetLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: 'Too many password reset requests from this IP. Please try again later.'
+  });
 
-  function validateEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  }
-
-  function validateUsername(username) {
-    return /^[a-zA-Z0-9_-]{3,20}$/.test(username);
-  }
-
-  function generatePlayerId() {
-    return 'SUMO-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-  }
-
-  router.post('/register', async (req, res) => {
+  router.post('/register', registerLimiter, async (req, res) => {
     if (!isDbReady()) await waitForDbReady(3500);
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
@@ -33,6 +126,9 @@ function createAuthRouter(presenceService) {
       const email = normalizeEmail(req.body.email);
       const password = String(req.body.password || '');
       const confirmPassword = String(req.body.confirmPassword || '');
+      const rawHint = req.body.hint !== undefined
+        ? req.body.hint
+        : (req.body.secretHint !== undefined ? req.body.secretHint : req.body.hintAnswer);
 
       if (!validateUsername(username)) {
         return res.status(400).json({ error: 'Username must be 3-20 characters (letters, numbers, _ or -).' });
@@ -40,19 +136,23 @@ function createAuthRouter(presenceService) {
       if (!validateEmail(email)) {
         return res.status(400).json({ error: 'Enter a valid email address.' });
       }
-      if (password.length < 6) {
-        return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+      if (password.length < PASSWORD_MIN_LEN) {
+        return res.status(400).json({ error: `Password must be at least ${PASSWORD_MIN_LEN} characters.` });
       }
       if (password !== confirmPassword) {
         return res.status(400).json({ error: 'Passwords do not match.' });
       }
 
       const usernameLower = username.toLowerCase();
-      const col = usersCol();
+      const hintCheck = validateSecretHint(rawHint, password, usernameLower);
+      if (hintCheck.error) {
+        return res.status(400).json({ error: hintCheck.error });
+      }
 
+      const col = usersCol();
       const existing = await col.findOne({
         $or: [{ usernameLower }, { email }]
-      });
+      }, { projection: { _id: 1, usernameLower: 1 } });
       if (existing) {
         if (existing.usernameLower === usernameLower) {
           return res.status(409).json({ error: 'That username is already taken.' });
@@ -60,10 +160,13 @@ function createAuthRouter(presenceService) {
         return res.status(409).json({ error: 'An account with that email already exists.' });
       }
 
-      const passwordHash = await bcrypt.hash(password, 10);
+      const [passwordHash, hintAnswerHash] = await Promise.all([
+        bcrypt.hash(password, BCRYPT_ROUNDS),
+        bcrypt.hash(hintCheck.normalizedHint, BCRYPT_ROUNDS)
+      ]);
       const now = new Date();
       let playerId = generatePlayerId();
-      while (await col.findOne({ playerId })) {
+      while (await col.findOne({ playerId }, { projection: { _id: 1 } })) {
         playerId = generatePlayerId();
       }
 
@@ -72,6 +175,9 @@ function createAuthRouter(presenceService) {
         usernameLower,
         email,
         passwordHash,
+        hintAnswerHash,
+        hasHint: true,
+        tokenVersion: 0,
         playerId,
         avatar: 'sumo-red',
         createdAt: now,
@@ -87,39 +193,33 @@ function createAuthRouter(presenceService) {
       const { token } = signAuthToken(doc);
       return res.status(201).json({
         token,
-        user: publicUserProfile(doc, true)
+        user: selfUserProfile(doc, true)
       });
     } catch (err) {
       if (err && err.code === 11000) {
         return res.status(409).json({ error: 'Username or email already exists.' });
       }
-      console.error('[Auth] Register error:', err);
+      console.error('[Auth] Register error:', err && err.message ? err.message : 'Unknown error');
       return res.status(500).json({ error: 'Registration failed.' });
     }
   });
 
-  router.post('/login', async (req, res) => {
+  router.post('/login', loginLimiter, async (req, res) => {
     if (!isDbReady()) await waitForDbReady(3500);
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
     }
     try {
-      const identifierRaw = String(req.body.identifier || req.body.email || req.body.username || '').trim();
+      const identifierRaw = String(req.body.identifier || req.body.email || req.body.username || '');
       const password = String(req.body.password || '');
 
-      if (!identifierRaw || !password) {
+      if (!normalizeIdentifier(identifierRaw) || !password) {
         return res.status(400).json({ error: 'Email/username and password are required.' });
       }
 
-      const identifierLower = identifierRaw.toLowerCase();
-      const col = usersCol();
-      const user = await col.findOne(
-        identifierLower.includes('@')
-          ? { email: identifierLower }
-          : { usernameLower: identifierLower }
-      );
-
+      const user = await findUserByIdentifier(identifierRaw, { hintAnswerHash: 0 });
       if (!user) {
+        await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
 
@@ -128,16 +228,257 @@ function createAuthRouter(presenceService) {
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
 
-      await col.updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
+      await usersCol().updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
       const { token } = signAuthToken(user);
       const online = presenceService ? presenceService.isOnline(String(user._id)) : true;
       return res.json({
         token,
-        user: publicUserProfile(user, online)
+        user: selfUserProfile(user, online)
       });
     } catch (err) {
-      console.error('[Auth] Login error:', err);
+      console.error('[Auth] Login error:', err && err.message ? err.message : 'Unknown error');
       return res.status(500).json({ error: 'Login failed.' });
+    }
+  });
+
+  router.post('/forgot/start', forgotStartLimiter, async (req, res) => {
+    if (!isDbReady()) await waitForDbReady(3500);
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
+    }
+    try {
+      const identifierRaw = String(req.body.identifier || req.body.email || req.body.username || '');
+      const identifierLower = normalizeIdentifier(identifierRaw);
+      if (!identifierLower || identifierLower.length > 160) {
+        return res.status(400).json({ error: 'Enter your email address or username.' });
+      }
+
+      const identifierHash = sha256Hex(identifierLower);
+      const user = await findUserByIdentifier(identifierRaw, { _id: 1, hintAnswerHash: 1 });
+      const hasRealHint = !!(user && user.hintAnswerHash);
+
+      const challengeToken = crypto.randomBytes(24).toString('hex');
+      const now = new Date();
+      await passwordResetChallengesCol().insertOne({
+        tokenHash: sha256Hex(challengeToken),
+        identifierHash,
+        userId: hasRealHint ? String(user._id) : null,
+        used: false,
+        createdAt: now,
+        expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS)
+      });
+
+      return res.json({
+        ok: true,
+        challengeToken
+      });
+    } catch (err) {
+      console.error('[Auth] Forgot start error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not start password recovery.' });
+    }
+  });
+
+  router.post('/forgot/verify', forgotVerifyLimiter, async (req, res) => {
+    if (!isDbReady()) await waitForDbReady(3500);
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
+    }
+    try {
+      const identifierRaw = String(req.body.identifier || '');
+      const challengeToken = String(req.body.challengeToken || '').trim();
+      const rawHint = req.body.hint !== undefined
+        ? req.body.hint
+        : (req.body.secretHint !== undefined ? req.body.secretHint : req.body.answer);
+
+      if (!normalizeIdentifier(identifierRaw) || !challengeToken || !String(rawHint || '').trim()) {
+        return res.status(400).json({ error: 'Enter your secret hint.' });
+      }
+
+      const identifierLower = normalizeIdentifier(identifierRaw);
+      const identifierHash = sha256Hex(identifierLower);
+      const idLockKey = `id:${identifierHash}`;
+      const locksCol = recoveryLocksCol();
+      const now = new Date();
+
+      const existingLock = await locksCol.findOne({ key: idLockKey });
+      if (existingLock && existingLock.lockedUntil && new Date(existingLock.lockedUntil) > now) {
+        const retryAfterSec = Math.max(1, Math.ceil((new Date(existingLock.lockedUntil).getTime() - now.getTime()) / 1000));
+        res.setHeader('Retry-After', String(retryAfterSec));
+        return res.status(429).json({
+          error: 'Too many wrong answers. Password recovery is locked for 15 minutes.',
+          retryAfterSec
+        });
+      }
+
+      const challenge = await passwordResetChallengesCol().findOne({
+        tokenHash: sha256Hex(challengeToken),
+        identifierHash,
+        used: false,
+        expiresAt: { $gt: now }
+      });
+      if (!challenge) {
+        return res.status(400).json({ error: 'Recovery session expired. Please start again.' });
+      }
+
+      const normalizedHint = normalizeSecretHint(rawHint);
+      let user = null;
+      if (challenge.userId) {
+        const oid = toObjectId(challenge.userId);
+        if (oid) {
+          user = await usersCol().findOne({ _id: oid }, { projection: { _id: 1, hintAnswerHash: 1 } });
+        }
+      }
+
+      const targetHash = (user && user.hintAnswerHash) ? user.hintAnswerHash : DUMMY_BCRYPT_HASH;
+      const hashMatched = await bcrypt.compare(normalizedHint, targetHash);
+      const matched = !!(user && user.hintAnswerHash && hashMatched);
+
+      if (!matched) {
+        const priorExpired = existingLock && existingLock.lockedUntil && new Date(existingLock.lockedUntil) <= now;
+        const nextAttempts = (priorExpired ? 0 : (existingLock && existingLock.attempts ? existingLock.attempts : 0)) + 1;
+
+        if (nextAttempts >= RECOVERY_MAX_ATTEMPTS) {
+          const lockedUntil = new Date(Date.now() + RECOVERY_LOCK_MS);
+          await locksCol.updateOne(
+            { key: idLockKey },
+            {
+              $set: {
+                key: idLockKey,
+                attempts: nextAttempts,
+                lockedUntil,
+                updatedAt: now,
+                expiresAt: new Date(lockedUntil.getTime() + 60000)
+              }
+            },
+            { upsert: true }
+          );
+          res.setHeader('Retry-After', String(Math.ceil(RECOVERY_LOCK_MS / 1000)));
+          return res.status(429).json({
+            error: 'Too many wrong answers. Password recovery is locked for 15 minutes.',
+            retryAfterSec: Math.ceil(RECOVERY_LOCK_MS / 1000)
+          });
+        }
+
+        await locksCol.updateOne(
+          { key: idLockKey },
+          {
+            $set: {
+              key: idLockKey,
+              attempts: nextAttempts,
+              lockedUntil: null,
+              updatedAt: now,
+              expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+            }
+          },
+          { upsert: true }
+        );
+        const attemptsRemaining = RECOVERY_MAX_ATTEMPTS - nextAttempts;
+        return res.status(401).json({
+          error: "That didn't match. If you never set a hint, you can't reset this way.",
+          attemptsRemaining
+        });
+      }
+
+      const consumed = await passwordResetChallengesCol().findOneAndUpdate(
+        { _id: challenge._id, used: false },
+        { $set: { used: true, usedAt: now } }
+      );
+      const consumedDoc = (consumed && consumed.value !== undefined) ? consumed.value : consumed;
+      if (!consumedDoc) {
+        return res.status(400).json({ error: 'Recovery session already used. Please start again.' });
+      }
+
+      await locksCol.deleteOne({ key: idLockKey });
+
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+      await passwordResetsCol().insertOne({
+        tokenHash: sha256Hex(resetToken),
+        userId: String(user._id),
+        used: false,
+        createdAt: now,
+        expiresAt
+      });
+
+      return res.json({
+        ok: true,
+        resetToken,
+        expiresInSec: Math.floor(RESET_TOKEN_TTL_MS / 1000)
+      });
+    } catch (err) {
+      console.error('[Auth] Forgot verify error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not verify recovery hint.' });
+    }
+  });
+
+  router.post('/forgot/reset', forgotResetLimiter, async (req, res) => {
+    if (!isDbReady()) await waitForDbReady(3500);
+    if (!isDbReady()) {
+      return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
+    }
+    try {
+      const resetToken = String(req.body.resetToken || '').trim();
+      const newPassword = String(req.body.newPassword || '');
+      const confirmPassword = String(req.body.confirmPassword || '');
+
+      if (!resetToken) {
+        return res.status(400).json({ error: 'Reset token is required.' });
+      }
+      if (newPassword.length < PASSWORD_MIN_LEN) {
+        return res.status(400).json({ error: `New password must be at least ${PASSWORD_MIN_LEN} characters.` });
+      }
+      if (newPassword !== confirmPassword) {
+        return res.status(400).json({ error: 'Passwords do not match.' });
+      }
+
+      const now = new Date();
+      const claimResult = await passwordResetsCol().findOneAndUpdate(
+        {
+          tokenHash: sha256Hex(resetToken),
+          used: false,
+          expiresAt: { $gt: now }
+        },
+        { $set: { used: true, usedAt: now } }
+      );
+      const resetDoc = (claimResult && claimResult.value !== undefined) ? claimResult.value : claimResult;
+      if (!resetDoc || !resetDoc.userId) {
+        return res.status(400).json({ error: 'Invalid or expired reset token. Please restart password recovery.' });
+      }
+
+      const oid = toObjectId(resetDoc.userId);
+      if (!oid) {
+        return res.status(400).json({ error: 'Invalid reset token.' });
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+      const upd = await usersCol().updateOne(
+        { _id: oid },
+        { $set: { passwordHash, passwordUpdatedAt: now }, $inc: { tokenVersion: 1 } }
+      );
+      if (!upd || upd.matchedCount === 0) {
+        return res.status(404).json({ error: 'Account no longer exists.' });
+      }
+
+      await passwordResetsCol().updateMany(
+        { userId: String(oid), used: false },
+        { $set: { used: true, usedAt: now } }
+      );
+
+      if (presenceService && typeof presenceService.revokeSessionsForUser === 'function') {
+        await presenceService.revokeSessionsForUser(
+          String(oid),
+          null,
+          'Your password was reset. Please sign in with your new password.'
+        );
+      }
+
+      return res.json({
+        ok: true,
+        message: 'Password reset successful! All previous sessions were signed out.'
+      });
+    } catch (err) {
+      console.error('[Auth] Forgot reset error:', err && err.message ? err.message : 'Unknown error');
+      return res.status(500).json({ error: 'Could not reset password.' });
     }
   });
 
@@ -149,7 +490,7 @@ function createAuthRouter(presenceService) {
       }
       return res.json({ ok: true });
     } catch (err) {
-      console.error('[Auth] Logout error:', err);
+      console.error('[Auth] Logout error:', err && err.message ? err.message : 'Unknown error');
       return res.status(500).json({ error: 'Logout failed.' });
     }
   });
@@ -157,7 +498,7 @@ function createAuthRouter(presenceService) {
   router.get('/me', requireAuth, async (req, res) => {
     const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
     return res.json({
-      user: publicUserProfile(req.user, online)
+      user: selfUserProfile(req.user, online)
     });
   });
 
@@ -165,3 +506,5 @@ function createAuthRouter(presenceService) {
 }
 
 module.exports = createAuthRouter;
+module.exports.validateSecretHint = validateSecretHint;
+module.exports.normalizeSecretHint = normalizeSecretHint;
