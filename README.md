@@ -1,10 +1,22 @@
 # Sumo Party — Real-Time Multiplayer Sumo Wrestling Game
 
-Sumo Party is a real-time multiplayer cartoon sumo wrestling party game with synchronized mobile/desktop arenas, custom audio & Japanese dojo soundtracks, accounts, friends, live presence, game invitations, and in-match chat with floating emojis.
+Sumo Party is a real-time multiplayer cartoon sumo wrestling party game with synchronized mobile/desktop arenas, 60 Hz server-authoritative physics, custom Japanese dojo soundtracks & 6-bus audio mixing, user accounts, friends, live presence, game invitations, and in-match chat with floating emojis.
 
 This repository is structured for **split free-tier cloud deployment**:
 - **Frontend (`frontend/`)** → Deployed statically on **Vercel** (`HTML/CSS/JS + PWA`)
-- **Backend (`backend/`)** → Deployed on **Render** (`Node.js + Express + WebSockets (`ws`) + MongoDB Atlas`)
+- **Backend (`backend/`)** → Deployed on **Render** (`Node.js + Express + WebSockets (ws) + MongoDB Atlas`)
+
+---
+
+## Key Features
+
+- **Multiplayer & Arena:** 2–6 players (`Free-For-All` or `Teams`), 60 Hz server-authoritative physics ([`sumo-physics.js`](backend/services/sumo-physics.js)) with client-side prediction & interpolation ([`net-sync.js`](frontend/public/shared/net-sync.js)), interactive lobby slot selection, host play toggle, Spectator mode, join-request approvals, kicks, rematches, and offline **vs AI** mode.
+- **Tactile Japanese Dojo UI & PWA:** Responsive portrait/landscape layouts across mobile, tablet, and desktop ([`host.html`](frontend/public/host.html), [`controller.html`](frontend/public/controller.html), [`social.html`](frontend/public/social.html)), fullscreen-capable PWA manifest, and Service Worker ([`sw.js`](frontend/public/sw.js)) with audio caching and HTTP `206 Partial Content` range support.
+- **Audio & Notifications:** Single shared WebAudio engine ([`audio-engine.js`](frontend/public/shared/audio-engine.js)) with persistent mobile/desktop autoplay unlock, cross-page music cursor continuity, tab/lock-screen/back-button lifecycle recovery, retry-on-failure asset loading, 6-category mixing, and real-time in-game notifications ([`notifications.js`](frontend/public/shared/notifications.js)).
+- **Accounts, Avatars & Social:**
+  - Registration and login with password visibility toggles, bcrypt-hashed passwords (min 8 chars) and secret recovery hints, IP rate limiting ([`rateLimit.js`](backend/middleware/rateLimit.js)), and multi-session revocation on password change/reset.
+  - 3-step forgot-password recovery flow using 10-minute one-time reset tokens and 5-attempt 15-minute lockouts without leaking whether an account exists.
+  - Avatar colour ring (`--avatar-color`) and compressed photo uploads with non-destructive colour previews/saving, confirmed photo removal, friends list, `SUMO-xxxxxx` ID search, room invites, and live lobby/match chat with 1-click floating emojis.
 
 ---
 
@@ -13,42 +25,46 @@ This repository is structured for **split free-tier cloud deployment**:
 ```text
 sumo-party/
 ├── frontend/
-│   ├── public/                # Static HTML, CSS, JS, PWA icons, audio assets
-│   │   ├── host.html          # Main lobby, host setup & arena screen
-│   │   ├── controller.html    # Phone/PC controller & synchronized live arena
-│   │   ├── social.html        # Login, friends, invites & live rooms dashboard
-│   │   └── shared/            # Runtime config, loader, audio, chat, auth helpers
+│   ├── public/                # Static HTML, CSS, JS, PWA icons, dojo art & audio assets
+│   │   ├── host.html          # Home screen, setup, lobby, profile modal & host arena
+│   │   ├── controller.html    # Phone/PC controller, slot lobby, spectator & live arena
+│   │   ├── social.html        # Login/register/forgot-password, friends, invites & rooms
+│   │   ├── sw.js              # Offline shell caching & HTTP Range audio handler
+│   │   └── shared/            # Config, loader, audio, sync, chat, physics & auth helpers
 │   ├── src/
-│   │   ├── build.js           # Builds frontend/dist/ and injects SERVER_URL config
-│   │   └── dev-server.js      # Local static dev server with Vercel clean URLs
+│   │   ├── build.js           # Builds frontend/dist/ and injects runtime SERVER_URL
+│   │   └── dev-server.js      # Local static dev server with clean URL routing
 │   ├── index.html             # Synced entry page
 │   ├── package.json
 │   ├── .env.example
 │   └── vercel.json            # Vercel build, clean URL rewrites & headers
 ├── backend/
-│   ├── db/                    # MongoDB Atlas connection & indexes
-│   ├── middleware/            # JWT auth middleware
+│   ├── db/                    # MongoDB Atlas connection, TTL & unique indexes
+│   ├── middleware/            # JWT verification/revocation & IP rate limiters
 │   ├── routes/                # REST APIs (/api/auth, /api/profile, /api/friends)
-│   ├── services/              # Presence & game invitation services
+│   ├── services/              # Sumo physics, multi-socket presence & invites
 │   ├── tests/                 # End-to-end HTTP + WS + MongoDB integration suite
-│   ├── server.js              # Express API + WebSocket server + CORS + /health
+│   ├── server.js              # Express API, 60 Hz sim loop, WS server, CORS & /health
 │   ├── package.json
 │   ├── .env.example
 │   └── render.yaml            # Render Web Service config
+├── package.json               # Monorepo scripts (start, build:frontend, test)
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 1. Run Backend Locally
+## 1. Run Locally
 
-1. Navigate to `backend/` and install dependencies:
+You can run commands from the repository root (`package.json`) or directly inside `backend/` and `frontend/`.
+
+### Backend
+1. Install dependencies and create `backend/.env` from `backend/.env.example`:
    ```bash
    cd backend
    npm ci
    ```
-2. Create `backend/.env` from `backend/.env.example`:
    ```env
    MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
    MONGODB_DB=sumo_party
@@ -58,40 +74,32 @@ sumo-party/
    CORS_ORIGIN=http://localhost:5173,http://localhost:3000
    ALLOW_VERCEL_PREVIEWS=false
    ```
-3. Start the backend:
+2. Start the backend (from root or `backend/`):
    ```bash
    npm start
    ```
-4. Verify health:
-   - Open `http://localhost:3000/health` (or `/healthz`).
+3. Verify health at `http://localhost:3000/health` (or `/healthz`).
 
----
-
-## 2. Run Frontend Locally
-
-1. Navigate to `frontend/`:
+### Frontend
+1. *(Optional)* Copy `frontend/.env.example` to `frontend/.env` if targeting a remote backend; on `localhost`, the frontend defaults to `http://localhost:3000` and `ws://localhost:3000`.
+2. Start the frontend dev server from the repository root (or `npm run dev` inside `frontend/`):
    ```bash
-   cd frontend
+   npm run dev:frontend
    ```
-2. (Optional) Copy `frontend/.env.example` to `frontend/.env` if targeting a remote backend; by default on `localhost`, the frontend automatically targets `http://localhost:3000` and `ws://localhost:3000`:
-   ```env
-   VITE_SERVER_URL=http://localhost:3000
-   PORT=5173
-   ```
-3. Start the local frontend dev server:
+   To rebuild `frontend/dist/` after editing static files under `frontend/public/`:
    ```bash
-   npm run dev
+   npm run build:frontend
    ```
-4. Open in your browser:
+3. Open in your browser:
    - Host & Lobby: `http://localhost:5173/`
    - Controller: `http://localhost:5173/controller`
-   - Social Dashboard: `http://localhost:5173/social`
+   - Login & Social Dashboard: `http://localhost:5173/social`
 
-> Tip: You can still run `backend` alone and access `http://localhost:3000/` during local dev—when `frontend/public` or `frontend/dist` exists alongside `backend/`, the backend serves them cleanly too.
+> Tip: During local development you can also run only the backend (`npm start`) and open `http://localhost:3000/` directly; the backend serves `frontend/public/` or `frontend/dist/` when present.
 
 ---
 
-## 3. Environment Variables Reference
+## 2. Environment Variables Reference
 
 ### Backend (`backend/.env` / Render Environment)
 | Variable | Description | Example |
@@ -113,30 +121,23 @@ sumo-party/
 
 ---
 
-## 4. Deploy Backend on Render (Free Tier)
+## 3. Deploy Backend on Render (Free Tier)
 
-1. Push your repository to GitHub (make sure `.env` files remain ignored).
+1. Push your repository to GitHub (`.env` files are excluded via `.gitignore`).
 2. In the **Render Dashboard**, click **New + → Web Service** (or **New → Blueprint** using `backend/render.yaml`).
-3. Connect your GitHub repository and configure:
+3. Configure:
    - **Root Directory**: `backend`
    - **Environment / Runtime**: `Node`
    - **Build Command**: `npm ci`
    - **Start Command**: `npm start`
    - **Plan**: `Free`
    - **Health Check Path**: `/health`
-4. Add Environment Variables:
-   - `NODE_ENV` = `production`
-   - `MONGODB_URI` = *(your MongoDB Atlas URI — ensure MongoDB Atlas Network Access allows Render IPs / `0.0.0.0/0`)*
-   - `MONGODB_DB` = `sumo_party`
-   - `JWT_SECRET` = *(generate a strong random secret)*
-   - `ALLOW_VERCEL_PREVIEWS` = `true`
-   - *(Leave `FRONTEND_URL` / `CORS_ORIGIN` ready to update with your Vercel URL once Step 5 finishes.)*
-5. Click **Create Web Service** and copy your Render URL (e.g. `https://sumo-party-backend.onrender.com`).
-6. Confirm `https://sumo-party-backend.onrender.com/health` returns `{"ok":true,"db":true,...}`.
+4. Set Environment Variables (`NODE_ENV=production`, `MONGODB_URI`, `MONGODB_DB=sumo_party`, `JWT_SECRET`, `ALLOW_VERCEL_PREVIEWS=true`). Make sure MongoDB Atlas Network Access allows Render connections (`0.0.0.0/0`).
+5. Deploy and verify `https://<your-render-service>.onrender.com/health` returns `{"ok":true,"db":true,...}`.
 
 ---
 
-## 5. Deploy Frontend on Vercel (Free Hobby Plan)
+## 4. Deploy Frontend on Vercel (Free Hobby Plan)
 
 1. In the **Vercel Dashboard**, click **Add New… → Project** and import your GitHub repository.
 2. Configure Project Settings:
@@ -144,43 +145,37 @@ sumo-party/
    - **Root Directory**: `frontend`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-3. Add Environment Variable (for Production, Preview & Development as needed):
-   - `VITE_SERVER_URL` = `https://sumo-party-backend.onrender.com` *(your exact Render URL without a trailing `/`)*
-4. Click **Deploy** and copy your Vercel URL (e.g. `https://sumoparty.vercel.app`).
+3. Add Environment Variable:
+   - `VITE_SERVER_URL` = `https://<your-render-service>.onrender.com` *(exact Render URL without a trailing `/`)*
+4. Deploy and copy your Vercel URL (e.g. `https://sumoparty.vercel.app`).
 
 ---
 
-## 6. Connect Vercel to Render (CORS & WebSockets)
+## 5. Connect Vercel to Render (CORS & WebSockets)
 
-1. Return to your **Render Web Service → Environment**.
-2. Set:
-   - `FRONTEND_URL` = `https://sumoparty.vercel.app` *(exact Vercel production origin)*
+1. In your **Render Web Service → Environment**, set:
+   - `FRONTEND_URL` = `https://sumoparty.vercel.app`
    - `CORS_ORIGIN` = `https://sumoparty.vercel.app`
-3. Save Changes on Render so the backend restarts with locked production CORS/WebSocket origins.
-4. *(If you updated `VITE_SERVER_URL` on Vercel after your first deploy, click **Redeploy** on Vercel so `shared/config.js` bundles the updated URL.)*
+2. Save Changes on Render so CORS and WebSocket origin checks allow your Vercel deployment.
+3. Redeploy on Vercel whenever `VITE_SERVER_URL` changes so `shared/config.js` bundles the updated backend URL.
 
 ---
 
-## 7. Verify Multiplayer After Deployment
+## 6. Verify Multiplayer After Deployment
 
-1. Open `https://your-app.vercel.app/` in Chrome/Edge on desktop.
-   - Verify the **Sumo Party branded loading screen** appears immediately (`"Preparing your arena..."` → `"Connecting to multiplayer server..."` → `"Waking up the game server..."` if Render is waking from free-tier sleep) and dismisses cleanly once the WebSocket connects.
-2. Click **Login / Social Dashboard** (`/social`), create an account or sign in, and confirm profile stats load from MongoDB via Render.
-3. Click **Start Game → Create Multiplayer Room** to generate a 4-character room code.
-4. Open `https://your-app.vercel.app/controller` (or scan the QR code) on your phone or a second browser window and enter the room code.
-5. Verify real-time WebSocket synchronization:
-   - Joined player appears immediately on the Host lobby.
-   - Pushing moves both arenas simultaneously with live scoreboard & audio feedback.
-   - In-match chat & floating emojis deliver in real time across devices.
-   - Backgrounding/reconnecting restores room state cleanly.
+1. Open your Vercel URL in a browser and confirm the Sumo Party dojo loading screen progresses to `100%` and opens the home screen (or displays a retry prompt if the backend is offline).
+2. Open `/social`, register or sign in, and confirm your profile, avatar colour/photo, and friend tools load cleanly from MongoDB via Render.
+3. Create a multiplayer room from **Start Game**, share the 4-character code, and join from `/controller` on a phone or second window.
+4. Confirm real-time slot switching, synchronized pushes, scoreboard updates, chat & floating emojis, and audio playback across navigation.
 
 ---
 
 ## Automated Tests
 
-Run the backend integration test suite (verifies HTTP routes, `/healthz` / `/health`, MongoDB Atlas, auth, friends, invites, chat, and WebSocket multiplayer synchronization):
+Run the backend integration test suite from the repository root (or inside `backend/`):
 
 ```bash
-cd backend
 npm test
 ```
+
+*(Requires a configured `backend/.env` with `MONGODB_URI`.)*
