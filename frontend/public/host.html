@@ -10,15 +10,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Sumo Party">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta property="og:title" content="Sumo Party — Multiplayer Sumo Arena">
+  <meta property="og:image" content="/icons/og-share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/icons/og-share.png">
   <link rel="preload" as="image" href="/assets/dojo-loading-bg.webp">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=47">
-  <link rel="stylesheet" href="/shared/theme.css?v=47">
-  <link rel="stylesheet" href="/shared/arena.css?v=47">
+  <link rel="stylesheet" href="/shared/fonts.css?v=49">
+  <link rel="stylesheet" href="/shared/theme.css?v=49">
+  <link rel="stylesheet" href="/shared/arena.css?v=49">
   <title>Sumo Party</title>
   <style>
     :root {
@@ -61,6 +67,13 @@
       padding: 0;
       margin: 0;
       overflow: hidden;
+    }
+
+    body.is-kb-locked,
+    body.is-kb-locked .game-wrapper,
+    body.is-kb-locked #gameScreen:not(.hidden) {
+      height: var(--kb-match-h, 100dvh) !important;
+      min-height: var(--kb-match-h, 100dvh) !important;
     }
 
     .game-wrapper {
@@ -1352,46 +1365,50 @@
       display: none;
     }
 
+    /* Desktop shows embedded lobby chat; mobile/narrow uses drawer toggle button */
+    #lobbyMobileChatBtn { display: none; }
+    @media (max-width: 959px), (max-height: 539px) {
+      #lobbyEmbeddedChatWrap { display: none !important; }
+      #lobbyMobileChatBtn { display: inline-flex !important; }
+    }
+
     @media (orientation: landscape) and (max-height: 539px),
            (orientation: landscape) and (max-width: 959px) and (min-aspect-ratio: 5/4) {
-      /* 1) Compact Welcome Screen (2-col landscape hero + cards) */
+      /* 1) Compact Welcome Screen (centered hero, balanced spacing) */
       #welcomeScreen:not(.hidden) {
         padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)) !important;
         overflow-y: auto !important;
       }
       #welcomeScreen .welcome-hero {
-        display: grid;
-        grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.15fr);
-        grid-template-rows: auto auto auto;
+        display: flex;
+        flex-direction: column;
         align-items: center;
-        column-gap: 16px;
-        row-gap: 8px;
-        text-align: left;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
         padding: 4px 0;
         margin: auto;
+        max-width: 680px;
       }
-      #welcomeScreen .royal-emblem-wrap { display: none; }
+      #welcomeScreen .royal-emblem-wrap { margin-bottom: 2px; }
+      #welcomeScreen .royal-emblem-halo { width: 82px; height: 82px; }
+      #welcomeScreen .brand-logo-emblem { width: 76px; height: 76px; padding: 0; border: none; outline: none; }
       #welcomeScreen .welcome-title {
-        grid-column: 1; font-size: clamp(28px, 4.5vw, 40px) !important; margin-bottom: 0;
+        font-size: clamp(28px, 4.5vw, 42px) !important; margin-bottom: 0;
       }
       #welcomeScreen .welcome-tagline {
-        grid-column: 1; margin-bottom: 2px; font-size: 12.5px;
+        margin-bottom: 2px; font-size: 12.5px;
       }
       #welcomeScreen .welcome-meta-ribbon {
-        grid-column: 1; justify-content: flex-start; margin-bottom: 4px; gap: 5px;
+        justify-content: center; margin-bottom: 6px; gap: 6px;
       }
-      #welcomeScreen .meta-pill { font-size: 11px; padding: 3px 9px; }
+      #welcomeScreen .meta-pill { font-size: 11px; padding: 3px 10px; }
       #welcomeScreen .start-welcome-btn {
-        grid-column: 1; max-width: 280px; padding: 11px 18px; font-size: 16px;
+        max-width: 300px; padding: 11px 22px; font-size: 16.5px;
       }
       #welcomeScreen .welcome-feature-grid {
-        grid-column: 2; grid-row: 1 / span 5;
-        grid-template-columns: 1fr; gap: 8px; margin-top: 0;
+        display: none !important;
       }
-      #welcomeScreen .welcome-feature-card { padding: 8px 10px; gap: 9px; }
-      #welcomeScreen .fc-icon { width: 34px; height: 34px; border-radius: 10px; }
-      #welcomeScreen .fc-title { font-size: 13px; margin-bottom: 1px; }
-      #welcomeScreen .fc-desc { font-size: 11px; line-height: 1.25; }
 
       /* 2) Setup & Lobby Screens: 3 scrollable columns matching laptop layout */
       #setupScreen:not(.hidden),
@@ -1433,7 +1450,7 @@
       }
       #setupScreen .setup-logo-emblem,
       #lobbyScreen .lobby-logo-emblem {
-        width: 52px; height: 52px; padding: 5px; margin: 0 auto 6px auto; border-width: 3px; outline-width: 2px;
+        width: 58px; height: 58px; padding: 0; margin: 0 auto 6px auto; border: none; outline: none;
       }
       #setupScreen .rules-nav-pill-btn { margin-bottom: 8px; padding: 6px 14px; font-size: 12px; }
       #setupScreen .sub, #lobbyScreen .sub { margin-bottom: 8px; font-size: 11.5px; }
@@ -1966,22 +1983,19 @@
     }
 
     .brand-logo-emblem {
-      width: clamp(112px, 12vw, 148px);
-      height: clamp(112px, 12vw, 148px);
+      width: clamp(118px, 12.5vw, 156px);
+      height: clamp(118px, 12.5vw, 156px);
       border-radius: 50%;
-      background: linear-gradient(180deg, #fffdf8 0%, #f9ebd0 100%);
-      border: 4px solid var(--mint-mid);
-      outline: 3px solid var(--mint-rim);
-      box-shadow:
-        0 7px 0 var(--mint-dark),
-        0 10px 0 var(--mint-rim),
-        0 16px 32px rgba(34, 15, 4, 0.45),
-        inset 0 3px 0 #ffffff;
+      background: transparent;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      filter: drop-shadow(0 10px 20px rgba(24, 10, 2, 0.56));
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
-      padding: 10px;
+      overflow: visible;
+      padding: 0;
       animation: floatBadge 3s ease-in-out infinite alternate;
       flex-shrink: 0;
     }
@@ -2064,23 +2078,9 @@
       white-space: nowrap;
     }
 
-    /* 3-Card Feature Showcase (Cream Enamel + Mint Green Bevels) */
+    /* Feature Showcase hidden to keep Home hero crisp and centered */
     .welcome-feature-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      width: 100%;
-      max-width: 960px;
-      margin-top: 24px;
-      text-align: left;
-    }
-
-    @media (max-width: 780px) {
-      .welcome-feature-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-        margin-top: 18px;
-      }
+      display: none !important;
     }
 
     .welcome-feature-card {
@@ -2641,7 +2641,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=47"></script>
+  <script src="/shared/loading-screen.js?v=49"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -2789,6 +2789,25 @@
           <div class="home-stat-cell"><strong id="homeStatPct">0%</strong><span>Win Rate</span></div>
           <div class="home-stat-cell"><strong id="homeStatWon" style="color:#15803d;">0</strong><span>Wins</span></div>
           <div class="home-stat-cell"><strong id="homeStatLost" style="color:#b91c1c;">0</strong><span>Losses</span></div>
+        </div>
+
+        <div id="homeFrameBox" style="text-align:left; font-family:var(--font-body); margin-bottom:14px; padding-top:10px; border-top:2px dashed #d4b07e;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <span style="font-family:var(--font-display); font-size:13px; color:var(--mint-dark); font-weight:700;">Profile Frame</span>
+            <span id="homeFrameStatusPill" style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; border:1.5px solid #cfa870; background:#f5e5c7; color:#7a5534;">0/11 wins</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; background:#f7e8cc; border:2px solid #cfa870; border-radius:14px; padding:8px 10px;">
+            <img id="homeFramePreviewImg" src="/assets/frames/wooden-frame.png" alt="Wooden Dojo Ring" style="width:42px; height:42px; object-fit:contain; flex-shrink:0; display:block;">
+            <div style="flex:1 1 auto; min-width:0;">
+              <div style="font-family:var(--font-display); font-size:13px; color:var(--text-dark);">Wooden Dojo Ring</div>
+              <div id="homeFrameProgressText" style="font-size:11.5px; font-weight:700; color:var(--text-muted); line-height:1.25;">Win 11 total games to unlock</div>
+              <div id="homeFrameProgressTrack" style="margin-top:5px; height:6px; border-radius:999px; background:rgba(92,50,20,0.18); overflow:hidden;">
+                <div id="homeFrameProgressFill" style="height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#10b981); border-radius:999px; transition:width 0.25s ease;"></div>
+              </div>
+            </div>
+            <button type="button" id="homeEquipFrameBtn" class="btn-3d btn-3d-emerald hidden" style="padding:7px 14px; font-size:12px; flex-shrink:0;">Equip</button>
+          </div>
+          <div id="homeFrameMsg" style="font-size:12px; font-weight:800; min-height:14px; margin-top:4px;"></div>
         </div>
 
         <div style="text-align:left; font-family:var(--font-body); margin-bottom:14px;">
@@ -3227,8 +3246,11 @@
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg> Start Game
             </button>
-            <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
-              <button class="btn-3d btn-3d-cream big-btn secondary" id="backToSetupBtn" style="flex:1 1 160px;">&larr; Back to setup</button>
+            <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center;">
+              <button class="btn-3d btn-3d-cream big-btn secondary" id="backToSetupBtn" style="flex:1 1 150px;">&larr; Back to setup</button>
+              <button type="button" id="lobbyMobileChatBtn" class="btn-3d btn-3d-orange" style="flex:0 0 auto; min-height:44px; padding:10px 14px; font-size:13px;" title="Open Room Chat" aria-label="Room Chat">
+                💬 Chat <span class="sumo-chat-badge hidden" data-chat-badge-mirror>0</span>
+              </button>
               <button type="button" id="lobbyAudioBtn" data-audio-settings class="btn-3d btn-3d-cream" style="flex:0 0 auto; min-width:46px; min-height:44px; padding:10px 14px;" title="Settings (Audio &amp; Notifications)" aria-label="Settings">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
@@ -3251,7 +3273,7 @@
           </div>
           <div class="lobby-slots-hint">Tap any free slot below to join or change your seat</div>
           <div class="lobby-slots" id="lobbySlots"></div>
-          <div style="margin-top:auto; padding-top:12px; border-top:2px dashed #d4b07e; width:100%;">
+          <div id="lobbyEmbeddedChatWrap" style="margin-top:auto; padding-top:12px; border-top:2px dashed #d4b07e; width:100%;">
             <div class="panel-header-title" style="margin-bottom:8px;">
               <svg class="btn-icon" viewBox="0 0 24 24" stroke-width="2.2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -3455,10 +3477,10 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
-  <script src="shared/arena-renderer.js?v=47"></script>
-  <script src="shared/sumo-physics.js?v=47"></script>
-  <script src="shared/net-sync.js?v=47"></script>
-  <script src="shared/auth-client.js"></script>
+  <script src="shared/arena-renderer.js?v=49"></script>
+  <script src="shared/sumo-physics.js?v=49"></script>
+  <script src="shared/net-sync.js?v=49"></script>
+  <script src="shared/auth-client.js?v=49"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
   <script src="shared/audio-settings-ui.js"></script>
@@ -3743,6 +3765,9 @@
               SumoAuth.setSession(SumoAuth.getToken(), msg.user);
             }
             updateHostAccountUI(msg.user);
+            if (msg.justUnlockedFrame && window.SumoAuth && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+              SumoAuth.showFrameUnlockNotification(msg.justUnlockedFrame, msg.user);
+            }
             return;
           }
           if (msg.type === 'profile_updated' && msg.profile) {
@@ -3750,6 +3775,12 @@
               SumoAuth.setSession(SumoAuth.getToken(), msg.profile);
             }
             updateHostAccountUI(msg.profile);
+            if (homeProfileModal && !homeProfileModal.classList.contains('hidden')) {
+              renderHomeProfileModal(msg.profile, false);
+            }
+            if (msg.justUnlockedFrame && window.SumoAuth && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+              SumoAuth.showFrameUnlockNotification(msg.justUnlockedFrame, msg.profile);
+            }
             return;
           }
           if (msg.type === 'account_deleted' || msg.type === 'session_revoked') {
@@ -3765,13 +3796,15 @@
             if (lobbyChatWidget) lobbyChatWidget.appendMessage(msg);
             if (panelChatWidget) panelChatWidget.appendMessage(msg);
             if (mobileChatWidget) mobileChatWidget.appendMessage(msg);
-            if (window.SumoChat && roomCode) SumoChat.spawnFloatingBubble(msg);
+            if (window.SumoChat && roomCode && !(mobileChatWidget && mobileChatWidget.isOpen && mobileChatWidget.isOpen())) {
+              SumoChat.spawnFloatingBubble(msg);
+            }
             if (window.SumoAudio) {
               const tTrim = String(msg.text || '').trim();
               const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
               SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_received');
             }
-            if (window.SumoNotify && !document.getElementById('gameScreen').classList.contains('hidden')) {
+            if (window.SumoNotify && !window.SumoChat && !document.getElementById('gameScreen').classList.contains('hidden')) {
               SumoNotify.notify({
                 title: msg.sender || 'Chat',
                 text: msg.text,
@@ -4221,6 +4254,7 @@
       spectatorCount = 0;
       renderLobbyJoinRequests();
       renderLobbySlots();
+      syncChatVisibility();
       loadLobbyFriends();
       // Send initial waiting state so joining controllers immediately see the Dohyo arena
       if (roomCode && wsReady) {
@@ -4653,6 +4687,14 @@
         mobileChatWidget.toggle();
       }
     });
+    const lobbyMobileChatBtnEl = document.getElementById('lobbyMobileChatBtn');
+    if (lobbyMobileChatBtnEl) {
+      lobbyMobileChatBtnEl.addEventListener('click', () => {
+        if (mobileChatWidget && typeof mobileChatWidget.toggle === 'function') {
+          mobileChatWidget.toggle();
+        }
+      });
+    }
     // Panel action buttons (wide screen)
     document.getElementById('panelResetBtn').addEventListener('click', performResetScoresOrRound);
     document.getElementById('panelSetupBtn').addEventListener('click', returnFromGame);
@@ -4752,6 +4794,19 @@
       return btn;
     }
 
+    function getHostMatchAvatarUser(slotIndex) {
+      if (Array.isArray(playerAvatars) && playerAvatars[slotIndex]) {
+        return playerAvatars[slotIndex];
+      }
+      if (roomCode && isHostPlaying() && slotIndex === hostSlot && hostUser) {
+        return hostUser;
+      }
+      if (!roomCode && aiMode && slotIndex === 0 && hostUser) {
+        return hostUser;
+      }
+      return null;
+    }
+
     function renderScoreboardAndPad() {
       const scoreboard = document.getElementById('scoreboard');
       const gamepad = document.getElementById('gamepad');
@@ -4777,6 +4832,13 @@
         const scoreDiv = document.createElement('div');
         scoreDiv.className = 'player-score';
         scoreDiv.style.color = p.color;
+        const avUser = getHostMatchAvatarUser(p.index);
+        if (avUser && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+          const sav = document.createElement('span');
+          sav.style.cssText = 'width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;border:2px solid ' + p.color + ';flex-shrink:0;';
+          SumoAuth.renderAvatarEl(sav, avUser);
+          scoreDiv.appendChild(sav);
+        }
         const nameSpan = document.createElement('span');
         nameSpan.id = `sn${p.index + 1}`;
         nameSpan.textContent = displayName;
@@ -4805,10 +4867,18 @@
         if (panelScoreboard) {
           const item = document.createElement('div');
           item.className = 'panel-score-item';
-          const dot = document.createElement('div');
-          dot.className = 'panel-score-dot';
-          dot.style.background = p.color;
-          item.appendChild(dot);
+          const avUserPanel = getHostMatchAvatarUser(p.index);
+          if (avUserPanel && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+            const pav = document.createElement('span');
+            pav.style.cssText = 'width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border:2px solid ' + p.color + ';flex-shrink:0;';
+            SumoAuth.renderAvatarEl(pav, avUserPanel);
+            item.appendChild(pav);
+          } else {
+            const dot = document.createElement('div');
+            dot.className = 'panel-score-dot';
+            dot.style.background = p.color;
+            item.appendChild(dot);
+          }
           const name = document.createElement('span');
           name.className = 'panel-score-name';
           name.id = `psn${p.index + 1}`;
@@ -4879,13 +4949,22 @@
       }
     }
 
+    function closeMobileChatDrawer() {
+      if (mobileChatWidget && typeof mobileChatWidget.toggle === 'function') {
+        mobileChatWidget.toggle(false);
+      }
+    }
+
     function applyServerAuthSnapshot(msg) {
       if (!msg || !isOnlineServerAuthMatch()) return;
       const owned = getHostOwnedSlotSet();
       const accepted = hostNetSync.onSnapshot(msg, owned);
       if (!accepted) return;
 
+      const hadElimBefore = hostLastElim.some(Boolean);
+      let allAliveNow = false;
       if (Array.isArray(msg.players)) {
+        allAliveNow = msg.players.length > 0 && msg.players.every((sp) => !sp.elim);
         msg.players.forEach((sp) => {
           const pl = players[sp.i];
           if (pl) {
@@ -4922,6 +5001,7 @@
           hostLastElim[sp.i] = isOut;
         });
         if (numPlayers !== 2 && teamMode) updateTeamBanner();
+        if (hadElimBefore && allAliveNow) closeMobileChatDrawer();
       }
 
       if (typeof msg.timeRemaining === 'number' && matchRule === 'time') {
@@ -5106,6 +5186,7 @@
       lastWinnerInfo = null;
       if (timerInterval) clearInterval(timerInterval);
       clearCountdown();
+      closeMobileChatDrawer();
       document.getElementById('victoryModal').classList.add('hidden');
       buildPlayers();
       document.getElementById('welcomeScreen').classList.add('hidden');
@@ -5338,6 +5419,7 @@
     });
 
     function resetPositions() {
+      closeMobileChatDrawer();
       const basePos = basePosFor(numPlayers);
       roundStartTime = performance.now();
       players.forEach((p, i) => {
@@ -5750,7 +5832,21 @@
           div.className = 'victory-score-pill' + (p.score === maxScore && maxScore > 0 ? ' winner' : '');
           div.style.flexDirection = 'row';
           div.style.gap = '7px';
-          div.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};border:1.5px solid rgba(59,32,16,0.45);flex-shrink:0;"></span><span style="font-size:13.5px;color:var(--text-dark);">${escapeHtmlHost(pName)}: <strong>${p.score}</strong></span>`;
+          const vAvUser = getHostMatchAvatarUser(p.index);
+          if (vAvUser && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+            const vav = document.createElement('span');
+            vav.style.cssText = 'width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border:2px solid ' + p.color + ';flex-shrink:0;';
+            SumoAuth.renderAvatarEl(vav, vAvUser);
+            div.appendChild(vav);
+          } else {
+            const vdot = document.createElement('span');
+            vdot.style.cssText = `display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};border:1.5px solid rgba(59,32,16,0.45);flex-shrink:0;`;
+            div.appendChild(vdot);
+          }
+          const vtxt = document.createElement('span');
+          vtxt.style.cssText = 'font-size:13.5px;color:var(--text-dark);';
+          vtxt.innerHTML = `${escapeHtmlHost(pName)}: <strong>${p.score}</strong>`;
+          div.appendChild(vtxt);
           scoresList.appendChild(div);
         });
       }
@@ -5815,6 +5911,12 @@
           if (res && res.profile) {
             SumoAuth.setSession(SumoAuth.getToken(), res.profile);
             updateHostAccountUI(res.profile);
+            if (homeProfileModal && !homeProfileModal.classList.contains('hidden')) {
+              renderHomeProfileModal(res.profile, false);
+            }
+          }
+          if (res && res.justUnlockedFrame && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+            SumoAuth.showFrameUnlockNotification(res.justUnlockedFrame, res.profile);
           }
         }).catch(() => { });
       }
@@ -5831,11 +5933,40 @@
       if (pTR) pTR.innerText = `Team R: ${teamR}`;
     }
 
+    let stableAppHeight = 0;
+    function isEditableInMatchHost() {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tag = active.tagName;
+      const isEd = active.isContentEditable || tag === 'TEXTAREA' || (tag === 'INPUT' && !active.readOnly && !active.disabled);
+      if (!isEd) return false;
+      const gs = document.getElementById('gameScreen');
+      return Boolean(gs && !gs.classList.contains('hidden'));
+    }
     function syncViewportHeight() {
+      if (isEditableInMatchHost() && stableAppHeight > 0) return;
       const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      if (h > 0) document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+      if (h > 0) {
+        stableAppHeight = Math.round(h);
+        document.documentElement.style.setProperty('--app-h', `${stableAppHeight}px`);
+      }
     }
     syncViewportHeight();
+    document.addEventListener('focusin', () => {
+      if (isEditableInMatchHost()) {
+        const lockH = Math.round(stableAppHeight || window.innerHeight || document.documentElement.clientHeight || 0);
+        if (lockH > 0) document.documentElement.style.setProperty('--kb-match-h', `${lockH}px`);
+        document.body.classList.add('is-kb-locked');
+      }
+    }, { passive: true });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!isEditableInMatchHost()) {
+          document.body.classList.remove('is-kb-locked');
+          syncViewportHeight();
+        }
+      }, 180);
+    }, { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
       window.visualViewport.addEventListener('scroll', syncViewportHeight, { passive: true });
@@ -6166,6 +6297,91 @@
         });
       }
       syncHomeColorControls();
+      renderHomeFrameBox(user);
+    }
+
+    function renderHomeFrameBox(user) {
+      if (!user) return;
+      const fp = user.frameProgress || {
+        unlocked: (user.gamesWon || 0) >= 11,
+        currentWins: user.gamesWon || 0,
+        requiredWins: 11
+      };
+      const unlocked = Boolean(fp.unlocked);
+      const wins = Math.max(0, Number(fp.currentWins || user.gamesWon || 0));
+      const req = Number(fp.requiredWins || 11);
+      const equipped = user.equippedFrame === 'wooden-ring';
+
+      const pill = document.getElementById('homeFrameStatusPill');
+      const txt = document.getElementById('homeFrameProgressText');
+      const track = document.getElementById('homeFrameProgressTrack');
+      const fill = document.getElementById('homeFrameProgressFill');
+      const preview = document.getElementById('homeFramePreviewImg');
+      const btn = document.getElementById('homeEquipFrameBtn');
+
+      if (pill) {
+        if (equipped) {
+          pill.textContent = 'Equipped';
+          pill.style.background = '#dcfce7';
+          pill.style.borderColor = '#22c55e';
+          pill.style.color = '#166534';
+        } else if (unlocked) {
+          pill.textContent = 'Unlocked!';
+          pill.style.background = '#fef3c7';
+          pill.style.borderColor = '#f59e0b';
+          pill.style.color = '#92400e';
+        } else {
+          pill.textContent = `Locked · ${Math.min(wins, req)}/${req} wins`;
+          pill.style.background = '#f5e5c7';
+          pill.style.borderColor = '#cfa870';
+          pill.style.color = '#7a5534';
+        }
+      }
+      if (txt) {
+        txt.textContent = unlocked
+          ? (equipped ? 'Wooden ring active around your avatar everywhere' : 'Unlocked! Tap Equip to wear around your avatar')
+          : `${Math.min(wins, req)}/${req} wins completed (${Math.max(0, req - wins)} more to unlock)`;
+      }
+      if (track) track.classList.toggle('hidden', unlocked);
+      if (fill) fill.style.width = `${Math.min(100, Math.round((wins / req) * 100))}%`;
+      if (preview) preview.style.filter = unlocked ? 'none' : 'grayscale(0.85) opacity(0.6)';
+      if (btn) {
+        btn.disabled = !unlocked;
+        btn.textContent = equipped ? 'Remove Frame' : 'Equip Frame';
+        btn.className = equipped ? 'btn-3d btn-3d-cream' : 'btn-3d btn-3d-emerald';
+        btn.classList.toggle('hidden', !unlocked);
+      }
+    }
+
+    const homeEquipFrameBtn = document.getElementById('homeEquipFrameBtn');
+    if (homeEquipFrameBtn) {
+      homeEquipFrameBtn.addEventListener('click', async () => {
+        if (!hostUser || !window.SumoAuth || homeEquipFrameBtn.disabled) return;
+        const msgEl = document.getElementById('homeFrameMsg');
+        if (msgEl) msgEl.textContent = '';
+        const nextFrame = (hostUser.equippedFrame === 'wooden-ring') ? '' : 'wooden-ring';
+        homeEquipFrameBtn.disabled = true;
+        homeEquipFrameBtn.textContent = 'Saving…';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/frame', {
+            method: 'PATCH',
+            body: JSON.stringify({ frame: nextFrame })
+          });
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          updateHostAccountUI(res.profile);
+          renderHomeProfileModal(res.profile, false);
+          if (msgEl) {
+            msgEl.style.color = '#15803d';
+            msgEl.textContent = nextFrame ? 'Wooden frame equipped!' : 'Frame removed.';
+          }
+          showHostToast(nextFrame ? 'Wooden frame equipped!' : 'Frame removed.');
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Could not update frame.'; }
+          showHostToast(err.message || 'Could not update frame.');
+        } finally {
+          renderHomeFrameBox(hostUser);
+        }
+      });
     }
 
     const saveHomeColorBtn = document.getElementById('saveHomeColorBtn');

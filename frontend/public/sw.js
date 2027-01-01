@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v47';
+const CACHE_VERSION = 'v49';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell + critical audio + self-hosted font assets precached so repeat visits & offline play work instantaneously
@@ -6,8 +6,11 @@ const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/logo.png',
+  '/favicon.ico',
+  '/favicon-32.png',
   '/manifest.webmanifest',
   '/assets/dojo-loading-bg.webp',
+  '/assets/frames/wooden-frame.png',
   '/assets/fonts/luckiest-guy-400-latin.woff2',
   '/assets/fonts/luckiest-guy-400-latin-ext.woff2',
   '/assets/fonts/lilita-one-400-latin.woff2',
@@ -22,19 +25,20 @@ const STATIC_ASSETS = [
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
-  '/shared/fonts.css?v=47',
-  '/shared/theme.css?v=47',
-  '/shared/arena.css?v=47',
-  '/shared/arena-renderer.js?v=47',
+  '/icons/og-share.png',
+  '/shared/fonts.css?v=49',
+  '/shared/theme.css?v=49',
+  '/shared/arena.css?v=49',
+  '/shared/arena-renderer.js?v=49',
   '/shared/audio-engine.js',
   '/shared/audio-settings-ui.js',
-  '/shared/auth-client.js',
+  '/shared/auth-client.js?v=49',
   '/shared/chat-widget.js',
   '/shared/config.js',
   '/shared/dojo-env.js',
-  '/shared/loading-screen.js?v=47',
-  '/shared/sumo-physics.js?v=47',
-  '/shared/net-sync.js?v=47',
+  '/shared/loading-screen.js?v=49',
+  '/shared/sumo-physics.js?v=49',
+  '/shared/net-sync.js?v=49',
   '/shared/notifications.js',
   '/shared/pwa-install.js',
   '/assets/audio/music/bgm-home.mp3',
@@ -72,6 +76,8 @@ function isSafeStaticPath(pathname) {
     pathname.startsWith('/icons/') ||
     pathname.startsWith('/assets/') ||
     pathname === '/logo.png' ||
+    pathname === '/favicon.ico' ||
+    pathname === '/favicon-32.png' ||
     pathname === '/manifest.webmanifest'
   );
 }

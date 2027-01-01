@@ -225,6 +225,50 @@ function toObjectId(id) {
   return null;
 }
 
+const WOODEN_FRAME_ID = 'wooden-ring';
+const WOODEN_FRAME_WINS_REQUIRED = 11;
+
+function getUnlockedFramesForUser(user) {
+  const won = Math.max(0, Number((user && user.gamesWon) || 0));
+  return won >= WOODEN_FRAME_WINS_REQUIRED ? [WOODEN_FRAME_ID] : [];
+}
+
+function getEquippedFrameForUser(user) {
+  if (!user) return '';
+  const won = Math.max(0, Number(user.gamesWon || 0));
+  if (won >= WOODEN_FRAME_WINS_REQUIRED && user.equippedFrame === WOODEN_FRAME_ID) {
+    return WOODEN_FRAME_ID;
+  }
+  return '';
+}
+
+async function claimFrameUnlockNotificationIfEligible(user) {
+  if (!user || !user._id || !isDbReady()) return null;
+  const won = Math.max(0, Number(user.gamesWon || 0));
+  if (won < WOODEN_FRAME_WINS_REQUIRED || user.woodenFrameUnlockNotified === true) {
+    return null;
+  }
+  try {
+    const res = await usersCol().findOneAndUpdate(
+      {
+        _id: user._id,
+        gamesWon: { $gte: WOODEN_FRAME_WINS_REQUIRED },
+        woodenFrameUnlockNotified: { $ne: true }
+      },
+      { $set: { woodenFrameUnlockNotified: true, woodenFrameUnlockedAt: new Date() } },
+      { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
+    );
+    const updated = (res && res.value !== undefined) ? res.value : res;
+    if (updated) {
+      user.woodenFrameUnlockNotified = true;
+      return WOODEN_FRAME_ID;
+    }
+  } catch {
+    // ignore transient claim errors
+  }
+  return null;
+}
+
 function publicUserProfile(user, isOnline = false) {
   if (!user) return null;
   const played = user.gamesPlayed || 0;
@@ -237,6 +281,7 @@ function publicUserProfile(user, isOnline = false) {
     username: user.username,
     avatar: user.avatar || 'sumo-red',
     avatarImage: user.avatarImage || '',
+    equippedFrame: getEquippedFrameForUser(user),
     online: !!isOnline,
     lastSeen: user.lastSeen || user.createdAt,
     gamesPlayed: played,
@@ -250,9 +295,19 @@ function selfUserProfile(user, isOnline = false) {
   const pub = publicUserProfile(user, isOnline);
   if (!pub) return null;
   const hasHint = Boolean(user.hasHint || user.hintQuestion || user.hintAnswerHash);
+  const won = pub.gamesWon || 0;
+  const unlockedFrames = getUnlockedFramesForUser(user);
   return {
     ...pub,
-    hasHint
+    hasHint,
+    unlockedFrames,
+    frameProgress: {
+      id: WOODEN_FRAME_ID,
+      name: 'Wooden Dojo Ring',
+      unlocked: won >= WOODEN_FRAME_WINS_REQUIRED,
+      currentWins: won,
+      requiredWins: WOODEN_FRAME_WINS_REQUIRED
+    }
   };
 }
 
@@ -272,6 +327,11 @@ module.exports = {
   pwaEventsCol,
   adminLogsCol,
   toObjectId,
+  WOODEN_FRAME_ID,
+  WOODEN_FRAME_WINS_REQUIRED,
+  getUnlockedFramesForUser,
+  getEquippedFrameForUser,
+  claimFrameUnlockNotificationIfEligible,
   publicUserProfile,
   selfUserProfile
 };

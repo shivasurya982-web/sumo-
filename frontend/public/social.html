@@ -10,14 +10,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Sumo Party">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta property="og:title" content="Sumo Party — Social &amp; Friends">
+  <meta property="og:image" content="/icons/og-share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/icons/og-share.png">
   <link rel="preload" as="image" href="/assets/dojo-loading-bg.webp">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=47">
-  <link rel="stylesheet" href="/shared/theme.css?v=47">
+  <link rel="stylesheet" href="/shared/fonts.css?v=49">
+  <link rel="stylesheet" href="/shared/theme.css?v=49">
   <title>Sumo Party — Social &amp; Friends Dashboard</title>
   <style>
     :root {
@@ -77,17 +83,18 @@
     }
 
     .brand-logo {
-      width: 48px;
-      height: 48px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
-      background: linear-gradient(180deg, #fffdf8 0%, #f9ebd0 100%);
-      border: 3px solid var(--mint-mid);
-      outline: 2px solid var(--mint-rim);
-      padding: 5px;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 0 var(--mint-dark), 0 5px 10px rgba(24, 10, 2, 0.35);
+      box-shadow: none;
+      filter: drop-shadow(0 3px 6px rgba(20, 8, 2, 0.55));
       flex-shrink: 0;
     }
 
@@ -703,7 +710,7 @@
         border-radius: 16px;
         margin-bottom: 10px;
       }
-      .brand-logo { width: 38px; height: 38px; padding: 4px; }
+      .brand-logo { width: 42px; height: 42px; padding: 0; }
       .brand-title { font-size: 18px; }
       .brand-sub { font-size: 11px; }
       .btn, .btn-sm { min-height: 40px; padding: 6px 12px; font-size: 12.5px; }
@@ -773,7 +780,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=47"></script>
+  <script src="/shared/loading-screen.js?v=49"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -965,6 +972,27 @@
               <div class="stat-lbl">Losses</div>
             </div>
           </div>
+
+          <div id="dashFrameBox" style="margin-top:12px; padding-top:12px; border-top:2px dashed #d4b07e;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px;">
+              <span style="font-family:var(--font-body); font-size:12.5px; font-weight:800; color:var(--mint-dark);">Profile Frame</span>
+              <span id="dashFrameStatusPill" style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; border:1.5px solid #cfa870; background:#f5e5c7; color:#7a5534;">0/11 wins</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; background:#f7e8cc; border:2px solid #cfa870; border-radius:14px; padding:8px 10px;">
+              <div style="position:relative; width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">
+                <img id="dashFramePreviewImg" src="/assets/frames/wooden-frame.png" alt="Wooden Dojo Ring" style="width:44px; height:44px; object-fit:contain; display:block;">
+              </div>
+              <div style="flex:1 1 auto; min-width:0;">
+                <div style="font-family:var(--font-display); font-size:13px; color:var(--text-dark);">Wooden Dojo Ring</div>
+                <div id="dashFrameProgressText" style="font-size:11.5px; font-weight:700; color:var(--text-muted); line-height:1.25;">Win 11 total games to unlock</div>
+                <div id="dashFrameProgressTrack" style="margin-top:5px; height:6px; border-radius:999px; background:rgba(92,50,20,0.18); overflow:hidden;">
+                  <div id="dashFrameProgressFill" style="height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#10b981); border-radius:999px; transition:width 0.25s ease;"></div>
+                </div>
+              </div>
+              <button type="button" id="dashEquipFrameBtn" class="btn btn-primary btn-sm hidden" style="flex-shrink:0;">Equip</button>
+            </div>
+            <div id="dashFrameMsg" style="font-size:12px; font-weight:800; min-height:14px; margin-top:4px;"></div>
+          </div>
         </div>
 
         <!-- ADMIN CONSOLE SECURITY (shown ONLY on the main admin account profile) -->
@@ -1095,6 +1123,16 @@
           </div>
         </div>
 
+        <div class="tactile-panel card" id="leaderboardCard">
+          <div class="card-head">
+            <span class="card-title">Top Sumo Leaderboard</span>
+            <button id="refreshLeaderboardBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="leaderboardList" class="list-stack">
+            <div class="empty-note">Loading top wrestlers…</div>
+          </div>
+        </div>
+
         <div class="tactile-panel card">
           <div class="card-head">
             <span class="card-title">Find Friends</span>
@@ -1113,7 +1151,7 @@
 
   <div id="toast" class="tactile-panel toast hidden"></div>
 
-  <script src="/shared/auth-client.js"></script>
+  <script src="/shared/auth-client.js?v=49"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
   <script src="/shared/audio-settings-ui.js"></script>
@@ -1317,6 +1355,9 @@
             })
           });
           SumoAuth.setSession(data.token, data.user);
+          if (data.justUnlockedFrame && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+            SumoAuth.showFrameUnlockNotification(data.justUnlockedFrame, data.user);
+          }
           clearAdminSession();
           if (window.SumoAudio) SumoAudio.playSfx('login_success');
           location.href = '/';
@@ -1456,6 +1497,88 @@
         picker.appendChild(sw);
       });
       syncDashAvatarControls();
+      renderDashFrameBox(user);
+    }
+
+    function renderDashFrameBox(user) {
+      if (!user) return;
+      const fp = user.frameProgress || {
+        unlocked: (user.gamesWon || 0) >= 11,
+        currentWins: user.gamesWon || 0,
+        requiredWins: 11
+      };
+      const unlocked = Boolean(fp.unlocked);
+      const wins = Math.max(0, Number(fp.currentWins || user.gamesWon || 0));
+      const req = Number(fp.requiredWins || 11);
+      const equipped = user.equippedFrame === (SumoAuth && SumoAuth.WOODEN_FRAME_ID ? SumoAuth.WOODEN_FRAME_ID : 'wooden-ring');
+
+      const pill = document.getElementById('dashFrameStatusPill');
+      const txt = document.getElementById('dashFrameProgressText');
+      const track = document.getElementById('dashFrameProgressTrack');
+      const fill = document.getElementById('dashFrameProgressFill');
+      const preview = document.getElementById('dashFramePreviewImg');
+      const btn = document.getElementById('dashEquipFrameBtn');
+
+      if (pill) {
+        if (equipped) {
+          pill.textContent = 'Equipped';
+          pill.style.background = '#dcfce7';
+          pill.style.borderColor = '#22c55e';
+          pill.style.color = '#166534';
+        } else if (unlocked) {
+          pill.textContent = 'Unlocked!';
+          pill.style.background = '#fef3c7';
+          pill.style.borderColor = '#f59e0b';
+          pill.style.color = '#92400e';
+        } else {
+          pill.textContent = `Locked · ${Math.min(wins, req)}/${req} wins`;
+          pill.style.background = '#f5e5c7';
+          pill.style.borderColor = '#cfa870';
+          pill.style.color = '#7a5534';
+        }
+      }
+      if (txt) {
+        txt.textContent = unlocked
+          ? (equipped ? 'Wooden ring active around your avatar everywhere' : 'Unlocked! Tap Equip to wear around your avatar')
+          : `${Math.min(wins, req)}/${req} wins completed (${Math.max(0, req - wins)} more to unlock)`;
+      }
+      if (track) track.classList.toggle('hidden', unlocked);
+      if (fill) fill.style.width = `${Math.min(100, Math.round((wins / req) * 100))}%`;
+      if (preview) preview.style.filter = unlocked ? 'none' : 'grayscale(0.85) opacity(0.6)';
+      if (btn) {
+        btn.disabled = !unlocked;
+        btn.textContent = equipped ? 'Remove Frame' : 'Equip Frame';
+        btn.className = equipped ? 'btn btn-ghost btn-sm' : 'btn btn-green btn-sm';
+        btn.classList.toggle('hidden', !unlocked);
+      }
+    }
+
+    const dashEquipFrameBtn = document.getElementById('dashEquipFrameBtn');
+    if (dashEquipFrameBtn) {
+      dashEquipFrameBtn.addEventListener('click', () => withButtonLock(dashEquipFrameBtn, 'Saving…', async () => {
+        if (!currentUser) return;
+        const msgEl = document.getElementById('dashFrameMsg');
+        if (msgEl) msgEl.textContent = '';
+        const currentlyEquipped = currentUser.equippedFrame === 'wooden-ring';
+        const nextFrame = currentlyEquipped ? '' : 'wooden-ring';
+        try {
+          const res = await SumoAuth.apiFetch('/api/profile/frame', {
+            method: 'PATCH',
+            body: JSON.stringify({ frame: nextFrame })
+          });
+          SumoAuth.setSession(SumoAuth.getToken(), res.profile);
+          renderProfile(res.profile);
+          loadLeaderboard();
+          if (msgEl) {
+            msgEl.style.color = '#15803d';
+            msgEl.textContent = nextFrame ? 'Wooden frame equipped!' : 'Frame removed.';
+          }
+          showToast(nextFrame ? 'Wooden frame equipped!' : 'Frame removed.');
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = err.message || 'Could not update frame.'; }
+          showToast(err.message || 'Could not update frame.');
+        }
+      }));
     }
 
     const saveDashColorBtn = document.getElementById('saveDashColorBtn');
@@ -1527,6 +1650,9 @@
       if (data.user) {
         SumoAuth.setSession(SumoAuth.getToken(), data.user);
         renderProfile(data.user);
+        if (data.justUnlockedFrame && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+          SumoAuth.showFrameUnlockNotification(data.justUnlockedFrame, data.user);
+        }
       }
       syncAdminAccountUI(data);
       friendsCache = data.friends || [];
@@ -1538,6 +1664,46 @@
       renderFriends();
       renderRequests(data.incoming || [], data.outgoing || []);
       renderInvites();
+      loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+      const wrap = document.getElementById('leaderboardList');
+      if (!wrap) return;
+      try {
+        const data = await SumoAuth.apiFetch('/api/leaderboard?limit=10');
+        const list = (data && Array.isArray(data.leaderboard)) ? data.leaderboard : [];
+        wrap.innerHTML = '';
+        if (!list.length) {
+          wrap.innerHTML = '<div class="empty-note">No players ranked yet.</div>';
+          return;
+        }
+        list.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="user-mini">
+              <strong style="min-width:24px; font-family:var(--font-display); font-size:13px; color:${p.rank <= 3 ? '#d97706' : 'var(--text-muted)'};">#${p.rank}</strong>
+              <div class="avatar-sm" data-leader-avatar></div>
+              <div>
+                <div class="user-name">${escapeHtml(p.username)}</div>
+                <div class="user-meta">${p.gamesWon || 0}W &bull; ${p.winPercentage || 0}% Win Rate</div>
+              </div>
+            </div>
+            <div class="row-actions" style="font-family:var(--font-display); font-size:12.5px; color:var(--mint-dark);">${p.gamesPlayed || 0}G</div>
+          `;
+          const avEl = row.querySelector('[data-leader-avatar]');
+          if (avEl) SumoAuth.renderAvatarEl(avEl, p);
+          wrap.appendChild(row);
+        });
+      } catch {
+        wrap.innerHTML = '<div class="empty-note">Leaderboard unavailable right now.</div>';
+      }
+    }
+
+    const refreshLeaderboardBtn = document.getElementById('refreshLeaderboardBtn');
+    if (refreshLeaderboardBtn) {
+      refreshLeaderboardBtn.addEventListener('click', () => withButtonLock(refreshLeaderboardBtn, 'Loading…', loadLeaderboard));
     }
 
     // ---- Friends & Requests ----
@@ -1577,7 +1743,8 @@
         SumoAuth.renderAvatarEl(row.querySelector('[data-room-avatar]'), {
           username: r.hostUsername || 'Host',
           avatar: r.hostAvatar || 'sumo-red',
-          avatarImage: r.hostAvatarImage || ''
+          avatarImage: r.hostAvatarImage || '',
+          equippedFrame: r.hostFrame || ''
         });
         const actions = row.querySelector('.row-actions');
         if (r.myRelation === 'approved' || r.myRelation === 'joined') {
@@ -2037,6 +2204,10 @@
         if (msg.type === 'profile_updated' && msg.profile) {
           SumoAuth.setSession(SumoAuth.getToken(), msg.profile);
           renderProfile(msg.profile);
+          if (msg.justUnlockedFrame && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+            SumoAuth.showFrameUnlockNotification(msg.justUnlockedFrame, msg.profile);
+          }
+          loadLeaderboard();
           return;
         }
         if (msg.type === 'rooms_updated') {
@@ -2287,7 +2458,7 @@
       if (adminScriptPromise) return adminScriptPromise;
       adminScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = '/shared/admin-panel.js?v=47';
+        s.src = '/shared/admin-panel.js?v=49';
         s.onload = () => { resolve(); };
         s.onerror = () => {
           adminScriptPromise = null;

@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, siteStatsCol, pwaEventsCol, toObjectId, publicUserProfile, selfUserProfile } = require('./db/mongo');
+const { connectMongo, isDbReady, waitForDbReady, getDbStatus, usersCol, friendshipsCol, siteStatsCol, pwaEventsCol, toObjectId, getEquippedFrameForUser, claimFrameUnlockNotificationIfEligible, publicUserProfile, selfUserProfile } = require('./db/mongo');
 const { verifyAuthToken, requireAuth, requireAuthLight, isConfiguredAdminUser } = require('./middleware/auth');
 const { createRateLimiter } = require('./middleware/rateLimit');
 const PresenceService = require('./services/presence');
@@ -16,6 +16,7 @@ const SumoPhysics = require('./services/sumo-physics');
 const createAuthRouter = require('./routes/auth');
 const createProfileRouter = require('./routes/profile');
 const createFriendsRouter = require('./routes/friends');
+const createLeaderboardRouter = require('./routes/leaderboard');
 const createAdminRouter = require('./routes/admin');
 
 const app = express();
@@ -289,6 +290,7 @@ app.post('/api/telemetry/pwa', pwaTelemetryLimiter, async (req, res) => {
 app.use('/api/auth', createAuthRouter(presenceService));
 app.use('/api/profile', createProfileRouter(presenceService, rooms));
 app.use('/api/friends', createFriendsRouter(presenceService));
+app.use('/api/leaderboard', createLeaderboardRouter(presenceService));
 
 function isSlotOccupied(room, idx) {
   if (!room || !Number.isInteger(idx) || idx < 0 || idx >= room.maxPlayers) return true;
@@ -340,6 +342,8 @@ function buildPublicRoomsList(forUserId) {
       hostUserId: room.hostUserId || null,
       hostUsername: room.hostUsername || 'Host',
       hostAvatar: room.hostAvatar || 'sumo-red',
+      hostAvatarImage: room.hostAvatarImage || '',
+      hostFrame: room.hostFrame || '',
       maxPlayers: room.maxPlayers,
       playerCount,
       freeSlots,
@@ -425,8 +429,11 @@ app.get('/api/social/bootstrap', requireAuth, async (req, res) => {
         hasAdminConsoleHint: hasHint
       };
     }
+    const justUnlockedFrame = await claimFrameUnlockNotificationIfEligible(req.user);
+
     return res.json({
       user: selfUserProfile(req.user, presenceService.isOnline(meId)),
+      ...(justUnlockedFrame ? { justUnlockedFrame } : {}),
       friends,
       incoming,
       outgoing,
@@ -488,6 +495,7 @@ app.post('/api/rooms/:code/request-join', requireAuth, (req, res) => {
     username: req.user.username,
     avatar: req.user.avatar || 'sumo-red',
     avatarImage: req.user.avatarImage || '',
+    equippedFrame: getEquippedFrameForUser(req.user),
     requestedAt: Date.now()
   };
   room.joinRequests.set(uid, reqEntry);
@@ -863,7 +871,8 @@ function buildRoomPlayerAvatars(room) {
         return {
           username: room.playerNames[idx] || pws.username || `P${idx + 1}`,
           avatar: pws.avatar || 'sumo-red',
-          avatarImage: pws.avatarImage || ''
+          avatarImage: pws.avatarImage || '',
+          equippedFrame: pws.equippedFrame || ''
         };
       }
       return null;
@@ -872,7 +881,8 @@ function buildRoomPlayerAvatars(room) {
       return {
         username: room.playerNames[idx] || room.hostUsername || 'Host',
         avatar: room.hostAvatar || 'sumo-red',
-        avatarImage: room.hostAvatarImage || ''
+        avatarImage: room.hostAvatarImage || '',
+        equippedFrame: room.hostFrame || ''
       };
     }
     return null;
@@ -979,12 +989,14 @@ async function recordMatchStats(room, statePayload) {
       { _id: oid },
       { $inc: inc, $set: { lastPlayedAt: matchNow, lastSeen: matchNow } },
       { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
-    ).then((resDoc) => {
+    ).then(async (resDoc) => {
       const updated = (resDoc && resDoc.value !== undefined) ? resDoc.value : resDoc;
       if (updated) {
+        const justUnlockedFrame = await claimFrameUnlockNotificationIfEligible(updated);
         presenceService.sendToUser(uid, {
           type: 'profile_updated',
-          profile: selfUserProfile(updated, presenceService.isOnline(uid))
+          profile: selfUserProfile(updated, presenceService.isOnline(uid)),
+          ...(justUnlockedFrame ? { justUnlockedFrame } : {})
         });
       }
     }).catch((err) => {
@@ -1187,6 +1199,7 @@ wss.on('connection', (ws) => {
             room.hostUserId = String(verified.user._id);
             room.hostAvatar = verified.user.avatar || 'sumo-red';
             room.hostAvatarImage = verified.user.avatarImage || '';
+            room.hostFrame = getEquippedFrameForUser(verified.user);
             if (/^P\d+$|^Host/i.test(room.playerNames[room.hostSlot] || '')) {
               room.playerNames[room.hostSlot] = verified.user.username;
             }
@@ -1196,6 +1209,7 @@ wss.on('connection', (ws) => {
             room.hostUserId = String(verified.user._id);
             room.hostAvatar = verified.user.avatar || 'sumo-red';
             room.hostAvatarImage = verified.user.avatarImage || '';
+            room.hostFrame = getEquippedFrameForUser(verified.user);
             broadcastRoomPlayers(room);
           }
         }
@@ -1236,6 +1250,7 @@ wss.on('connection', (ws) => {
         hostUsername: ws.username || 'Host',
         hostAvatar: ws.avatar || 'sumo-red',
         hostAvatarImage: ws.avatarImage || '',
+        hostFrame: ws.equippedFrame || '',
         hostSlot: reqHostSlot,
         hostPlaysAsP1: reqHostSlot !== null,
         serverAuth: Boolean(msg.serverAuth),
@@ -1665,6 +1680,7 @@ wss.on('connection', (ws) => {
         teamMode: room.teamMode,
         colors: room.colors,
         playerNames: room.playerNames,
+        playerAvatars: buildRoomPlayerAvatars(room),
         matchConfig: room.matchConfig,
         matchStatus: room.matchStatus,
         lastGameState: room.lastGameState,

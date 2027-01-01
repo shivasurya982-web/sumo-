@@ -11,6 +11,7 @@ const {
   recoveryLocksCol,
   adminLogsCol,
   toObjectId,
+  claimFrameUnlockNotificationIfEligible,
   selfUserProfile
 } = require('../db/mongo');
 const { signAuthToken, isConfiguredAdminUser, revokeToken, extractBearerToken, requireAuth } = require('../middleware/auth');
@@ -192,6 +193,8 @@ function createAuthRouter(presenceService) {
           tokenVersion: 0,
           playerId,
           avatar: 'sumo-red',
+          equippedFrame: '',
+          woodenFrameUnlockNotified: false,
           createdAt: now,
           lastSeen: now,
           gamesPlayed: 0,
@@ -269,9 +272,12 @@ function createAuthRouter(presenceService) {
         };
       }
 
+      const justUnlockedFrame = await claimFrameUnlockNotificationIfEligible(user);
+
       return res.json({
         token,
         user: selfUserProfile(user, online),
+        ...(justUnlockedFrame ? { justUnlockedFrame } : {}),
         ...(adminPayload || {})
       });
     } catch (err) {
@@ -544,8 +550,10 @@ function createAuthRouter(presenceService) {
   router.get('/me', requireAuth, async (req, res) => {
     try {
       const online = presenceService ? presenceService.isOnline(String(req.user._id)) : false;
+      const justUnlockedFrame = await claimFrameUnlockNotificationIfEligible(req.user);
       return res.json({
-        user: selfUserProfile(req.user, online)
+        user: selfUserProfile(req.user, online),
+        ...(justUnlockedFrame ? { justUnlockedFrame } : {})
       });
     } catch (err) {
       console.error('[Auth] /me error:', err && err.message ? err.message : 'Unknown error');

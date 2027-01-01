@@ -10,15 +10,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Sumo Party">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta property="og:title" content="Sumo Party — Live Arena &amp; Controller">
+  <meta property="og:image" content="/icons/og-share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/icons/og-share.png">
   <link rel="preload" as="image" href="/assets/dojo-loading-bg.webp">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=47">
-  <link rel="stylesheet" href="/shared/theme.css?v=47">
-  <link rel="stylesheet" href="/shared/arena.css?v=47">
+  <link rel="stylesheet" href="/shared/fonts.css?v=49">
+  <link rel="stylesheet" href="/shared/theme.css?v=49">
+  <link rel="stylesheet" href="/shared/arena.css?v=49">
   <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
@@ -48,6 +54,12 @@
       height: 100dvh;
       height: min(100dvh, var(--app-h, 100dvh));
       touch-action: manipulation;
+    }
+
+    body.is-kb-locked,
+    body.is-kb-locked .play-shell:not(.hidden) {
+      height: var(--kb-match-h, 100dvh) !important;
+      min-height: var(--kb-match-h, 100dvh) !important;
     }
 
     .screen {
@@ -906,6 +918,11 @@
       .chat-dock-slot {
         width: 100%;
         justify-content: flex-end;
+        flex-wrap: nowrap;
+      }
+      .chat-dock-slot .sumo-chat-toggle-btn {
+        padding: 6px 10px;
+        font-size: 11.5px;
       }
       .push-controls-row {
         flex: 1 1 0;
@@ -1023,7 +1040,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=47"></script>
+  <script src="/shared/loading-screen.js?v=49"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -1038,7 +1055,7 @@
     <div class="tactile-panel tactile-pop-in join-card">
       <div class="join-card-badge">SUMO PARTY &bull; JOIN ROOM</div>
       <div class="hidden" style="display:flex; justify-content:center; margin-bottom:14px;">
-        <div style="width:78px; height:78px; border-radius:50%; background:#ffffff; border:3px solid #f59e0b; box-shadow:0 0 20px rgba(245, 158, 11, 0.45); display:flex; align-items:center; justify-content:center; padding:7px; box-sizing:border-box;">
+        <div style="width:82px; height:82px; display:flex; align-items:center; justify-content:center;">
           <img src="logo.png" alt="Sumo Party Logo" style="width:100%; height:100%; object-fit:contain;">
         </div>
       </div>
@@ -1123,6 +1140,7 @@
       <div class="self-status-row">
         <div class="self-identity">
           <span class="self-color-dot" id="selfColorDot"></span>
+          <span id="selfAvatarWrap" class="hidden" style="width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border:2px solid #fffdf5;flex-shrink:0;"></span>
           <span id="playerLabel">Player 1</span>
           <span id="selfSlotStatus" style="color:#86efac; font-weight:700;">• Ready</span>
         </div>
@@ -1157,10 +1175,10 @@
     </div>
   </div>
 
-  <script src="/shared/arena-renderer.js?v=47"></script>
-  <script src="/shared/sumo-physics.js?v=47"></script>
-  <script src="/shared/net-sync.js?v=47"></script>
-  <script src="/shared/auth-client.js"></script>
+  <script src="/shared/arena-renderer.js?v=49"></script>
+  <script src="/shared/sumo-physics.js?v=49"></script>
+  <script src="/shared/net-sync.js?v=49"></script>
+  <script src="/shared/auth-client.js?v=49"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
   <script src="/shared/audio-settings-ui.js"></script>
@@ -1204,8 +1222,15 @@
       chatWidget = SumoChat.createChatWidget({
         mode: 'drawer',
         anchorEl: document.getElementById('ctrlChatAnchor'),
-        onSend: sendControllerChat
+        onSend: sendControllerChat,
+        enableFloating: false
       });
+    }
+
+    function closeCtrlChatDrawer() {
+      if (chatWidget && typeof chatWidget.toggle === 'function') {
+        chatWidget.toggle(false);
+      }
     }
 
     (async () => {
@@ -1250,11 +1275,40 @@
       return pos;
     }
 
+    let stableCtrlAppHeight = 0;
+    function isEditableInMatchCtrl() {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tag = active.tagName;
+      const isEd = active.isContentEditable || tag === 'TEXTAREA' || (tag === 'INPUT' && !active.readOnly && !active.disabled);
+      if (!isEd) return false;
+      const ps = document.getElementById('playScreen');
+      return Boolean(ps && !ps.classList.contains('hidden'));
+    }
     function syncViewportHeight() {
+      if (isEditableInMatchCtrl() && stableCtrlAppHeight > 0) return;
       const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      if (h > 0) document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+      if (h > 0) {
+        stableCtrlAppHeight = Math.round(h);
+        document.documentElement.style.setProperty('--app-h', `${stableCtrlAppHeight}px`);
+      }
     }
     syncViewportHeight();
+    document.addEventListener('focusin', () => {
+      if (isEditableInMatchCtrl()) {
+        const lockH = Math.round(stableCtrlAppHeight || window.innerHeight || document.documentElement.clientHeight || 0);
+        if (lockH > 0) document.documentElement.style.setProperty('--kb-match-h', `${lockH}px`);
+        document.body.classList.add('is-kb-locked');
+      }
+    }, { passive: true });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!isEditableInMatchCtrl()) {
+          document.body.classList.remove('is-kb-locked');
+          syncViewportHeight();
+        }
+      }, 180);
+    }, { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
       window.visualViewport.addEventListener('scroll', syncViewportHeight, { passive: true });
@@ -1296,15 +1350,42 @@
       return `${m < 10 ? '0' : ''}${m}:${r < 10 ? '0' : ''}${r}`;
     }
 
+    function renderSelfIdentityAvatar() {
+      const avWrap = document.getElementById('selfAvatarWrap');
+      const dot = document.getElementById('selfColorDot');
+      if (!avWrap || !dot) return;
+      const slotAv = (myRole !== 'spectator' && myIndex !== null && myIndex >= 0 && Array.isArray(roomPlayerAvatars))
+        ? roomPlayerAvatars[myIndex]
+        : null;
+      if (slotAv && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+        dot.classList.add('hidden');
+        avWrap.classList.remove('hidden');
+        SumoAuth.renderAvatarEl(avWrap, slotAv);
+      } else {
+        avWrap.classList.add('hidden');
+        dot.classList.remove('hidden');
+      }
+    }
+
     function renderScoreboard() {
+      renderSelfIdentityAvatar();
       const sb = document.getElementById('ctrlScoreboard');
       sb.innerHTML = '';
       for (let i = 0; i < roomConfig.maxPlayers; i++) {
         const chip = document.createElement('div');
         chip.className = 'ctrl-score-chip' + (i === myIndex ? ' is-me' : '');
-        const dot = document.createElement('span');
-        dot.className = 'ctrl-score-dot';
-        dot.style.background = roomColors[i] || '#ef4444';
+        const slotAv = Array.isArray(roomPlayerAvatars) ? roomPlayerAvatars[i] : null;
+        if (slotAv && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+          const av = document.createElement('span');
+          av.style.cssText = 'width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;border:1.5px solid ' + (roomColors[i] || '#ef4444') + ';flex-shrink:0;';
+          SumoAuth.renderAvatarEl(av, slotAv);
+          chip.appendChild(av);
+        } else {
+          const dot = document.createElement('span');
+          dot.className = 'ctrl-score-dot';
+          dot.style.background = roomColors[i] || '#ef4444';
+          chip.appendChild(dot);
+        }
         const nm = document.createElement('span');
         nm.textContent = roomPlayerNames[i] || `P${i + 1}`;
         nm.style.color = roomColors[i] || '#fff';
@@ -1312,7 +1393,6 @@
         val.className = 'ctrl-score-num';
         val.id = `ctrlScore_${i}`;
         val.textContent = String(roomScores[i] || 0);
-        chip.appendChild(dot);
         chip.appendChild(nm);
         chip.appendChild(val);
         sb.appendChild(chip);
@@ -1334,7 +1414,11 @@
 
     let lastStatusUiKey = '';
     function updateMatchStatusUI(status, winnerInfo) {
+      const prevStatus = matchStatus;
       matchStatus = status || 'waiting';
+      if (prevStatus !== 'playing' && matchStatus === 'playing') {
+        closeCtrlChatDrawer();
+      }
       const wKey = winnerInfo ? `${winnerInfo.title || ''}|${winnerInfo.subtitle || ''}` : '';
       const selfNm = (myIndex !== null && myIndex >= 0) ? (roomPlayerNames[myIndex] || '') : '';
       const scKey = roomScores.slice(0, roomConfig.maxPlayers).join(',');
@@ -1415,11 +1499,19 @@
             const sc = roomScores[i] || 0;
             const chip = document.createElement('div');
             chip.className = 'winner-score-chip' + (sc === maxSc && maxSc > 0 ? ' is-winner' : '');
-            const dot = document.createElement('span');
-            dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${roomColors[i] || '#ef4444'};border:1.5px solid rgba(59,32,16,0.45);flex-shrink:0;`;
+            const wAv = Array.isArray(roomPlayerAvatars) ? roomPlayerAvatars[i] : null;
+            if (wAv && window.SumoAuth && typeof SumoAuth.renderAvatarEl === 'function') {
+              const av = document.createElement('span');
+              av.style.cssText = 'width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;border:2px solid ' + (roomColors[i] || '#ef4444') + ';flex-shrink:0;';
+              SumoAuth.renderAvatarEl(av, wAv);
+              chip.appendChild(av);
+            } else {
+              const dot = document.createElement('span');
+              dot.style.cssText = `width:9px;height:9px;border-radius:50%;background:${roomColors[i] || '#ef4444'};border:1.5px solid rgba(59,32,16,0.45);flex-shrink:0;`;
+              chip.appendChild(dot);
+            }
             const lbl = document.createElement('span');
             lbl.textContent = `${ctrlDisplayName(i)}: ${sc}`;
-            chip.appendChild(dot);
             chip.appendChild(lbl);
             wsEl.appendChild(chip);
           }
@@ -1655,9 +1747,12 @@
       ensureInterpLoop();
 
       let scoreChanged = false;
+      const hadElimBefore = Object.values(lastElimByIdx).some(Boolean);
+      let allAliveNow = Array.isArray(state.players) && state.players.length > 0;
       if (Array.isArray(state.players)) {
         state.players.forEach((p) => {
           const isOut = !!p.elim;
+          if (isOut) allAliveNow = false;
           const wasOut = !!lastElimByIdx[p.i];
           if (p.i === myIndex) {
             if (!myEliminated && isOut && window.SumoAudio) {
@@ -1681,6 +1776,9 @@
             scoreChanged = true;
           }
         });
+      }
+      if (hadElimBefore && allAliveNow) {
+        closeCtrlChatDrawer();
       }
       if (scoreChanged || document.getElementById('ctrlScoreboard').children.length !== roomConfig.maxPlayers) {
         renderScoreboard();
@@ -1791,6 +1889,26 @@
             return;
           }
 
+          if (msg.type === 'authenticated' && msg.user) {
+            if (window.SumoAuth && SumoAuth.getToken()) {
+              SumoAuth.setSession(SumoAuth.getToken(), msg.user);
+            }
+            if (msg.justUnlockedFrame && window.SumoAuth && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+              SumoAuth.showFrameUnlockNotification(msg.justUnlockedFrame, msg.user);
+            }
+            return;
+          }
+
+          if (msg.type === 'profile_updated' && msg.profile) {
+            if (window.SumoAuth && SumoAuth.getToken()) {
+              SumoAuth.setSession(SumoAuth.getToken(), msg.profile);
+            }
+            if (msg.justUnlockedFrame && window.SumoAuth && typeof SumoAuth.showFrameUnlockNotification === 'function') {
+              SumoAuth.showFrameUnlockNotification(msg.justUnlockedFrame, msg.profile);
+            }
+            return;
+          }
+
           if (msg.type === 'joined') {
             resetControllerRenderState();
             lastFinishedNotifiedSeq = -1;
@@ -1850,13 +1968,15 @@
           }
           if (msg.type === 'chat_message_received') {
             if (chatWidget) chatWidget.appendMessage(msg);
-            if (window.SumoChat && SumoChat.spawnFloatingBubble) SumoChat.spawnFloatingBubble(msg);
+            if (window.SumoChat && SumoChat.spawnFloatingBubble && !(chatWidget && chatWidget.isOpen && chatWidget.isOpen())) {
+              SumoChat.spawnFloatingBubble(msg);
+            }
             if (window.SumoAudio) {
               const tTrim = String(msg.text || '').trim();
               const isEmojiOnly = tTrim.length > 0 && tTrim.length <= 8 && !/[a-zA-Z0-9]/.test(tTrim);
               SumoAudio.playSfx(isEmojiOnly ? 'emoji_reaction' : 'chat_received');
             }
-            if (window.SumoNotify) {
+            if (window.SumoNotify && !window.SumoChat) {
               SumoNotify.notify({
                 title: msg.sender || 'Chat',
                 text: msg.text,
@@ -1925,6 +2045,7 @@
             return;
           }
           if (msg.type === 'match_started') {
+            closeCtrlChatDrawer();
             resetControllerRenderState();
             lastFinishedNotifiedSeq = -1;
             roomScores = [0, 0, 0, 0, 0, 0];

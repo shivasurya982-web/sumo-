@@ -113,6 +113,91 @@
     return data;
   }
 
+  const WOODEN_FRAME_ID = 'wooden-ring';
+  const WOODEN_FRAME_WINS_REQUIRED = 11;
+  const WOODEN_FRAME_URL = '/assets/frames/wooden-frame.png';
+  let frameUnlockBannerShownFor = new Set();
+
+  function injectAvatarFrameStyles() {
+    if (typeof document === 'undefined' || !document.head || document.getElementById('sumoAvatarFrameStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'sumoAvatarFrameStyles';
+    st.textContent = `
+      .sumo-has-frame {
+        position: relative !important;
+        overflow: visible !important;
+        background: transparent !important;
+        border-color: transparent !important;
+        outline: none !important;
+        box-shadow: none !important;
+        margin-left: 5px;
+        margin-right: 5px;
+      }
+      .sumo-avatar-core {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1;
+      }
+      .sumo-avatar-frame-overlay {
+        position: absolute;
+        left: -17%;
+        top: -17%;
+        width: 134%;
+        height: 134%;
+        max-width: none !important;
+        max-height: none !important;
+        pointer-events: none;
+        z-index: 3;
+        display: block;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 4px rgba(24, 10, 2, 0.45));
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function showFrameUnlockNotification(frameId, user) {
+    if (!frameId || frameId !== WOODEN_FRAME_ID) return;
+    const uid = (user && user.id) ? String(user.id) : 'self';
+    const key = `${uid}:${frameId}`;
+    if (frameUnlockBannerShownFor.has(key)) return;
+    try {
+      const sk = `sumo_frame_unlocked_notified_${key}`;
+      if (sessionStorage.getItem(sk) === '1') return;
+      sessionStorage.setItem(sk, '1');
+    } catch {}
+    frameUnlockBannerShownFor.add(key);
+
+    if (global.SumoNotify && typeof global.SumoNotify.notify === 'function') {
+      global.SumoNotify.notify({
+        title: 'Wooden Dojo Frame Unlocked!',
+        text: 'You reached 11 total wins! Equip your Wooden Frame from Player Profile.',
+        icon: 'trophy',
+        variant: 'orange',
+        sfx: 'match_victory',
+        dedupeKey: `frame-unlock:${key}`,
+        durationMs: 6500
+      });
+      return;
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      const toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9900;max-width:340px;background:linear-gradient(180deg,#fffdf5 0%,#fbf1da 100%);border:3.5px solid #32c27b;outline:2px solid #0f5d39;border-radius:18px;padding:12px 14px;box-shadow:0 7px 0 #198d56,0 14px 28px rgba(24,10,2,0.5);color:#3b2010;font-family:var(--font-body,Fredoka,Arial,sans-serif);font-size:13px;font-weight:700;';
+      toast.innerHTML = '<div style="font-weight:800;color:#c2410c;margin-bottom:2px;">Wooden Dojo Frame Unlocked!</div><div>You reached 11 total wins! Equip it in your Profile.</div>';
+      document.body.appendChild(toast);
+      setTimeout(() => { if (toast.parentNode) toast.remove(); }, 6000);
+    }
+  }
+
   let _fetchMeInFlight = null;
   async function fetchCurrentUser() {
     const token = getToken();
@@ -123,6 +208,9 @@
         const data = await apiFetch('/api/auth/me');
         if (data.user) {
           setSession(token, data.user);
+          if (data.justUnlockedFrame) {
+            showFrameUnlockNotification(data.justUnlockedFrame, data.user);
+          }
           return data.user;
         }
         return null;
@@ -154,23 +242,56 @@
 
   function renderAvatarEl(el, user) {
     if (!el) return;
+    injectAvatarFrameStyles();
     const u = user || {};
     const color = avatarColor(u.avatar);
     const hasImg = !!(u.avatarImage && typeof u.avatarImage === 'string' && u.avatarImage.startsWith('data:image/'));
-    el.style.overflow = 'hidden';
-    el.style.setProperty('--avatar-color', color);
-    el.style.borderColor = color;
+    const hasFrame = (u.equippedFrame === WOODEN_FRAME_ID);
+
     el.innerHTML = '';
-    if (hasImg) {
-      el.style.background = '#14141c';
-      const img = document.createElement('img');
-      img.src = u.avatarImage;
-      img.alt = u.username || 'Avatar';
-      img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block; border-radius:50%;';
-      el.appendChild(img);
+    el.style.setProperty('--avatar-color', color);
+    el.classList.toggle('sumo-has-frame', hasFrame);
+
+    if (hasFrame) {
+      el.style.overflow = 'visible';
+      el.style.borderColor = 'transparent';
+      el.style.background = 'transparent';
+
+      const core = document.createElement('span');
+      core.className = 'sumo-avatar-core';
+      if (hasImg) {
+        core.style.background = '#14141c';
+        const img = document.createElement('img');
+        img.src = u.avatarImage;
+        img.alt = u.username || 'Avatar';
+        img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block; border-radius:50%;';
+        core.appendChild(img);
+      } else {
+        core.style.background = color;
+        core.textContent = (u.username || 'S')[0].toUpperCase();
+      }
+      el.appendChild(core);
+
+      const frameImg = document.createElement('img');
+      frameImg.className = 'sumo-avatar-frame-overlay';
+      frameImg.src = WOODEN_FRAME_URL;
+      frameImg.alt = '';
+      frameImg.setAttribute('aria-hidden', 'true');
+      el.appendChild(frameImg);
     } else {
-      el.style.background = color;
-      el.textContent = (u.username || 'S')[0].toUpperCase();
+      el.style.overflow = 'hidden';
+      el.style.borderColor = color;
+      if (hasImg) {
+        el.style.background = '#14141c';
+        const img = document.createElement('img');
+        img.src = u.avatarImage;
+        img.alt = u.username || 'Avatar';
+        img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block; border-radius:50%;';
+        el.appendChild(img);
+      } else {
+        el.style.background = color;
+        el.textContent = (u.username || 'S')[0].toUpperCase();
+      }
     }
   }
 
@@ -451,6 +572,9 @@
 
   global.SumoAuth = {
     AVATAR_STYLES,
+    WOODEN_FRAME_ID,
+    WOODEN_FRAME_WINS_REQUIRED,
+    WOODEN_FRAME_URL,
     getToken,
     setSession,
     clearSession,
@@ -460,6 +584,7 @@
     logout,
     avatarColor,
     renderAvatarEl,
+    showFrameUnlockNotification,
     compressAvatarFile,
     confirmDialog,
     attachPasswordToggle,

@@ -165,13 +165,26 @@
     return scale;
   }
 
+  function isMatchKeyboardActive() {
+    const active = document.activeElement;
+    if (!active) return false;
+    const tag = active.tagName;
+    const isEd = active.isContentEditable || tag === 'TEXTAREA' || (tag === 'INPUT' && !active.readOnly && !active.disabled);
+    if (!isEd) return false;
+    const gs = document.getElementById('gameScreen');
+    const ps = document.getElementById('playScreen');
+    return Boolean((gs && !gs.classList.contains('hidden')) || (ps && !ps.classList.contains('hidden')));
+  }
+
   function bindAutoScale(arenaEl, scalerEl) {
     if (!arenaEl || !scalerEl) return function () {};
     let rafId = 0;
     function schedule() {
+      if (isMatchKeyboardActive()) return;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         rafId = 0;
+        if (isMatchKeyboardActive()) return;
         computeScale(arenaEl, scalerEl);
       });
     }
@@ -189,6 +202,7 @@
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('orientationchange', delayedSweep, { passive: true });
     document.addEventListener('fullscreenchange', delayedSweep, { passive: true });
+    document.addEventListener('focusout', () => setTimeout(schedule, 160), { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', schedule, { passive: true });
       window.visualViewport.addEventListener('scroll', schedule, { passive: true });

@@ -1,4 +1,4 @@
-const { isDbReady, friendshipsCol, usersCol, toObjectId } = require('../db/mongo');
+const { isDbReady, friendshipsCol, usersCol, toObjectId, getEquippedFrameForUser } = require('../db/mongo');
 
 class PresenceService {
   constructor() {
@@ -70,6 +70,7 @@ class PresenceService {
     ws.playerId = user.playerId;
     ws.avatar = user.avatar || 'sumo-red';
     ws.avatarImage = user.avatarImage || '';
+    ws.equippedFrame = getEquippedFrameForUser(user);
     ws.authJti = authMeta && authMeta.jti ? String(authMeta.jti) : null;
     ws.authTokenVersion = authMeta && Number.isInteger(authMeta.tv) ? authMeta.tv : (user.tokenVersion || 0);
 

@@ -45,6 +45,7 @@
 
   let baseViewportMaxDim = Math.max(window.innerWidth || 0, window.innerHeight || 0);
   let lastOrientationLockAttemptAt = 0;
+  let kbBlurCooldownUntil = 0;
 
   function isTouchMobileDevice() {
     try {
@@ -73,6 +74,7 @@
   }
 
   function isKeyboardLikelyOpen() {
+    if (Date.now() < kbBlurCooldownUntil) return true;
     const active = document.activeElement;
     if (!isEditableElement(active)) return false;
     if (window.visualViewport && baseViewportMaxDim > 0) {
@@ -226,8 +228,13 @@
     if (window.__sumoLandscapeBound) return;
     window.__sumoLandscapeBound = true;
 
-    const handleGestureUnlock = () => {
+    const handleGestureUnlock = (e) => {
       if (!isTouchMobileDevice()) return;
+      const target = e && e.target;
+      if (target && (isEditableElement(target) || (target.closest && target.closest('.sumo-chat-drawer')))) {
+        return;
+      }
+      if (isKeyboardLikelyOpen()) return;
       const now = Date.now();
       if (now - lastOrientationLockAttemptAt < 1200) return;
       const needsFs = !isStandaloneMode() && !(document.fullscreenElement || document.webkitFullscreenElement);
@@ -255,7 +262,14 @@
     }
     document.addEventListener('fullscreenchange', syncRotateOverlay, { passive: true });
     document.addEventListener('focusin', syncRotateOverlay, { passive: true });
-    document.addEventListener('focusout', () => setTimeout(syncRotateOverlay, 120), { passive: true });
+    document.addEventListener('focusout', (e) => {
+      if (e && isEditableElement(e.target)) {
+        kbBlurCooldownUntil = Date.now() + 450;
+        setTimeout(syncRotateOverlay, 480);
+      } else {
+        setTimeout(syncRotateOverlay, 120);
+      }
+    }, { passive: true });
 
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', () => {
