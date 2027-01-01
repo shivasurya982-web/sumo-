@@ -22,9 +22,16 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=49">
-  <link rel="stylesheet" href="/shared/theme.css?v=49">
-  <link rel="stylesheet" href="/shared/arena.css?v=49">
+  <link rel="stylesheet" href="/shared/fonts.css?v=50">
+  <link rel="stylesheet" href="/shared/theme.css?v=50">
+  <link rel="stylesheet" href="/shared/arena.css?v=50">
+  <script>
+    window.__sumoDeferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__sumoDeferredInstallPrompt = e;
+    });
+  </script>
   <title>Sumo Party — Live Arena &amp; Controller</title>
   <style>
     * {
@@ -1040,7 +1047,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=49"></script>
+  <script src="/shared/loading-screen.js?v=50"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -1175,14 +1182,14 @@
     </div>
   </div>
 
-  <script src="/shared/arena-renderer.js?v=49"></script>
-  <script src="/shared/sumo-physics.js?v=49"></script>
-  <script src="/shared/net-sync.js?v=49"></script>
-  <script src="/shared/auth-client.js?v=49"></script>
+  <script src="/shared/arena-renderer.js?v=50"></script>
+  <script src="/shared/sumo-physics.js?v=50"></script>
+  <script src="/shared/net-sync.js?v=50"></script>
+  <script src="/shared/auth-client.js?v=50"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
   <script src="/shared/audio-settings-ui.js"></script>
-  <script src="/shared/chat-widget.js"></script>
+  <script src="/shared/chat-widget.js?v=50"></script>
   <script>
     let ws = null;
     let wsReady = false;
@@ -2399,7 +2406,7 @@
     });
   </script>
   <script src="/shared/dojo-env.js"></script>
-  <script src="/shared/pwa-install.js"></script>
+  <script src="/shared/pwa-install.js?v=50"></script>
 </body>
 
 </html>

@@ -494,13 +494,14 @@ function startTestServer() {
     assert.strictEqual(avatarRes.status, 200);
     assert.strictEqual(avatarRes.json.profile.avatarImage, tinyPng);
 
-    // Local vs-AI match stats update + persist
+    // Local vs-AI match MUST NOT increase wins or gamesPlayed (real-player matches only)
     const localMatchRes = await httpRequest('POST', '/api/profile/record-local-match', { won: true, tie: false, mode: 'ai' }, tokenC2);
     assert.strictEqual(localMatchRes.status, 200);
-    assert.strictEqual(localMatchRes.json.profile.gamesPlayed, 2);
-    assert.strictEqual(localMatchRes.json.profile.gamesWon, 1);
+    assert.strictEqual(localMatchRes.json.ignored, true);
+    assert.strictEqual(localMatchRes.json.profile.gamesPlayed, 1);
+    assert.strictEqual(localMatchRes.json.profile.gamesWon, 0);
     assert.strictEqual(localMatchRes.json.profile.gamesLost, 1);
-    assert.strictEqual(localMatchRes.json.profile.winPercentage, 50);
+    assert.strictEqual(localMatchRes.json.profile.winPercentage, 0);
 
     // Delete account + token invalidation
     const delAccRes = await httpRequest('DELETE', '/api/profile/me', {}, tokenC2);

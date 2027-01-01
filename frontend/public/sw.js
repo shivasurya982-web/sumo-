@@ -1,10 +1,9 @@
-const CACHE_VERSION = 'v49';
+const CACHE_VERSION = 'v50';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell + critical audio + self-hosted font assets precached so repeat visits & offline play work instantaneously
 const STATIC_ASSETS = [
   '/',
-  '/index.html',
   '/logo.png',
   '/favicon.ico',
   '/favicon-32.png',
@@ -26,21 +25,21 @@ const STATIC_ASSETS = [
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
   '/icons/og-share.png',
-  '/shared/fonts.css?v=49',
-  '/shared/theme.css?v=49',
-  '/shared/arena.css?v=49',
-  '/shared/arena-renderer.js?v=49',
+  '/shared/fonts.css?v=50',
+  '/shared/theme.css?v=50',
+  '/shared/arena.css?v=50',
+  '/shared/arena-renderer.js?v=50',
   '/shared/audio-engine.js',
   '/shared/audio-settings-ui.js',
-  '/shared/auth-client.js?v=49',
-  '/shared/chat-widget.js',
+  '/shared/auth-client.js?v=50',
+  '/shared/chat-widget.js?v=50',
   '/shared/config.js',
   '/shared/dojo-env.js',
-  '/shared/loading-screen.js?v=49',
-  '/shared/sumo-physics.js?v=49',
-  '/shared/net-sync.js?v=49',
+  '/shared/loading-screen.js?v=50',
+  '/shared/sumo-physics.js?v=50',
+  '/shared/net-sync.js?v=50',
   '/shared/notifications.js',
-  '/shared/pwa-install.js',
+  '/shared/pwa-install.js?v=50',
   '/assets/audio/music/bgm-home.mp3',
   '/assets/audio/music/bgm-lobby.mp3',
   '/assets/audio/ui/ui-primary.mp3',

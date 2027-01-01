@@ -12,10 +12,13 @@ function createLeaderboardRouter(presenceService) {
       const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 25);
       const docs = await usersCol()
         .find(
-          { suspended: { $ne: true } },
+          {
+            suspended: { $ne: true },
+            $or: [{ gamesWon: { $gt: 0 } }, { gamesPlayed: { $gt: 0 } }]
+          },
           { projection: { passwordHash: 0, hintAnswerHash: 0, email: 0, adminConsolePasswordHash: 0, adminConsoleHintHash: 0 } }
         )
-        .sort({ gamesWon: -1, gamesPlayed: -1, createdAt: 1 })
+        .sort({ gamesWon: -1, gamesLost: 1, gamesPlayed: -1, createdAt: 1 })
         .limit(limit)
         .toArray();
 

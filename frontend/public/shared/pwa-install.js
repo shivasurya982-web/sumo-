@@ -1,5 +1,5 @@
 (function () {
-  let deferredPrompt = null;
+  let deferredPrompt = window.__sumoDeferredInstallPrompt || null;
   let installedState = false;
   const CLIENT_KEY_STORAGE = 'sumo_pwa_client_key';
 
@@ -231,9 +231,17 @@
     const handleGestureUnlock = (e) => {
       if (!isTouchMobileDevice()) return;
       const target = e && e.target;
-      if (target && (isEditableElement(target) || (target.closest && target.closest('.sumo-chat-drawer')))) {
+      if (target && (
+        isEditableElement(target) ||
+        (target.closest && target.closest('.sumo-chat-drawer, [data-pwa-install], #pwaInstallGuideBackdrop, .welcome-topbar, .topbar, .nav-actions, .auth-wrap, a[href]'))
+      )) {
         return;
       }
+      const inGame = Boolean(
+        (document.getElementById('gameScreen') && !document.getElementById('gameScreen').classList.contains('hidden')) ||
+        (document.getElementById('playScreen') && !document.getElementById('playScreen').classList.contains('hidden'))
+      );
+      if (!inGame) return;
       if (isKeyboardLikelyOpen()) return;
       const now = Date.now();
       if (now - lastOrientationLockAttemptAt < 1200) return;
@@ -411,6 +419,9 @@
   }
 
   function updateInstallButtons() {
+    if (!deferredPrompt && window.__sumoDeferredInstallPrompt) {
+      deferredPrompt = window.__sumoDeferredInstallPrompt;
+    }
     installedState = isStandaloneMode();
     const buttons = document.querySelectorAll('[data-pwa-install]');
     buttons.forEach((btn) => {
@@ -424,7 +435,7 @@
       btn.dataset.promptReady = deferredPrompt ? 'true' : 'false';
       btn.title = deferredPrompt
         ? 'Install Sumo Party app on this device'
-        : 'How to install Sumo Party as an app';
+        : 'Install Sumo Party as an app';
     });
   }
 
@@ -434,9 +445,22 @@
       return;
     }
 
+    if (!deferredPrompt && window.__sumoDeferredInstallPrompt) {
+      deferredPrompt = window.__sumoDeferredInstallPrompt;
+    }
+
+    // Exit fullscreen first so Android/desktop Chrome install dialog & browser menu are never suppressed
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+    }
+
     if (deferredPrompt) {
       const promptEvent = deferredPrompt;
       deferredPrompt = null;
+      window.__sumoDeferredInstallPrompt = null;
       try {
         await promptEvent.prompt();
         const choice = await promptEvent.userChoice;
@@ -445,6 +469,7 @@
         }
       } catch (err) {
         console.warn('[PWA] Install prompt error:', err && err.message ? err.message : err);
+        showInstallGuide();
       }
       updateInstallButtons();
       return;
@@ -465,11 +490,13 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
+    window.__sumoDeferredInstallPrompt = e;
     updateInstallButtons();
   });
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    window.__sumoDeferredInstallPrompt = null;
     installedState = true;
     updateInstallButtons();
     sendPwaTelemetry('appinstalled');

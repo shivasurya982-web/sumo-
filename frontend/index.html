@@ -22,9 +22,16 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=49">
-  <link rel="stylesheet" href="/shared/theme.css?v=49">
-  <link rel="stylesheet" href="/shared/arena.css?v=49">
+  <link rel="stylesheet" href="/shared/fonts.css?v=50">
+  <link rel="stylesheet" href="/shared/theme.css?v=50">
+  <link rel="stylesheet" href="/shared/arena.css?v=50">
+  <script>
+    window.__sumoDeferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__sumoDeferredInstallPrompt = e;
+    });
+  </script>
   <title>Sumo Party</title>
   <style>
     :root {
@@ -2641,7 +2648,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=49"></script>
+  <script src="/shared/loading-screen.js?v=50"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -3477,14 +3484,14 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
-  <script src="shared/arena-renderer.js?v=49"></script>
-  <script src="shared/sumo-physics.js?v=49"></script>
-  <script src="shared/net-sync.js?v=49"></script>
-  <script src="shared/auth-client.js?v=49"></script>
+  <script src="shared/arena-renderer.js?v=50"></script>
+  <script src="shared/sumo-physics.js?v=50"></script>
+  <script src="shared/net-sync.js?v=50"></script>
+  <script src="shared/auth-client.js?v=50"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
   <script src="shared/audio-settings-ui.js"></script>
-  <script src="shared/chat-widget.js"></script>
+  <script src="shared/chat-widget.js?v=50"></script>
   <script>
     const ringRadius = 180, RING_OUT_RADIUS = 180, centerX = 250, centerY = 210;
 
@@ -5885,41 +5892,7 @@
         });
       }
 
-      // Record vs-AI match stats when logged in locally (without a multiplayer room)
-      if (!roomCode && aiMode && !localStatsRecorded && window.SumoAuth && SumoAuth.getToken() && hostUser) {
-        localStatsRecorded = true;
-        let won = false;
-        let tie = false;
-        if (numPlayers !== 2 && teamMode) {
-          const teamL = players.filter(p => p.team === 'L').reduce((s, p) => s + p.score, 0);
-          const teamR = players.filter(p => p.team === 'R').reduce((s, p) => s + p.score, 0);
-          tie = teamL === teamR;
-          if (!tie) {
-            const myTeam = players[0] ? players[0].team : 'L';
-            won = myTeam === 'L' ? teamL > teamR : teamR > teamL;
-          }
-        } else {
-          const maxScore = Math.max(...players.map(p => p.score));
-          const tops = players.filter(p => p.score === maxScore);
-          tie = maxScore <= 0 || tops.length > 1;
-          won = !tie && tops[0].index === 0;
-        }
-        SumoAuth.apiFetch('/api/profile/record-local-match', {
-          method: 'POST',
-          body: JSON.stringify({ won, tie, mode: 'ai' })
-        }).then((res) => {
-          if (res && res.profile) {
-            SumoAuth.setSession(SumoAuth.getToken(), res.profile);
-            updateHostAccountUI(res.profile);
-            if (homeProfileModal && !homeProfileModal.classList.contains('hidden')) {
-              renderHomeProfileModal(res.profile, false);
-            }
-          }
-          if (res && res.justUnlockedFrame && typeof SumoAuth.showFrameUnlockNotification === 'function') {
-            SumoAuth.showFrameUnlockNotification(res.justUnlockedFrame, res.profile);
-          }
-        }).catch(() => { });
-      }
+      // Only multiplayer matches played against other real players count toward wins and leaderboard
     }
 
     function updateTeamBanner() {
@@ -6828,7 +6801,7 @@
     })();
   </script>
   <script src="/shared/dojo-env.js"></script>
-  <script src="/shared/pwa-install.js"></script>
+  <script src="/shared/pwa-install.js?v=50"></script>
 </body>
 
 </html>

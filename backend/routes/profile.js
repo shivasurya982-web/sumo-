@@ -353,43 +353,14 @@ function createProfileRouter(presenceService, roomsMap) {
     if (!isDbReady()) {
       return res.status(503).json({ error: 'Database unavailable.' });
     }
-    const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const won = !!body.won;
-    const tie = !!body.tie;
-    const inc = { gamesPlayed: 1 };
-    if (!tie) {
-      if (won) inc.gamesWon = 1;
-      else inc.gamesLost = 1;
-    }
-
     const uid = String(req.user._id);
-    const now = new Date();
-    const result = await usersCol().findOneAndUpdate(
-      { _id: req.user._id },
-      { $inc: inc, $set: { lastPlayedAt: now, lastSeen: now } },
-      { returnDocument: 'after', projection: { passwordHash: 0, hintAnswerHash: 0, email: 0 } }
-    );
-    siteStatsCol().updateOne(
-      { _id: 'global' },
-      { $inc: { matchesPlayed: 1 }, $set: { updatedAt: now } },
-      { upsert: true }
-    ).catch(() => {});
-    const updated = (result && result.value !== undefined) ? result.value : result;
-    const justUnlockedFrame = updated ? await claimFrameUnlockNotificationIfEligible(updated) : null;
     const online = presenceService ? presenceService.isOnline(uid) : false;
-    const profile = selfUserProfile(updated, online);
-
-    if (presenceService && profile) {
-      presenceService.sendToUser(uid, {
-        type: 'profile_updated',
-        profile,
-        ...(justUnlockedFrame ? { justUnlockedFrame } : {})
-      });
-    }
-
+    const profile = selfUserProfile(req.user, online);
     return res.json({
-      profile,
-      ...(justUnlockedFrame ? { justUnlockedFrame } : {})
+      ok: true,
+      ignored: true,
+      reason: 'Only matches played against other real players count toward wins and the leaderboard.',
+      profile
     });
   }));
 

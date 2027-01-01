@@ -916,6 +916,38 @@ function broadcastRoomPlayers(room) {
 
 async function recordMatchStats(room, statePayload) {
   if (!isDbReady() || !room || room.statsRecordedForMatch) return;
+
+  // Require at least 2 real human players (not solo or AI) to record wins/stats
+  const controllerSlots = room.players ? room.players.size : 0;
+  const hostIsPlaying = (
+    room.hostWs &&
+    room.hostSlot !== null &&
+    room.hostSlot >= 0 &&
+    room.hostSlot < room.maxPlayers &&
+    (!room.players || !room.players.has(room.hostSlot))
+  );
+  const totalRealHumans = controllerSlots + (hostIsPlaying ? 1 : 0);
+  if (totalRealHumans < 2 || room.aiMode || (room.sim && room.sim.aiMode)) {
+    return;
+  }
+
+  // Ensure it isn't one logged-in user playing against another tab of their own account
+  const distinctAuthedUsers = new Set();
+  let guestHumans = 0;
+  if (room.players) {
+    for (const [, pws] of room.players) {
+      if (pws && pws.userId) distinctAuthedUsers.add(String(pws.userId));
+      else if (pws) guestHumans++;
+    }
+  }
+  if (hostIsPlaying) {
+    if (room.hostUserId) distinctAuthedUsers.add(String(room.hostUserId));
+    else guestHumans++;
+  }
+  if (distinctAuthedUsers.size + guestHumans < 2) {
+    return;
+  }
+
   room.statsRecordedForMatch = true;
 
   const playersArr = Array.isArray(statePayload.players) ? statePayload.players : [];
