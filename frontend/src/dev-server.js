@@ -1,5 +1,5 @@
 /**
- * Lightweight zero-dependency static dev server for Sumo Party frontend.
+ * Lightweight zero-dependency static dev server for SumoX frontend.
  * Mirrors Vercel clean URL rewrites locally so / , /controller , /social work identically.
  */
 const http = require('http');
@@ -55,5 +55,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`[sumo-party-frontend] Dev server running at http://localhost:${PORT}`);
+  console.log(`[sumox-frontend] Dev server running at http://localhost:${PORT}`);
 });

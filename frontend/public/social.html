@@ -8,13 +8,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Sumo Party">
+  <meta name="apple-mobile-web-app-title" content="SumoX">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/favicon.ico?v=52" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=52">
+  <link rel="icon" href="/favicon.ico?v=54" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=54">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/emblem-192.png">
   <link rel="apple-touch-icon" href="/icons/emblem-apple-touch.png">
-  <meta property="og:title" content="Sumo Party — Social &amp; Friends">
+  <meta property="og:title" content="SumoX — Social &amp; Friends">
   <meta property="og:image" content="/icons/og-share.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="/icons/og-share.png">
@@ -22,8 +22,8 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=52">
-  <link rel="stylesheet" href="/shared/theme.css?v=52">
+  <link rel="stylesheet" href="/shared/fonts.css?v=54">
+  <link rel="stylesheet" href="/shared/theme.css?v=54">
   <script>
     window.__sumoDeferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -31,7 +31,7 @@
       window.__sumoDeferredInstallPrompt = e;
     });
   </script>
-  <title>Sumo Party — Social &amp; Friends Dashboard</title>
+  <title>SumoX — Social &amp; Friends Dashboard</title>
   <style>
     :root {
       --amber: #ff8c1a;
@@ -787,7 +787,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=52"></script>
+  <script src="/shared/loading-screen.js?v=54"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -800,9 +800,9 @@
     <!-- TOP BAR -->
     <div class="topbar wood-frame-dark">
       <div class="brand">
-        <div class="brand-logo"><img src="/icons/emblem-logo.png" alt="Sumo Party"></div>
+        <div class="brand-logo"><img src="/icons/emblem-logo.png" alt="SumoX"></div>
         <div>
-          <div class="brand-title">Sumo Party</div>
+          <div class="brand-title">SumoX</div>
           <div class="brand-sub" id="brandSub">Login to Play With Friends</div>
         </div>
       </div>
@@ -1158,7 +1158,7 @@
 
   <div id="toast" class="tactile-panel toast hidden"></div>
 
-  <script src="/shared/auth-client.js?v=52"></script>
+  <script src="/shared/auth-client.js?v=54"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
   <script src="/shared/audio-settings-ui.js"></script>
@@ -1206,6 +1206,9 @@
 
     function showAuthMode(mode, preserveMsg = false) {
       if (!preserveMsg) authMsg.textContent = '';
+      if (window.SumoAuth && typeof SumoAuth.resetPasswordToggles === 'function') {
+        SumoAuth.resetPasswordToggles(document.getElementById('authView'));
+      }
       if (authTabs) authTabs.classList.toggle('hidden', mode === 'forgot');
       loginForm.classList.toggle('hidden', mode !== 'login');
       registerForm.classList.toggle('hidden', mode !== 'register');
@@ -1227,6 +1230,9 @@
       document.getElementById('forgotHintAnswer').value = '';
       document.getElementById('forgotNewPassword').value = '';
       document.getElementById('forgotConfirmPassword').value = '';
+      if (window.SumoAuth && typeof SumoAuth.resetPasswordToggles === 'function') {
+        SumoAuth.resetPasswordToggles(forgotFlowWrap);
+      }
     }
 
     tabLogin.addEventListener('click', () => {
@@ -2341,6 +2347,7 @@
       const title = document.getElementById('admUnlockModalTitle');
       if (!modal) return;
       if (window.SumoAuth && SumoAuth.initPasswordToggles) SumoAuth.initPasswordToggles(modal);
+      if (window.SumoAuth && SumoAuth.resetPasswordToggles) SumoAuth.resetPasswordToggles(modal);
       if (msg) { msg.textContent = ''; msg.className = 'form-msg'; }
       ['admUnlockPw', 'admRecoverHint', 'admRecoverNewPw', 'admRecoverConfirmPw'].forEach((id) => {
         const el = document.getElementById(id);
@@ -2364,6 +2371,7 @@
 
     function closeAdminUnlockModal() {
       const modal = document.getElementById('adminUnlockModal');
+      if (window.SumoAuth && SumoAuth.resetPasswordToggles) SumoAuth.resetPasswordToggles(modal);
       if (modal) modal.classList.add('hidden');
     }
 
@@ -2465,7 +2473,7 @@
       if (adminScriptPromise) return adminScriptPromise;
       adminScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = '/shared/admin-panel.js?v=52';
+        s.src = '/shared/admin-panel.js?v=54';
         s.onload = () => { resolve(); };
         s.onerror = () => {
           adminScriptPromise = null;
@@ -2744,7 +2752,7 @@
     })();
   </script>
   <script src="/shared/dojo-env.js"></script>
-  <script src="/shared/pwa-install.js?v=52"></script>
+  <script src="/shared/pwa-install.js?v=54"></script>
 </body>
 
 </html>

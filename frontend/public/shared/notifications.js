@@ -1,5 +1,5 @@
 /**
- * Sumo Party — Real-Time 3D Tactile Notification System.
+ * SumoX — Real-Time 3D Tactile Notification System.
  * Cream-enamel panels with mint-green / sunny-orange accents, dimensional SVG icons,
  * smooth entrance/exit animations, deduplication, and audio integration.
  */
@@ -207,7 +207,7 @@
   }
 
   function notify({
-    title = 'Sumo Party',
+    title = 'SumoX',
     text = '',
     icon = 'match',
     variant = 'mint',

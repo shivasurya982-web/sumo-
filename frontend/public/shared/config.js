@@ -1,5 +1,5 @@
 /**
- * Sumo Party — Centralized Backend URL & Endpoint Configuration
+ * SumoX — Centralized Backend URL & Endpoint Configuration
  * Priority:
  *   1) Build-time injected SERVER_URL (from Vercel VITE_SERVER_URL / SERVER_URL / BACKEND_URL)
  *   2) Local development (localhost / 127.0.0.1 -> port 3000 or current origin on port 3000)

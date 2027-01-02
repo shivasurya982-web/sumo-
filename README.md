@@ -1,6 +1,6 @@
-# Sumo Party — Real-Time Multiplayer Sumo Wrestling Game
+# SumoX — Real-Time Multiplayer Sumo Wrestling Game
 
-Sumo Party is a real-time multiplayer cartoon sumo wrestling party game with synchronized mobile/desktop arenas, 60 Hz server-authoritative physics, custom Japanese dojo soundtracks & 6-bus audio mixing, user accounts, friends, live presence, game invitations, and in-match chat with floating emojis.
+SumoX is a real-time multiplayer cartoon sumo wrestling party game with synchronized mobile/desktop arenas, 60 Hz server-authoritative physics, custom Japanese dojo soundtracks & 6-bus audio mixing, user accounts, friends, live presence, game invitations, and in-match chat with floating emojis.
 
 This repository is structured for **split free-tier cloud deployment**:
 - **Frontend (`frontend/`)** → Deployed statically on **Vercel** (`HTML/CSS/JS + PWA`)
@@ -23,7 +23,7 @@ This repository is structured for **split free-tier cloud deployment**:
 ## Project Structure
 
 ```text
-sumo-party/
+sumox/
 ├── frontend/
 │   ├── public/                # Static HTML, CSS, JS, PWA icons, dojo art & audio assets
 │   │   ├── host.html          # Home screen, setup, lobby, profile modal & host arena
@@ -163,7 +163,7 @@ You can run commands from the repository root (`package.json`) or directly insid
 
 ## 6. Verify Multiplayer After Deployment
 
-1. Open your Vercel URL in a browser and confirm the Sumo Party dojo loading screen progresses to `100%` and opens the home screen (or displays a retry prompt if the backend is offline).
+1. Open your Vercel URL in a browser and confirm the SumoX dojo loading screen progresses to `100%` and opens the home screen (or displays a retry prompt if the backend is offline).
 2. Open `/social`, register or sign in, and confirm your profile, avatar colour/photo, and friend tools load cleanly from MongoDB via Render.
 3. Create a multiplayer room from **Start Game**, share the 4-character code, and join from `/controller` on a phone or second window.
 4. Confirm real-time slot switching, synchronized pushes, scoreboard updates, chat & floating emojis, and audio playback across navigation.

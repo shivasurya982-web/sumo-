@@ -1,5 +1,5 @@
 /**
- * Sumo Party — 7-Category Audio & Notifications Settings Modal UI
+ * SumoX — 7-Category Audio & Notifications Settings Modal UI
  * Controls Master, Music, UI, Gameplay, Character, Notifications & Dojo Ambience
  * independently with tactile 3D switches, sliders, Mute All, and live previews.
  */

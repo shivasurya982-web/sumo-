@@ -1,12 +1,12 @@
-const CACHE_VERSION = 'v52';
-const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
+const CACHE_VERSION = 'v54';
+const CACHE_NAME = `sumox-${CACHE_VERSION}`;
 
 // Core shell + critical audio + self-hosted font assets precached so repeat visits & offline play work instantaneously
 const STATIC_ASSETS = [
   '/',
   '/logo.png',
-  '/favicon.ico?v=52',
-  '/favicon-32.png?v=52',
+  '/favicon.ico?v=54',
+  '/favicon-32.png?v=54',
   '/manifest.webmanifest',
   '/assets/dojo-loading-bg.webp',
   '/assets/frames/wooden-frame.png',
@@ -26,21 +26,21 @@ const STATIC_ASSETS = [
   '/icons/emblem-apple-touch.png',
   '/icons/emblem-logo.png',
   '/icons/og-share.png',
-  '/shared/fonts.css?v=52',
-  '/shared/theme.css?v=52',
-  '/shared/arena.css?v=52',
-  '/shared/arena-renderer.js?v=52',
+  '/shared/fonts.css?v=54',
+  '/shared/theme.css?v=54',
+  '/shared/arena.css?v=54',
+  '/shared/arena-renderer.js?v=54',
   '/shared/audio-engine.js',
   '/shared/audio-settings-ui.js',
-  '/shared/auth-client.js?v=52',
-  '/shared/chat-widget.js?v=52',
+  '/shared/auth-client.js?v=54',
+  '/shared/chat-widget.js?v=54',
   '/shared/config.js',
   '/shared/dojo-env.js',
-  '/shared/loading-screen.js?v=52',
-  '/shared/sumo-physics.js?v=52',
-  '/shared/net-sync.js?v=52',
+  '/shared/loading-screen.js?v=54',
+  '/shared/sumo-physics.js?v=54',
+  '/shared/net-sync.js?v=54',
   '/shared/notifications.js',
-  '/shared/pwa-install.js?v=52',
+  '/shared/pwa-install.js?v=54',
   '/assets/audio/music/bgm-home.mp3',
   '/assets/audio/music/bgm-lobby.mp3',
   '/assets/audio/ui/ui-primary.mp3',
@@ -63,7 +63,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key.startsWith('sumo-party-') && key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME)
           .map((oldKey) => caches.delete(oldKey))
       )
     ).then(() => self.clients.claim())
@@ -207,7 +207,7 @@ self.addEventListener('fetch', (event) => {
           const cachedHome = await caches.match('/');
           if (cachedHome) return cachedHome;
           return new Response(
-            '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sumo Party — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#a87c52 0%,#754c29 100%);color:#3b2010;font-family:"Trebuchet MS",Arial,sans-serif;text-align:center;padding:24px;}.card{background:linear-gradient(180deg,#fffdf5,#fbf1da);border:4px solid #32c27b;outline:3px solid #0f5d39;border-radius:24px;padding:26px 22px;max-width:360px;box-shadow:0 8px 0 #198d56,0 16px 32px rgba(34,15,4,0.45);}h1{color:#ff6b00;margin:0 0 10px;font-size:24px;}p{color:#69442a;line-height:1.5;font-weight:bold;margin:0;}</style></head><body><div class="card"><h1>Sumo Party is Offline</h1><p>Online multiplayer rooms, chat, and friends require an active internet connection. Reconnect and refresh to continue.</p></div></body></html>',
+            '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SumoX — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#a87c52 0%,#754c29 100%);color:#3b2010;font-family:"Trebuchet MS",Arial,sans-serif;text-align:center;padding:24px;}.card{background:linear-gradient(180deg,#fffdf5,#fbf1da);border:4px solid #32c27b;outline:3px solid #0f5d39;border-radius:24px;padding:26px 22px;max-width:360px;box-shadow:0 8px 0 #198d56,0 16px 32px rgba(34,15,4,0.45);}h1{color:#ff6b00;margin:0 0 10px;font-size:24px;}p{color:#69442a;line-height:1.5;font-weight:bold;margin:0;}</style></head><body><div class="card"><h1>SumoX is Offline</h1><p>Online multiplayer rooms, chat, and friends require an active internet connection. Reconnect and refresh to continue.</p></div></body></html>',
             { status: 503, headers: { 'Content-Type': 'text/html; charset=UTF-8' } }
           );
         })

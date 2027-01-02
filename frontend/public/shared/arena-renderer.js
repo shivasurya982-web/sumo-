@@ -1,5 +1,5 @@
 /**
- * Shared Sumo Party Arena Renderer & SVG Assets.
+ * Shared SumoX Arena Renderer & SVG Assets.
  * Used by both host.html and controller.html so every connected device
  * renders an identical Dohyo ring, wrestlers, nameplates, and dust effects.
  */

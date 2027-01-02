@@ -193,7 +193,7 @@
           </svg>
         </div>
         <div class="sumo-rotate-title" id="sumoRotateTitle">Please Rotate Your Phone</div>
-        <div class="sumo-rotate-sub">Hold your phone sideways to play Sumo Party. Your room and match stay connected.</div>
+        <div class="sumo-rotate-sub">Hold your phone sideways to play SumoX. Your room and match stay connected.</div>
         <button type="button" id="sumoRotateTapBtn" class="btn-3d btn-3d-orange" style="width:100%; padding:11px 18px; font-size:15px;">
           Rotate &amp; Go Fullscreen
         </button>
@@ -305,14 +305,14 @@
         title: 'HTTPS Required to Install',
         steps: [
           'PWA app installation requires HTTPS (or http://localhost).',
-          'Open Sumo Party over your HTTPS deployment URL to install on this device.'
+          'Open SumoX over your HTTPS deployment URL to install on this device.'
         ]
       };
     }
 
     if (isIOS) {
       return {
-        title: 'Install Sumo Party on iPhone / iPad',
+        title: 'Install SumoX on iPhone / iPad',
         steps: [
           'Open this page in Safari.',
           'Tap the Share button at the bottom or top of the browser.',
@@ -324,50 +324,50 @@
     if (isAndroid) {
       if (isFirefox) {
         return {
-          title: 'Install Sumo Party on Android',
+          title: 'Install SumoX on Android',
           steps: [
             'Open the browser menu (three dots).',
-            'Tap "Install" or "Add to Home screen" to launch Sumo Party as an app.'
+            'Tap "Install" or "Add to Home screen" to launch SumoX as an app.'
           ]
         };
       }
       return {
-        title: 'Install Sumo Party on Android Chrome',
+        title: 'Install SumoX on Android Chrome',
         steps: [
           'Tap the browser menu (⋮) in the top-right corner.',
           'Tap "Install app" or "Add to Home screen".',
-          'Confirm "Install" to add Sumo Party to your home screen and app drawer.'
+          'Confirm "Install" to add SumoX to your home screen and app drawer.'
         ]
       };
     }
 
     if (isEdge) {
       return {
-        title: 'Install Sumo Party on Windows (Edge)',
+        title: 'Install SumoX on Windows (Edge)',
         steps: [
           'Click the App Available icon (+) in the right side of the address bar, OR open Settings and more (⋯).',
-          'Choose "Apps" → "Install Sumo Party".',
-          'Click "Install" to launch Sumo Party in its own app window.'
+          'Choose "Apps" → "Install SumoX".',
+          'Click "Install" to launch SumoX in its own app window.'
         ]
       };
     }
 
     if (isFirefox) {
       return {
-        title: 'Install Sumo Party',
+        title: 'Install SumoX',
         steps: [
           'Desktop Firefox does not provide a native app-install prompt.',
-          'Open Sumo Party in Microsoft Edge or Google Chrome on Windows to install it as a standalone app.'
+          'Open SumoX in Microsoft Edge or Google Chrome on Windows to install it as a standalone app.'
         ]
       };
     }
 
     return {
-      title: 'Install Sumo Party on Windows / Desktop',
+      title: 'Install SumoX on Windows / Desktop',
       steps: [
         'Click the Install icon (+) on the right side of the Chrome address bar, OR open Chrome Menu (⋮).',
-        'Select "Cast, save, and share" → "Install Sumo Party…" (or "Install page as app…").',
-        'Click "Install" to pin and launch Sumo Party like a desktop app.'
+        'Select "Cast, save, and share" → "Install SumoX…" (or "Install page as app…").',
+        'Click "Install" to pin and launch SumoX like a desktop app.'
       ]
     };
   }
@@ -386,7 +386,7 @@
     backdrop.innerHTML = `
       <div class="tactile-panel tactile-pop-in" style="width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px;text-align:left;font-family:var(--font-body,'Fredoka',Arial,sans-serif);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:2.5px dashed #d4b07e;">
-          <div id="pwaInstallGuideTitle" style="font-family:var(--font-title,'Luckiest Guy','Fredoka',Arial,sans-serif);font-size:19px;font-weight:400;letter-spacing:0.03em;color:#3b2010;">Install Sumo Party</div>
+          <div id="pwaInstallGuideTitle" style="font-family:var(--font-title,'Luckiest Guy','Fredoka',Arial,sans-serif);font-size:19px;font-weight:400;letter-spacing:0.03em;color:#3b2010;">Install SumoX</div>
           <button type="button" id="pwaInstallGuideClose" aria-label="Close" class="btn-3d btn-3d-red" style="width:44px;height:44px;padding:0;font-size:20px;line-height:1;">&times;</button>
         </div>
         <ol id="pwaInstallGuideSteps" style="padding-left:22px;margin:0 0 18px;font-size:13.5px;font-weight:600;line-height:1.55;color:#5d3a21;display:flex;flex-direction:column;gap:8px;"></ol>
@@ -434,8 +434,8 @@
       btn.disabled = false;
       btn.dataset.promptReady = deferredPrompt ? 'true' : 'false';
       btn.title = deferredPrompt
-        ? 'Install Sumo Party app on this device'
-        : 'Install Sumo Party as an app';
+        ? 'Install SumoX app on this device'
+        : 'Install SumoX as an app';
     });
   }
 

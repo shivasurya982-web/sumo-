@@ -239,7 +239,7 @@ if (STATIC_DIR) {
   app.get('/', (req, res) => {
     res.json({
       ok: true,
-      service: 'sumo-party-backend',
+      service: 'sumox-backend',
       health: '/health',
       healthz: '/healthz'
     });
@@ -2015,7 +2015,7 @@ async function startServer() {
   connectMongo().catch(() => {});
   await new Promise((resolve) => {
     server.listen(PORT, '0.0.0.0', () => {
-      console.log('Sumo party server listening on', PORT);
+      console.log('SumoX server listening on', PORT);
       resolve();
     });
   });

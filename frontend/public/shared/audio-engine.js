@@ -1,5 +1,5 @@
 /**
- * Sumo Party — Centralized Game Audio & Dynamic Mixing Engine (v4)
+ * SumoX — Centralized Game Audio & Dynamic Mixing Engine (v4)
  * Single AudioContext singleton + persistent autoplay unlock + cross-page cursor resume +
  * lifecycle recovery (visibilitychange, pageshow/bfcache, focus, iOS interrupted) +
  * isolated sound preload & retry + spectral EQ + 6-bus mixing + ducking.

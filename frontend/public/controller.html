@@ -8,13 +8,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Sumo Party">
+  <meta name="apple-mobile-web-app-title" content="SumoX">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/favicon.ico?v=52" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=52">
+  <link rel="icon" href="/favicon.ico?v=54" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=54">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/emblem-192.png">
   <link rel="apple-touch-icon" href="/icons/emblem-apple-touch.png">
-  <meta property="og:title" content="Sumo Party — Live Arena &amp; Controller">
+  <meta property="og:title" content="SumoX — Live Arena &amp; Controller">
   <meta property="og:image" content="/icons/og-share.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="/icons/og-share.png">
@@ -22,9 +22,9 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=52">
-  <link rel="stylesheet" href="/shared/theme.css?v=52">
-  <link rel="stylesheet" href="/shared/arena.css?v=52">
+  <link rel="stylesheet" href="/shared/fonts.css?v=54">
+  <link rel="stylesheet" href="/shared/theme.css?v=54">
+  <link rel="stylesheet" href="/shared/arena.css?v=54">
   <script>
     window.__sumoDeferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -32,7 +32,7 @@
       window.__sumoDeferredInstallPrompt = e;
     });
   </script>
-  <title>Sumo Party — Live Arena &amp; Controller</title>
+  <title>SumoX — Live Arena &amp; Controller</title>
   <style>
     * {
       box-sizing: border-box;
@@ -1047,7 +1047,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=52"></script>
+  <script src="/shared/loading-screen.js?v=54"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -1060,13 +1060,13 @@
   <!-- JOIN SCREEN -->
   <div class="screen" id="joinScreen">
     <div class="tactile-panel tactile-pop-in join-card">
-      <div class="join-card-badge">SUMO PARTY &bull; JOIN ROOM</div>
+      <div class="join-card-badge">SUMOX &bull; JOIN ROOM</div>
       <div class="hidden" style="display:flex; justify-content:center; margin-bottom:14px;">
         <div style="width:82px; height:82px; display:flex; align-items:center; justify-content:center;">
-          <img src="/icons/emblem-logo.png" alt="Sumo Party Logo" style="width:100%; height:100%; object-fit:contain;">
+          <img src="/icons/emblem-logo.png" alt="SumoX Logo" style="width:100%; height:100%; object-fit:contain;">
         </div>
       </div>
-      <div class="title hidden" style="font-size:24px; margin-bottom:4px;">Sumo Party</div>
+      <div class="title hidden" style="font-size:24px; margin-bottom:4px;">SumoX</div>
       <div class="hidden" style="font-size:15px; color:#f59e0b; font-weight:bold; margin-bottom:8px;">Join the Bout</div>
       <div class="sub hidden">Enter the room code shown on the host screen.</div>
       <input id="codeInput" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
@@ -1182,14 +1182,14 @@
     </div>
   </div>
 
-  <script src="/shared/arena-renderer.js?v=52"></script>
-  <script src="/shared/sumo-physics.js?v=52"></script>
-  <script src="/shared/net-sync.js?v=52"></script>
-  <script src="/shared/auth-client.js?v=52"></script>
+  <script src="/shared/arena-renderer.js?v=54"></script>
+  <script src="/shared/sumo-physics.js?v=54"></script>
+  <script src="/shared/net-sync.js?v=54"></script>
+  <script src="/shared/auth-client.js?v=54"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
   <script src="/shared/audio-settings-ui.js"></script>
-  <script src="/shared/chat-widget.js?v=52"></script>
+  <script src="/shared/chat-widget.js?v=54"></script>
   <script>
     let ws = null;
     let wsReady = false;
@@ -2406,7 +2406,7 @@
     });
   </script>
   <script src="/shared/dojo-env.js"></script>
-  <script src="/shared/pwa-install.js?v=52"></script>
+  <script src="/shared/pwa-install.js?v=54"></script>
 </body>
 
 </html>

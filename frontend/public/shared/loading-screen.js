@@ -1,5 +1,5 @@
 /**
- * Sumo Party — Minimal Cinematic Dojo Loading Screen
+ * SumoX — Minimal Cinematic Dojo Loading Screen
  * Strictly renders TWO visual components during loading:
  *   1. Full-screen Japanese Sumo Dojo background image (/assets/dojo-loading-bg.webp)
  *   2. One thin horizontal orange-to-gold loading line (~88% down) with percentage beside it (0% -> 100%)
@@ -82,7 +82,7 @@
       '  100% { opacity: 0; transform: translate3d(-90px, 98vh, 0) rotate(260deg); }',
       '}',
 
-      /* Centered Sumo Party Logo Medallion (wooden emblem) */
+      /* Centered SumoX Logo Medallion (wooden emblem) */
       '.sl-logo-center {',
       '  position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%);',
       '  z-index: 3; pointer-events: none; overflow: visible;',
@@ -199,7 +199,7 @@
       '  <span class="sl-petal p5"></span><span class="sl-petal p6"></span>',
       '  <span class="sl-petal p7"></span><span class="sl-petal p8"></span>',
       '</div>',
-      '<div class="sl-logo-center"><img src="/icons/emblem-logo.png" alt="Sumo Party Logo"></div>',
+      '<div class="sl-logo-center"><img src="/icons/emblem-logo.png" alt="SumoX Logo"></div>',
       '<div class="sl-bar-wrap">',
       '  <div class="sl-bar-row">',
       '    <div class="sumo-loader-track" id="sumoLoaderTrack"><div class="sumo-loader-fill" id="sumoLoaderBar"></div></div>',

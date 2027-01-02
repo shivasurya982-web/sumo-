@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Sumo Party",
-  "short_name": "Sumo Party",
+  "name": "SumoX",
+  "short_name": "SumoX",
   "description": "Real-time multiplayer sumo wrestling game — battle friends live from phones & PC, chat with emojis, and track stats!",
   "start_url": "/",
   "scope": "/",

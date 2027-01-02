@@ -1,5 +1,5 @@
 /**
- * Canonical Deterministic Sumo Party Physics & Match Rules Engine.
+ * Canonical Deterministic SumoX Physics & Match Rules Engine.
  * Shared identically by Node.js server-authoritative room simulation
  * and browser client-side prediction / offline vs-AI simulation.
  */

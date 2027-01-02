@@ -1,5 +1,5 @@
 /**
- * Static build helper for Sumo Party frontend on Vercel.
+ * Static build helper for SumoX frontend on Vercel.
  * Reads VITE_SERVER_URL / SERVER_URL / BACKEND_URL from process.env (or local .env),
  * outputs ready-to-deploy static files to frontend/dist/, and injects dist/shared/config.js.
  */
@@ -92,5 +92,5 @@ for (const cssName of ['fonts.css', 'theme.css', 'arena.css']) {
 }
 
 console.log(
-  `[sumo-party-frontend] Built dist/ cleanly (${serverUrl ? 'SERVER_URL=' + serverUrl : 'runtime relative/localhost fallback'}).`
+  `[sumox-frontend] Built dist/ cleanly (${serverUrl ? 'SERVER_URL=' + serverUrl : 'runtime relative/localhost fallback'}).`
 );

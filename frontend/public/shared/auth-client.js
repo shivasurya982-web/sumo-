@@ -1,5 +1,5 @@
 /**
- * Shared client-side authentication & API helper for Sumo Party.
+ * Shared client-side authentication & API helper for SumoX.
  * Stores JWT in localStorage so users stay signed in across refreshes.
  */
 (function (global) {
@@ -448,18 +448,27 @@
         display: flex;
         align-items: center;
         width: 100%;
+        box-sizing: border-box;
       }
       .pw-field-wrap input {
         width: 100%;
-        padding-right: 42px !important;
+        box-sizing: border-box;
+        min-height: 44px;
+        padding-right: 44px !important;
+      }
+      .pw-field-wrap input::-ms-reveal,
+      .pw-field-wrap input::-ms-clear {
+        display: none;
       }
       .pw-toggle-btn {
         position: absolute;
-        right: 6px;
+        right: 5px;
         top: 50%;
-        transform: translateY(-50%);
-        width: 32px;
-        height: 32px;
+        transform: translateY(-50%) !important;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
         border: none;
         border-radius: 9px;
         background: transparent;
@@ -469,11 +478,26 @@
         justify-content: center;
         cursor: pointer;
         padding: 0;
+        margin: 0;
+        z-index: 4;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
         transition: background-color 0.14s ease, color 0.14s ease;
+      }
+      .pw-toggle-btn svg {
+        pointer-events: none;
+        display: block;
       }
       .pw-toggle-btn:hover {
         background: rgba(182, 140, 92, 0.2);
         color: #3b2010;
+      }
+      .pw-toggle-btn:active {
+        background: rgba(182, 140, 92, 0.3);
+        color: #3b2010;
+        transform: translateY(-50%) scale(0.92) !important;
       }
       .pw-toggle-btn:focus-visible {
         outline: 2px solid #2ab873;
@@ -483,10 +507,20 @@
     document.head.appendChild(st);
   }
 
+  function applyPasswordToggleState(input, btn, show) {
+    if (!input || !btn) return;
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.title = show ? 'Hide password' : 'Show password';
+    btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+  }
+
   function attachPasswordToggle(input) {
     if (!input || input.dataset.pwToggleInit === '1') return;
     ensurePasswordToggleStyle();
     input.dataset.pwToggleInit = '1';
+    input.dataset.pwToggle = '1';
 
     let wrap = input.parentElement;
     if (!wrap || !wrap.classList.contains('pw-field-wrap')) {
@@ -498,24 +532,42 @@
       }
     }
 
+    const existingBtn = wrap.querySelector('.pw-toggle-btn');
+    if (existingBtn) {
+      applyPasswordToggleState(input, existingBtn, input.type === 'text');
+      return;
+    }
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pw-toggle-btn';
-    btn.setAttribute('aria-label', 'Show password');
-    btn.setAttribute('aria-pressed', 'false');
-    btn.title = 'Show password';
-    btn.innerHTML = EYE_OPEN_SVG;
+    applyPasswordToggleState(input, btn, input.type === 'text');
 
-    btn.addEventListener('click', () => {
-      const showing = input.type === 'text';
-      input.type = showing ? 'password' : 'text';
-      btn.setAttribute('aria-pressed', String(!showing));
-      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
-      btn.title = showing ? 'Show password' : 'Hide password';
-      btn.innerHTML = showing ? EYE_OPEN_SVG : EYE_OFF_SVG;
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+    });
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const willShow = input.type !== 'text';
+      applyPasswordToggleState(input, btn, willShow);
     });
 
     wrap.appendChild(btn);
+  }
+
+  function resetPasswordToggles(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    if (!scope || !scope.querySelectorAll) return;
+    scope.querySelectorAll('input[data-pw-toggle="1"], input[data-pw-toggle-init="1"]').forEach((inp) => {
+      const wrap = inp.closest('.pw-field-wrap');
+      const btn = wrap ? wrap.querySelector('.pw-toggle-btn') : null;
+      if (btn) {
+        applyPasswordToggleState(inp, btn, false);
+      } else {
+        inp.type = 'password';
+      }
+    });
   }
 
   function initPasswordToggles(root) {
@@ -539,7 +591,7 @@
     };
     document.addEventListener('pointerdown', (e) => {
       const btn = e.target && e.target.closest ? e.target.closest(selector) : null;
-      if (!btn || btn.disabled) return;
+      if (!btn || btn.disabled || btn.classList.contains('pw-toggle-btn')) return;
       clearPress();
       activeEl = btn;
       btn.classList.add('is-pressed');
@@ -569,6 +621,13 @@
   }
 
   installGlobalButtonPressFeedback();
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => initPasswordToggles(document));
+    } else {
+      initPasswordToggles(document);
+    }
+  }
 
   global.SumoAuth = {
     AVATAR_STYLES,
@@ -589,6 +648,7 @@
     confirmDialog,
     attachPasswordToggle,
     initPasswordToggles,
+    resetPasswordToggles,
     withButtonLock
   };
 })(window);

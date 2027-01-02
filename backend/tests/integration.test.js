@@ -107,7 +107,7 @@ function startTestServer() {
     }
     const manifestRes = await httpRequest('GET', '/manifest.webmanifest');
     assert.strictEqual(manifestRes.status, 200);
-    assert.strictEqual(manifestRes.json.name, 'Sumo Party');
+    assert.strictEqual(manifestRes.json.name, 'SumoX');
     assert.strictEqual(manifestRes.json.display, 'standalone');
     assert.ok(Array.isArray(manifestRes.json.icons) && manifestRes.json.icons.some((i) => i.sizes === '192x192'));
     assert.ok(manifestRes.json.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));

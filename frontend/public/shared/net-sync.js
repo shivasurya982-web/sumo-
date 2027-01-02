@@ -1,5 +1,5 @@
 /**
- * Sumo Party — Client-Side Prediction, Server Reconciliation, Remote Snapshot Interpolation
+ * SumoX — Client-Side Prediction, Server Reconciliation, Remote Snapshot Interpolation
  * & Development-Only Network Diagnostics HUD.
  * Shared identically by host.html and controller.html for zero Host/Guest asymmetry.
  */
