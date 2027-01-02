@@ -199,7 +199,7 @@
       '  <span class="sl-petal p5"></span><span class="sl-petal p6"></span>',
       '  <span class="sl-petal p7"></span><span class="sl-petal p8"></span>',
       '</div>',
-      '<div class="sl-logo-center"><img src="/logo.png" alt="Sumo Party Logo"></div>',
+      '<div class="sl-logo-center"><img src="/icons/emblem-logo.png" alt="Sumo Party Logo"></div>',
       '<div class="sl-bar-wrap">',
       '  <div class="sl-bar-row">',
       '    <div class="sumo-loader-track" id="sumoLoaderTrack"><div class="sumo-loader-fill" id="sumoLoaderBar"></div></div>',

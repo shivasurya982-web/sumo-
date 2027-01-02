@@ -162,12 +162,15 @@ if (STATIC_DIR) {
   });
   app.get('/manifest.webmanifest', (req, res) => {
     res.type('application/manifest+json');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(STATIC_DIR, 'manifest.webmanifest'));
   });
   app.use(express.static(STATIC_DIR, {
     setHeaders(res, filePath) {
-      if (/[\\/](assets|icons)[\\/]/.test(filePath)) {
+      if (/[\\/]assets[\\/]/.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (/[\\/]icons[\\/]/.test(filePath) || /[\\/](logo\.png|favicon\.ico|favicon-32\.png)$/.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
       } else if (/\.js$|\.css$/.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
       }

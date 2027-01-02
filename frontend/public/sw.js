@@ -1,12 +1,12 @@
-const CACHE_VERSION = 'v50';
+const CACHE_VERSION = 'v51';
 const CACHE_NAME = `sumo-party-${CACHE_VERSION}`;
 
 // Core shell + critical audio + self-hosted font assets precached so repeat visits & offline play work instantaneously
 const STATIC_ASSETS = [
   '/',
   '/logo.png',
-  '/favicon.ico',
-  '/favicon-32.png',
+  '/favicon.ico?v=51',
+  '/favicon-32.png?v=51',
   '/manifest.webmanifest',
   '/assets/dojo-loading-bg.webp',
   '/assets/frames/wooden-frame.png',
@@ -20,26 +20,27 @@ const STATIC_ASSETS = [
   '/assets/fonts/fredoka-600-latin-ext.woff2',
   '/assets/fonts/fredoka-700-latin.woff2',
   '/assets/fonts/fredoka-700-latin-ext.woff2',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-512-maskable.png',
-  '/icons/apple-touch-icon.png',
+  '/icons/emblem-192.png',
+  '/icons/emblem-512.png',
+  '/icons/emblem-512-maskable.png',
+  '/icons/emblem-apple-touch.png',
+  '/icons/emblem-logo.png',
   '/icons/og-share.png',
-  '/shared/fonts.css?v=50',
-  '/shared/theme.css?v=50',
-  '/shared/arena.css?v=50',
-  '/shared/arena-renderer.js?v=50',
+  '/shared/fonts.css?v=51',
+  '/shared/theme.css?v=51',
+  '/shared/arena.css?v=51',
+  '/shared/arena-renderer.js?v=51',
   '/shared/audio-engine.js',
   '/shared/audio-settings-ui.js',
-  '/shared/auth-client.js?v=50',
-  '/shared/chat-widget.js?v=50',
+  '/shared/auth-client.js?v=51',
+  '/shared/chat-widget.js?v=51',
   '/shared/config.js',
   '/shared/dojo-env.js',
-  '/shared/loading-screen.js?v=50',
-  '/shared/sumo-physics.js?v=50',
-  '/shared/net-sync.js?v=50',
+  '/shared/loading-screen.js?v=51',
+  '/shared/sumo-physics.js?v=51',
+  '/shared/net-sync.js?v=51',
   '/shared/notifications.js',
-  '/shared/pwa-install.js?v=50',
+  '/shared/pwa-install.js?v=51',
   '/assets/audio/music/bgm-home.mp3',
   '/assets/audio/music/bgm-lobby.mp3',
   '/assets/audio/ui/ui-primary.mp3',
@@ -214,8 +215,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Shared JS/CSS/config: network-first with HTTP cache revalidation so fresh deployments never serve stale code
-  if (url.pathname.startsWith('/shared/') || url.pathname === '/manifest.webmanifest') {
+  // Shared JS/CSS/config, icons & manifest: network-first with cache fallback so updates apply promptly
+  if (url.pathname.startsWith('/shared/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       fetchWithTimeout(new Request(req.url, { cache: 'no-cache' }), 1800)
         .then((res) => {
