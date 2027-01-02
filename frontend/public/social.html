@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SumoX">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/favicon.ico?v=55" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=55">
+  <link rel="icon" href="/favicon.ico?v=56" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=56">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/emblem-192.png">
   <link rel="apple-touch-icon" href="/icons/emblem-apple-touch.png">
   <link rel="canonical" href="https://playsumox.vercel.app/social">
@@ -24,8 +24,8 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=55">
-  <link rel="stylesheet" href="/shared/theme.css?v=55">
+  <link rel="stylesheet" href="/shared/fonts.css?v=56">
+  <link rel="stylesheet" href="/shared/theme.css?v=56">
   <script>
     window.__sumoDeferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -789,7 +789,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=55"></script>
+  <script src="/shared/loading-screen.js?v=56"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -909,6 +909,9 @@
           <div class="field">
             <label for="forgotHintAnswer">Secret hint</label>
             <input id="forgotHintAnswer" type="password" required autocomplete="off" placeholder="Enter your secret hint">
+          </div>
+          <div class="hint-warn-box" style="word-break:break-word;">
+            If you forgot hint, contact <a href="tel:8903745900" style="color:#0b5130; text-decoration:underline;">8903745900</a> or email to <a href="mailto:shivasurya982@gmail.com" style="color:#0b5130; text-decoration:underline;">shivasurya982@gmail.com</a>.
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="submit" id="forgotVerifyBtn" class="btn btn-primary" style="flex:1;">Verify Hint</button>
@@ -1160,7 +1163,7 @@
 
   <div id="toast" class="tactile-panel toast hidden"></div>
 
-  <script src="/shared/auth-client.js?v=55"></script>
+  <script src="/shared/auth-client.js?v=56"></script>
   <script src="/shared/audio-engine.js"></script>
   <script src="/shared/notifications.js"></script>
   <script src="/shared/audio-settings-ui.js"></script>
@@ -2475,7 +2478,7 @@
       if (adminScriptPromise) return adminScriptPromise;
       adminScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = '/shared/admin-panel.js?v=55';
+        s.src = '/shared/admin-panel.js?v=56';
         s.onload = () => { resolve(); };
         s.onerror = () => {
           adminScriptPromise = null;
@@ -2754,7 +2757,7 @@
     })();
   </script>
   <script src="/shared/dojo-env.js"></script>
-  <script src="/shared/pwa-install.js?v=55"></script>
+  <script src="/shared/pwa-install.js?v=56"></script>
 </body>
 
 </html>
