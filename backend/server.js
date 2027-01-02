@@ -92,8 +92,7 @@ app.use((req, res, next) => {
 
 // CORS & WebSocket origin validation (supports Vercel production domain + local dev)
 const DEFAULT_PROD_ORIGINS = [
-  'https://sumoparty.vercel.app',
-  'https://sumo-party.vercel.app'
+  'https://playsumox.vercel.app'
 ];
 
 function parseAllowedOrigins() {

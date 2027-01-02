@@ -109,8 +109,8 @@ You can run commands from the repository root (`package.json`) or directly insid
 | `JWT_SECRET` | Secret key for signing JWT auth tokens | *(auto-generated 32+ char string)* |
 | `PORT` | Port set automatically by Render (`3000` locally) | `3000` |
 | `NODE_ENV` | Runtime mode | `production` |
-| `FRONTEND_URL` | Primary Vercel frontend URL allowed by CORS/WS | `https://sumoparty.vercel.app` |
-| `CORS_ORIGIN` | Optional comma-separated additional allowed origins | `https://sumoparty.vercel.app` |
+| `FRONTEND_URL` | Primary Vercel frontend URL allowed by CORS/WS | `https://playsumox.vercel.app` |
+| `CORS_ORIGIN` | Optional comma-separated additional allowed origins | `https://playsumox.vercel.app` |
 | `ALLOW_VERCEL_PREVIEWS` | Allow `https://*.vercel.app` preview deployments (`true`/`false`) | `true` |
 
 ### Frontend (`frontend/.env` / Vercel Environment)
@@ -147,15 +147,15 @@ You can run commands from the repository root (`package.json`) or directly insid
    - **Output Directory**: `dist`
 3. Add Environment Variable:
    - `VITE_SERVER_URL` = `https://<your-render-service>.onrender.com` *(exact Render URL without a trailing `/`)*
-4. Deploy and copy your Vercel URL (e.g. `https://sumoparty.vercel.app`).
+4. Deploy and copy your Vercel URL (e.g. `https://playsumox.vercel.app`).
 
 ---
 
 ## 5. Connect Vercel to Render (CORS & WebSockets)
 
 1. In your **Render Web Service → Environment**, set:
-   - `FRONTEND_URL` = `https://sumoparty.vercel.app`
-   - `CORS_ORIGIN` = `https://sumoparty.vercel.app`
+   - `FRONTEND_URL` = `https://playsumox.vercel.app`
+   - `CORS_ORIGIN` = `https://playsumox.vercel.app`
 2. Save Changes on Render so CORS and WebSocket origin checks allow your Vercel deployment.
 3. Redeploy on Vercel whenever `VITE_SERVER_URL` changes so `shared/config.js` bundles the updated backend URL.
 

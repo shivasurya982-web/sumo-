@@ -4,7 +4,7 @@
  *   1) Build-time injected SERVER_URL (from Vercel VITE_SERVER_URL / SERVER_URL / BACKEND_URL)
  *   2) Local development (localhost / 127.0.0.1 -> port 3000 or current origin on port 3000)
  *   3) Production Render backend fallback ('https://sumo-party-backend.onrender.com')
- *      so hosted Vercel builds never accidentally target sumoparty.vercel.app for /health or WebSockets.
+ *      so hosted Vercel builds never accidentally target playsumox.vercel.app for /health or WebSockets.
  * Never stores database credentials or private secrets.
  */
 (function (global) {
