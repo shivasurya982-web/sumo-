@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Sumo Party">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/favicon.ico?v=51" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=51">
+  <link rel="icon" href="/favicon.ico?v=52" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=52">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/emblem-192.png">
   <link rel="apple-touch-icon" href="/icons/emblem-apple-touch.png">
   <meta property="og:title" content="Sumo Party — Multiplayer Sumo Arena">
@@ -22,9 +22,9 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/luckiest-guy-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lilita-one-400-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/fredoka-700-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/shared/fonts.css?v=51">
-  <link rel="stylesheet" href="/shared/theme.css?v=51">
-  <link rel="stylesheet" href="/shared/arena.css?v=51">
+  <link rel="stylesheet" href="/shared/fonts.css?v=52">
+  <link rel="stylesheet" href="/shared/theme.css?v=52">
+  <link rel="stylesheet" href="/shared/arena.css?v=52">
   <script>
     window.__sumoDeferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -1398,7 +1398,6 @@
         max-width: 680px;
       }
       #welcomeScreen .royal-emblem-wrap { margin-bottom: 2px; }
-      #welcomeScreen .royal-emblem-halo { width: 82px; height: 82px; }
       #welcomeScreen .brand-logo-emblem { width: 76px; height: 76px; padding: 0; border: none; outline: none; }
       #welcomeScreen .welcome-title {
         font-size: clamp(28px, 4.5vw, 42px) !important; margin-bottom: 0;
@@ -1975,18 +1974,6 @@
       align-items: center;
       justify-content: center;
       margin-bottom: 12px;
-    }
-
-    .royal-emblem-halo {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: clamp(134px, 15vw, 178px);
-      height: clamp(134px, 15vw, 178px);
-      border-radius: 50%;
-      border: 3px dashed rgba(255, 245, 70, 0.55);
-      animation: spinSlow 24s linear infinite;
-      pointer-events: none;
     }
 
     .brand-logo-emblem {
@@ -2648,7 +2635,7 @@
 
 <body class="wood-bg">
   <script src="/shared/config.js"></script>
-  <script src="/shared/loading-screen.js?v=51"></script>
+  <script src="/shared/loading-screen.js?v=52"></script>
   <script>
     if (window.SumoLoader) {
       window.SumoLoader.init({
@@ -2710,7 +2697,6 @@
       <!-- Center Gamer Hero -->
       <div class="welcome-hero">
         <div class="royal-emblem-wrap">
-          <div class="royal-emblem-halo" aria-hidden="true"></div>
           <div class="brand-logo-emblem">
             <img src="icons/emblem-logo.png" alt="Sumo Party Logo">
           </div>
@@ -3484,14 +3470,14 @@
 
   <div id="hostToast" class="tactile-panel host-toast hidden"></div>
 
-  <script src="shared/arena-renderer.js?v=51"></script>
-  <script src="shared/sumo-physics.js?v=51"></script>
-  <script src="shared/net-sync.js?v=51"></script>
-  <script src="shared/auth-client.js?v=51"></script>
+  <script src="shared/arena-renderer.js?v=52"></script>
+  <script src="shared/sumo-physics.js?v=52"></script>
+  <script src="shared/net-sync.js?v=52"></script>
+  <script src="shared/auth-client.js?v=52"></script>
   <script src="shared/audio-engine.js"></script>
   <script src="shared/notifications.js"></script>
   <script src="shared/audio-settings-ui.js"></script>
-  <script src="shared/chat-widget.js?v=51"></script>
+  <script src="shared/chat-widget.js?v=52"></script>
   <script>
     const ringRadius = 180, RING_OUT_RADIUS = 180, centerX = 250, centerY = 210;
 
@@ -6801,7 +6787,7 @@
     })();
   </script>
   <script src="/shared/dojo-env.js"></script>
-  <script src="/shared/pwa-install.js?v=51"></script>
+  <script src="/shared/pwa-install.js?v=52"></script>
 </body>
 
 </html>
